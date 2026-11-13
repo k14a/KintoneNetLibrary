@@ -20,6 +20,7 @@
 ### Changed
 
 - **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
+- **KintoneNetLibrary.IntegrationTests** から SixLabors.ImageSharp / ImageSharp.Drawing / Fonts への依存を削除し、テスト用 PNG ファイルを標準ライブラリのみで生成するように変更（ImageSharp 3.1.11 の既知の脆弱性への対応。修正版はビルド時にライセンスキーを要求するため更新ではなく削除とした）
 
 ### Fixed
 

@@ -1,12 +1,8 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using ClosedXML.Excel;
-using SixLabors.Fonts;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Drawing.Processing;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace KintoneNetLibrary.IntegrationTests.Helpers;
 
@@ -95,8 +91,11 @@ public static class KintoneFileTestHelper {
     }
 
     /// <summary>
-    /// テスト用のPNGファイルを作成します。内容は非常にシンプルで、白い背景に"Hello PNG"というテキストが描かれています。ファイルの内容が正しく保存されているかを検証するために使用します。
+    /// テスト用のPNGファイルを作成します。内容は非常にシンプルで、白い背景の中央に黒い四角形が描かれています。ファイルの内容が正しく保存されているかを検証するために使用します。
     /// </summary>
+    /// <remarks>
+    /// 外部ライブラリに依存しないよう、PNG の仕様（RFC 2083）に沿って 8bit RGB の画像を直接書き出します。
+    /// </remarks>
     /// <returns>作成されたPNGファイルのパス</returns>
     public static string CreateSamplePngFile() {
         var filePath = "Files/sample.png";
@@ -108,24 +107,78 @@ public static class KintoneFileTestHelper {
 
         const int width = 200;
         const int height = 100;
-        var backgroundColor = Color.White;
-        var textColor = Color.Black;
-        var text = "Hello PNG";
 
-        // デフォルトフォントを使用（OSに依存せず動作）
-        var fontCollection = new FontCollection();
-        var fontFamily = SystemFonts.Families.First(); // 最初に見つかったフォントを使う
-        var font = fontFamily.CreateFont(24);
+        // 各行の先頭にフィルタタイプ（0: None）を置き、続けて RGB の画素を並べる
+        var rowLength = 1 + (width * 3);
+        var raw = new byte[rowLength * height];
+        for (var y = 0; y < height; y++) {
+            for (var x = 0; x < width; x++) {
+                var isRectangle = x >= 50 && x < 150 && y >= 25 && y < 75;
+                var value = isRectangle ? (byte)0x00 : (byte)0xFF;
+                var offset = (y * rowLength) + 1 + (x * 3);
+                raw[offset] = value;
+                raw[offset + 1] = value;
+                raw[offset + 2] = value;
+            }
+        }
 
-        using var image = new Image<Rgba32>(width, height);
-        image.Mutate(ctx => {
-            ctx.Fill(backgroundColor);
-            ctx.DrawText(text, font, textColor, new PointF(10, 40));
-        });
+        using var compressed = new MemoryStream();
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true)) {
+            zlib.Write(raw);
+        }
 
-        image.Save(filePath); // 拡張子から PNG として保存される
+        // IHDR: 幅・高さ・ビット深度 8・カラータイプ 2（RGB）・圧縮/フィルタ/インターレース方式 0
+        var header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(0, 4), width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4, 4), height);
+        header[8] = 8;
+        header[9] = 2;
+
+        using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write);
+        fs.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        WritePngChunk(fs, "IHDR", header);
+        WritePngChunk(fs, "IDAT", compressed.ToArray());
+        WritePngChunk(fs, "IEND", []);
 
         return filePath;
+    }
+
+    /// <summary>
+    /// PNG のチャンク（長さ・タイプ・データ・CRC）を書き出します。
+    /// </summary>
+    /// <param name="stream">書き出し先のストリーム</param>
+    /// <param name="type">チャンクタイプ（4 文字の ASCII）</param>
+    /// <param name="data">チャンクデータ</param>
+    private static void WritePngChunk(Stream stream, string type, byte[] data) {
+        var buffer = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(buffer, data.Length);
+        stream.Write(buffer);
+
+        // CRC はチャンクタイプとデータを対象に計算する
+        var typeAndData = new byte[4 + data.Length];
+        Encoding.ASCII.GetBytes(type, typeAndData);
+        data.CopyTo(typeAndData, 4);
+        stream.Write(typeAndData);
+
+        BinaryPrimitives.WriteUInt32BigEndian(buffer, ComputeCrc32(typeAndData));
+        stream.Write(buffer);
+    }
+
+    /// <summary>
+    /// PNG のチャンクで使用する CRC-32（多項式 0xEDB88320）を計算します。
+    /// </summary>
+    /// <param name="data">計算対象のバイト列</param>
+    /// <returns>計算された CRC-32</returns>
+    private static uint ComputeCrc32(byte[] data) {
+        var crc = 0xFFFFFFFFu;
+        foreach (var b in data) {
+            crc ^= b;
+            for (var i = 0; i < 8; i++) {
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+            }
+        }
+
+        return crc ^ 0xFFFFFFFFu;
     }
 
     /// <summary>
