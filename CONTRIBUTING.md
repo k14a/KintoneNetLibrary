@@ -59,6 +59,11 @@ Pull Request（PR）は歓迎します。PR を作成する際は、以下の点
 
 - 新規機能追加時は、可能な範囲でテストを追加してください。
 - 既存機能の修正時は、関連テストの更新または追加を行ってください。
+- テストは実環境（Kintone）に接続せずに実行できるよう、HTTP 通信をスタブ化した単体テストとして作成してください。
+
+`tests/KintoneNetLibrary.IntegrationTests` は、本ライブラリの利用者が自身の Kintone 環境で動作を確認するための補助的なテストです。
+接続設定がない場合は自動的にスキップされるため、貢献にあたって実環境を用意する必要はありません。
+設定方法は [tests/KintoneNetLibrary.IntegrationTests/README.md](tests/KintoneNetLibrary.IntegrationTests/README.md) を参照してください。
 
 ---
 

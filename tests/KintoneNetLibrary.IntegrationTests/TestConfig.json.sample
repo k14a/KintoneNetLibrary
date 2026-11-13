@@ -1,5 +1,5 @@
 {
-  "Domain"    : "your-subdomain.cybozu.com",
+  "Domain"    : "example.cybozu.com",
   "ApiToken"  : "YOUR_API_TOKEN",
-  "AppID"     : 123
+  "AppId"     : 123
 }

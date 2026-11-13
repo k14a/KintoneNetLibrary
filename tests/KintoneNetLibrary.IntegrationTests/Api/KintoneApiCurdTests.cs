@@ -19,7 +19,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// レコードの作成、読み取り、削除が正常に行えることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CanCreateReadDeleteRecord() {
         var api = KintoneTestHelper.CreateApi();
         // 準備：BookModelのインスタンス
@@ -53,7 +53,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// 複数レコードの作成、読み取り、削除が正常に行えることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CanCreateReadDeleteMultipleRecords() {
         var api = KintoneTestHelper.CreateApi();
 
@@ -89,7 +89,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// fieldCodes を指定して特定のフィールドのみを取得できることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CanReadWithFieldCodes() {
         var api = KintoneTestHelper.CreateApi();
 
@@ -123,7 +123,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// レコードの作成、更新、検索、削除が一連の流れで正常に行えることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CanCreateUpdateFindDeleteRecord() {
         var api = KintoneTestHelper.CreateApi();
 
@@ -159,7 +159,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// UUIDなどのフィールドを updateKey として指定してレコードを更新できることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CanUpdateByKey() {
         var api = KintoneTestHelper.CreateApi();
 
@@ -205,7 +205,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// クエリを指定してレコードを検索できることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task FindByQueryAsyncShouldReturnFilteredRecords() {
         var api = KintoneTestHelper.CreateApi();
         // Arrange
@@ -242,7 +242,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindAllAsync がカーソルAPIを使用して複数ページにわたるレコードを正しく取得できることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task FindAllAsyncCursorPagingWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -283,7 +283,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync がクエリ指定で複数ページにわたるレコードを正しく取得できることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task FindAsyncQueryExceedsPageSizeWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -325,7 +325,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)] // カーソル使用
     [InlineData(2, 5)] // カーソル不使用
     public async Task FindAsyncQueryWithOrderByWorksCorrectly(int recordCount, int pageSize) {
@@ -370,7 +370,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)] // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)] // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncQueryWithComplexConditionWorksCorrectly(int recordCount, int pageSize) {
@@ -410,7 +410,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]   // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)]  // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncQueryWithNoHitWorksCorrectly(int recordCount, int pageSize) {
@@ -450,7 +450,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]   // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)]  // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncWithInvalidQueryThrowsException(int recordCount, int pageSize) {
@@ -493,7 +493,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]   // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)]  // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncRepeatedQueryReturnsSameResults(int recordCount, int pageSize) {
@@ -541,7 +541,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)] // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncEmptyQueryReturnsAllRecords(int recordCount, int pageSize) {
@@ -583,7 +583,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="recordCount">作成するレコードの数</param>
     /// <param name="pageSize">カーソルのページサイズ</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(500, 100)]  // カーソル使用（pageSize < recordCount）
     [InlineData(499, 500)]  // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncOverMaxLimitWorksCorrectly(int recordCount, int pageSize) {
@@ -633,7 +633,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="cursorPageSize">カーソルのページサイズ</param>
     /// <param name="dummyPageSize">ダミーのページサイズ（使用されない）</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用：recordCount = 4, pageSize = 2 → カーソル使用される
     [InlineData(5, 10)] // カーソル不使用：recordCount = 4, pageSize = 10 → 1ページで済むためカーソル不要
     public async Task FindAsyncTitleInConditionWorksCorrectly(int cursorPageSize, int dummyPageSize) {
@@ -679,7 +679,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="cursorPageSize">カーソルのページサイズ</param>
     /// <param name="dummyPageSize">ダミーのページサイズ（使用されない）</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用：レコード数 > pageSize
     [InlineData(5, 10)] // カーソル不使用：pageSize >= レコード数
     public async Task FindAsyncClassificationInConditionWorksCorrectly(int cursorPageSize, int dummyPageSize) {
@@ -724,7 +724,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="cursorPageSize">カーソルのページサイズ</param>
     /// <param name="dummyPageSize">ダミーのページサイズ（使用されない）</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用：レコード数 > pageSize
     [InlineData(5, 10)] // カーソル不使用：pageSize >= レコード数
     public async Task FindAsyncPriceNotEqualConditionWorksCorrectly(int cursorPageSize, int dummyPageSize) {
@@ -770,7 +770,7 @@ public class KintoneApiCrudTests {
     /// </summary>
     /// <param name="cursorPageSize">カーソルのページサイズ</param>
     /// <param name="dummyPageSize">ダミーのページサイズ（使用されない）</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)] // カーソル不使用（pageSize >= recordCount）
     public async Task FindAsyncTitleNotEmptyConditionSwapTitlesUpdatesCorrectly(int cursorPageSize, int dummyPageSize) {
@@ -836,7 +836,7 @@ public class KintoneApiCrudTests {
     /// <param name="cursorPageSize">カーソルのページサイズ</param>
     /// <param name="dummyPageSize">ダミーのページサイズ（使用されない）</param>
 #pragma warning disable xUnit1026
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)] // カーソル不使用（pageSize >= recordCount）
     public async Task CreateUpdateAndFindPriceGreaterThanOrEqualZeroHandlesNullsCorrectly(int cursorPageSize, int dummyPageSize) {
@@ -894,7 +894,7 @@ public class KintoneApiCrudTests {
     /// <param name="pageSize">カーソルのページサイズ</param>
     /// <param name="recordCount">レコードの総数</param>
 #pragma warning disable xUnit1026
-    [Theory]
+    [IntegrationTheory]
     [InlineData(5, 2)]  // カーソル使用（pageSize < recordCount）
     [InlineData(5, 10)] // カーソル不使用（pageSize >= recordCount）
     public async Task CreateUpdateAndFindReleaseDateConditionWorksCorrectly(int pageSize, int recordCount) {
@@ -973,7 +973,7 @@ public class KintoneApiCrudTests {
     /// FindByQueryAsync でラジオボタンフィールドの値を条件に指定して複数ページにわたるレコードを取得する際に、カーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
     /// <param name="recommendation">ラジオボタンフィールドの値</param>
-    [Theory]
+    [IntegrationTheory]
     [InlineData("5")] // 強く勧めたい
     [InlineData("3")] // どちらでもない
     [InlineData("1")] // まったく勧めない
@@ -1028,7 +1028,7 @@ public class KintoneApiCrudTests {
     /// FindByQueryAsync でチェックボックスフィールドの値を条件に指定して複数ページにわたるレコードを取得する際に、カーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
     /// <param name="selections">チェックボックスフィールドの値</param>
-    [Theory]
+    [IntegrationTheory]
     [MemberData(nameof(CheckBoxTestData))]
     public async Task CreateUpdateAndFindCheckBoxFieldWorksCorrectly(string[] selections) {
         // Arrange
@@ -1084,7 +1084,7 @@ public class KintoneApiCrudTests {
     /// <param name="webAddress">Webアドレスフィールドの値</param>
     /// <param name="telephone">電話番号フィールドの値</param>
     /// <param name="email">メールアドレスフィールドの値</param>
-    [Theory]
+    [IntegrationTheory]
     [MemberData(nameof(LinkFieldTestData))]
     public async Task CreateUpdateAndFindLinkFieldsWorksCorrectly(string webAddress, string telephone, string email) {
         // Arrange
@@ -1143,7 +1143,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync で日付型フィールドと時刻型フィールドを条件に指定して複数ページにわたるレコードを取得する際に、カーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CreateAndFindAsyncWithDateAndTimeFieldsWorksCorrectly() {
         // Arrange
         var now = DateTime.Now;
@@ -1206,7 +1206,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync で複数選択フィールドを条件に指定して複数ページにわたるレコードを取得する際に、カーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CreateAndUpdateAsyncWithMultiSelectWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -1263,7 +1263,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync で複数選択フィールドを条件に指定して複数ページにわたるレコードを取得する際に、登録後と更新後の両方でカーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CreateAndUpdateAsyncWithMultiSelectAddAndRemoveWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -1334,7 +1334,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync でサブテーブルのフィールドを条件に指定して複数ページにわたるレコードを取得する際に、登録後と更新後の両方でカーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CreateAndUpdateAsyncWithSubTableWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -1417,7 +1417,7 @@ public class KintoneApiCrudTests {
     /// <summary>
     /// FindByQueryAsync でリッチエディタ型フィールドを条件に指定して複数ページにわたるレコードを取得する際に、登録後と更新後の両方でカーソルAPIが正しく使用されていることを確認するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task CreateAndUpdateAsyncWithRichTextFieldWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();

@@ -15,14 +15,15 @@
 - CodeGen（モデル自動生成機能）の初期実装（予定）
 - CLI ツールの基盤構築（予定）
 - 型変換辞書の拡張（予定）
+- **KintoneNetLibrary.IntegrationTests** の接続設定を環境変数（`KINTONENETLIBRARY_TEST_DOMAIN` / `KINTONENETLIBRARY_TEST_API_TOKEN` / `KINTONENETLIBRARY_TEST_APP_ID`）からも読み込めるように対応
 
 ### Changed
 
-- なし
+- **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
 
 ### Fixed
 
-- なし
+- `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 
 ---
 

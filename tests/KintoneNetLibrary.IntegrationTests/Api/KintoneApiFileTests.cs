@@ -17,7 +17,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// テキストファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadPdfFileWorksCorrectly() {
         var api = KintoneTestHelper.CreateApi();
         var uuid = Guid.NewGuid().ToString();
@@ -64,7 +64,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// CSVファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadCsvFileWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -113,7 +113,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// PNGファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadPngFileWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -162,7 +162,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// ZIPファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadZipFileWithStreamWorksCorrectly() {
         var api = KintoneTestHelper.CreateApi();
         var uuid = Guid.NewGuid().ToString();
@@ -215,7 +215,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// Excelファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadExcelFileWorksCorrectly() {
         // Arrange
         var api = KintoneTestHelper.CreateApi();
@@ -265,7 +265,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// FileInfoを使用したファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadFileWithFileInfoWorksCorrectly() {
         var api = KintoneTestHelper.CreateApi();
         var uuid = Guid.NewGuid().ToString();
@@ -322,7 +322,7 @@ public class KintoneApiFileTests {
     /// <summary>
     /// ZIPファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
-    [Fact]
+    [IntegrationFact]
     public async Task UploadAndDownloadZipFileWorksCorrectly() {
         var api = KintoneTestHelper.CreateApi();
         var uuid = Guid.NewGuid().ToString();
