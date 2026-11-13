@@ -147,7 +147,7 @@ public class KintoneTypedCrudService<T>(
 
             T model = new();
 
-            if (ids != null && ids.Any()) {
+            if (ids != null && ids.Count > 0) {
                 // Idが1件なら単一取得
                 if (ids.Count == 1) {
                     var json = await this._repository.FindByIdAsync(model, ids[0]);
