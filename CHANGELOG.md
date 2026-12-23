@@ -38,6 +38,8 @@
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
 - `FieldCode` を省略したプロパティが、レコードの読み込みで値が設定されず、書き込みでは空のフィールドコードで送信されていた不具合を修正（プロパティ名をフィールドコードとして扱う）
 - 更新キーを持つレコードと持たないレコードを混ぜて `SaveAsync` / `SaveWithRetryAsync` で保存すると、更新キーを持たず `RecordId` を持つレコードが新規作成されていた不具合を修正（`RecordId` で更新する）
+- 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
+- `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
 
 ---
 

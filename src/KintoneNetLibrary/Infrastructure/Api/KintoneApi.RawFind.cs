@@ -608,28 +608,12 @@ public partial class KintoneApi : IKintoneApi {
     /// </summary>
     /// <param name="cursorId">カーソルId</param>
     /// <returns>取得したレコードのJSON文字列を書き込むストリーム</returns>
-    public async IAsyncEnumerable<Stream> StreamCursorStreamAsync(string cursorId) {
-        try {
-            while (true) {
-                var stream = await this.FetchCursorStreamAsync(cursorId);
-
-                using var doc = await JsonDocument.ParseAsync(stream);
-                bool hasNext = doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean();
-
-                stream.Position = 0;
-                yield return stream;
-
-                if (!hasNext) { break; }
-            }
-
-        } finally {
-            var deleteJson = JsonSerializer.Serialize(new { id = cursorId }, this._jsonOptions);
-            try {
-                await this.DeleteCursorJsonAsync(deleteJson);
-            } catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01")) {
-                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
-            }
-        }
+    /// <remarks>
+    /// <see cref="StreamCursorAsync(string)"/> と同じ処理のため、そちらを呼び出します。
+    /// 以前は HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では <see cref="NotSupportedException"/> になっていました。
+    /// </remarks>
+    public IAsyncEnumerable<Stream> StreamCursorStreamAsync(string cursorId) {
+        return this.StreamCursorAsync(cursorId);
     }
 
     /// <summary>
