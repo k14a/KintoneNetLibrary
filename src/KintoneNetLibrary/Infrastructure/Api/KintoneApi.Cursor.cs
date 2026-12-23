@@ -153,7 +153,8 @@ public partial class KintoneApi : IKintoneApi
 
         if (!response.IsSuccessStatusCode)
         {
-            if (this._logger != null) { _logErrorException(this._logger, $"DeleteCursorJsonAsync failed: {responseJson}", null); }
+            // GAIA_CN01: 全件読み切ったカーソルは自動で消えるため、削除は 404 になる。呼び出し側が警告を出すので、ここでは ERROR にしない。
+            if (this._logger != null && !responseJson.Contains("GAIA_CN01", StringComparison.Ordinal)) { _logErrorException(this._logger, $"DeleteCursorJsonAsync failed: {responseJson}", null); }
             throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
         }
 
