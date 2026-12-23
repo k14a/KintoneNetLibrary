@@ -624,7 +624,11 @@ public partial class KintoneApi : IKintoneApi {
 
         } finally {
             var deleteJson = JsonSerializer.Serialize(new { id = cursorId }, this._jsonOptions);
-            await this.DeleteCursorJsonAsync(deleteJson);
+            try {
+                await this.DeleteCursorJsonAsync(deleteJson);
+            } catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01")) {
+                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
+            }
         }
     }
 
@@ -667,10 +671,7 @@ public partial class KintoneApi : IKintoneApi {
             try {
                 await this.DeleteCursorAsync(cursorId);
             } catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01")) {
-                // すでに削除済みなど
-                if(this._logger != null) {
-                    _logWarningException(this._logger, ex.Message,ex);
-                }
+                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
             }
         }
     }

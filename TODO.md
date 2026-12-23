@@ -661,3 +661,19 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 - **実装内容**:
   - `SplitRecordsAsync` で、更新キーを持たず `RecordId` を持つレコードを更新対象にした。更新キーを持つレコードは従来どおり、更新キーが既存レコードに一致しなければ作成対象になる（`RecordId` を併せ持っていても更新キーを優先する）。
   - テスト: [`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs) の `SaveAsyncWhenMixedRecordWithOnlyRecordIdIsUpdated` を追加。単体テスト全 402 件成功を確認。
+
+---
+
+## 13. `StreamCursorStreamAsync` が HTTP のストリームを巻き戻している問題（2026-12-24）
+
+PR #6（カーソル削除の `GAIA_CN01` 対応）のレビュー中に判明した。
+
+### 13-1. 巻き戻せないストリームに `Position = 0` を設定している
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs:619`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs#L619), [`src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs:47`](src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs#L47)
+- **問題**: `StreamCursorStreamAsync` は、`FetchCursorStreamAsync`（`HttpCompletionOption.ResponseHeadersRead`）で得たレスポンスのストリームを `JsonDocument.ParseAsync` で読み切った後、`stream.Position = 0` で巻き戻してから呼び出し側に返している。実際の HTTP 通信ではこのストリームは巻き戻せない（`CanSeek` が false）ため、`NotSupportedException` になるはず（実環境では未確認）。
+  - 単体テストでは、モックの `StringContent` が巻き戻せるストリームを返すため、この問題が表に出ない（[`KintoneApiCursorDeleteTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiCursorDeleteTests.cs) の `StreamCursorStreamAsyncWhenDeleteReturnsGaiaCn01CompletesWithSingleWarning` は通る）。
+  - リポジトリ内に呼び出し元はないが、`IKintoneCursorApi` の公開メソッドである。
+  - `JsonDocument` を `using var` で保持したまま `yield return` しており、ページを処理している間も各ページの `JsonDocument` を保持し続ける。
+- **対応方針**: `StreamCursorAsync`（[`KintoneApi.Cursor.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Cursor.cs)）と同様に、`MemoryStream` にコピーしてから `next` を判定し、巻き戻して返す。`StreamCursorAsync` とほぼ同じ処理になるため、どちらかに寄せるか、10-3「public API の整理」で廃止を検討する。
+  - テストでは、巻き戻せないストリームを返すハンドラーを使い、問題が再現することを確認してから修正する。

@@ -153,7 +153,18 @@ public partial class KintoneApi : IKintoneApi
 
         if (!response.IsSuccessStatusCode)
         {
-            if (this._logger != null) { _logErrorException(this._logger, $"DeleteCursorJsonAsync failed: {responseJson}", null); }
+            if (this._logger != null)
+            {
+                if (responseJson.Contains("GAIA_CN01", StringComparison.Ordinal))
+                {
+                    // GAIA_CN01: 全件読み切ったカーソルは自動で消えるため、削除は 404 になる。正常系でも起きるので ERROR ではなく WARN にする。
+                    _logWarningException(this._logger, $"DeleteCursorJsonAsync failed with GAIA_CN01 (cursor already deleted): {responseJson}", null);
+                }
+                else
+                {
+                    _logErrorException(this._logger, $"DeleteCursorJsonAsync failed: {responseJson}", null);
+                }
+            }
             throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
         }
 
@@ -207,7 +218,7 @@ public partial class KintoneApi : IKintoneApi
             }
             catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01"))
             {
-                if (this._logger != null) { _logWarningException(this._logger, $"DeleteCursorJsonAsync failed with GAIA_CN01: {ex.Message}", ex); }
+                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
             }
         }
     }
