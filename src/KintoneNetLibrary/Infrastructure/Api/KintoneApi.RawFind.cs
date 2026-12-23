@@ -88,32 +88,13 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<string?> RawFindByIdsAsync(IList<string> ids, IList<string>? fieldCodes = null) {
         if (ids == null || ids.Count == 0) { throw new ArgumentNullException(nameof(ids)); }
 
-        var idList = string.Join(",", ids.Select(id => $"\"{id}\""));
-        var query = $"id in ({idList})";
         if (ids.Count <= KintoneLimit) {
-            var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
-                this.GetBaseUri(),
-                KintoneApiEndpoints.GetRecords,
-                this._appId,
-                query,
-                fieldCodes
-            );
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-            this.SetHeaders(request);
-
-            using var response = await this._httpClient.SendAsync(request);
-            var json = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode) {
-                throw new KintoneException(KintoneErrorConverter.Parse(json));
-            }
-
-            return json;
-
-        } else {
-            return await this.RawFindByQueryAsync(query, fieldCodes: fieldCodes);
+            return await this.RawFindByIdChunkAsync(ids, fieldCodes);
         }
+
+        using var ms = new MemoryStream();
+        await this.RawWriteRecordsByIdChunksAsync(ms, ids, fieldCodes);
+        return Encoding.UTF8.GetString(ms.ToArray());
     }
 
     /// <summary>
@@ -133,35 +114,89 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentNullException(nameof(ids));
         }
 
-        var idList = string.Join(",", ids.Select(id => $"\"{id}\""));
-        var query = $"id in ({idList})";
-
         if (ids.Count <= KintoneLimit) {
             // 通常 API で取得してそのまま Stream に書き込む
-            var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
-                this.GetBaseUri(),
-                KintoneApiEndpoints.GetRecords,
-                this._appId,
-                query,
-                fieldCodes
-            );
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-            this.SetHeaders(request);
-
-            using var response = await this._httpClient.SendAsync(request);
-            var json = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode) {
-                throw new KintoneException(KintoneErrorConverter.Parse(json));
-            }
-
+            var json = await this.RawFindByIdChunkAsync(ids, fieldCodes);
             var bytes = Encoding.UTF8.GetBytes(json);
             await output.WriteAsync(bytes);
         } else {
-            // 大規模データ → Stream ベースの RawFindBaseJsonAsStreamAsync を使う
-            await this.RawFindBaseJsonAsStreamAsync(output, query, fieldCodes);
+            await this.RawWriteRecordsByIdChunksAsync(output, ids, fieldCodes);
         }
+    }
+
+    /// <summary>
+    /// Idリスト（<see cref="KintoneLimit"/> 件以下）でレコードを取得（Raw）
+    /// </summary>
+    /// <param name="ids">取得するレコードのIdリスト</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <returns>取得したレコードのJSON文字列</returns>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task<string> RawFindByIdChunkAsync(IList<string> ids, IList<string>? fieldCodes) {
+        var idList = string.Join(",", ids.Select(id => $"\"{id}\""));
+        var query = $"id in ({idList})";
+
+        var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
+            this.GetBaseUri(),
+            KintoneApiEndpoints.GetRecords,
+            this._appId,
+            query,
+            fieldCodes
+        );
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
+        this.SetHeaders(request);
+
+        using var response = await this._httpClient.SendAsync(request);
+        var json = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode) {
+            throw new KintoneException(KintoneErrorConverter.Parse(json));
+        }
+
+        return json;
+    }
+
+    /// <summary>
+    /// Idリストを <see cref="KintoneLimit"/> 件ずつに分割して取得し、{"records":[...]} 形式で書き込みます（Raw）
+    /// </summary>
+    /// <remarks>
+    /// Id をすべて 1 つのクエリに入れると GET リクエストの URL 長上限を超えるため、分割して取得します。
+    /// </remarks>
+    /// <param name="output">取得したレコードのJSON文字列を書き込むストリーム</param>
+    /// <param name="ids">取得するレコードのIdリスト</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private Task RawWriteRecordsByIdChunksAsync(Stream output, IList<string> ids, IList<string>? fieldCodes) {
+        return WriteMergedRecordsAsync(output, ids.Chunk(KintoneLimit), chunk => this.RawFindByIdChunkAsync(chunk, fieldCodes));
+    }
+
+    /// <summary>
+    /// チャンクごとに取得したレコードの records を結合し、{"records":[...]} 形式で書き込みます
+    /// </summary>
+    /// <param name="output">結合したレコードのJSON文字列を書き込むストリーム</param>
+    /// <param name="chunks">取得単位に分割したIdリスト</param>
+    /// <param name="fetchChunk">1 チャンク分のレコードを取得し、JSON文字列を返す関数</param>
+    private static async Task WriteMergedRecordsAsync(Stream output, IEnumerable<string[]> chunks, Func<string[], Task<string>> fetchChunk) {
+        using var writer = new Utf8JsonWriter(output);
+
+        writer.WriteStartObject();
+        writer.WritePropertyName("records");
+        writer.WriteStartArray();
+
+        foreach (var chunk in chunks) {
+            var json = await fetchChunk(chunk);
+
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("records", out var records) && records.ValueKind == JsonValueKind.Array) {
+                foreach (var record in records.EnumerateArray()) {
+                    record.WriteTo(writer);
+                }
+            }
+        }
+
+        writer.WriteEndArray();
+        writer.WriteEndObject();
+        await writer.FlushAsync();
     }
 
     /// <summary>

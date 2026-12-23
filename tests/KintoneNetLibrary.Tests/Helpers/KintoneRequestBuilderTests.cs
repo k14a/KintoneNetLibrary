@@ -32,9 +32,26 @@ public class KintoneRequestBuilderTests {
 
         var queryText = Uri.EscapeDataString("status=\"処理中\"");
         var field0 = Uri.EscapeDataString("$id");
-        var field1 = Uri.EscapeDataString("status");
-        var expected = $"app=456&query={queryText}&fields[0]={field0}&fields[1]={field1}";
+        var field1 = Uri.EscapeDataString("$revision");
+        var field2 = Uri.EscapeDataString("status");
+        var expected = $"app=456&query={queryText}&fields[0]={field0}&fields[1]={field1}&fields[2]={field2}";
         Assert.Contains(expected, uri.Query);
+    }
+
+    /// <summary>
+    /// フィールドに $id / $revision が含まれていない場合でも、URI には必ず $id / $revision が付与されることを確認するテスト。
+    /// </summary>
+    [Fact]
+    public void BuildFindRequestUriWithFieldsAlwaysIncludesIdAndRevision() {
+        var uri = KintoneRequestBuilder.BuildFindRequestUri(
+            new Uri("https://example.cybozu.com"),
+            "/v1/records.json",
+            456,
+            null,
+            ["status"]);
+
+        var expected = $"app=456&fields[0]={Uri.EscapeDataString("$id")}&fields[1]={Uri.EscapeDataString("$revision")}&fields[2]=status";
+        Assert.Equal($"?{expected}", uri.Query);
     }
 
     /// <summary>

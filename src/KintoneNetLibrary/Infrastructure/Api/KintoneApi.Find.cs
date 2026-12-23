@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using KintoneNetLibrary.Application.UseCases;
@@ -57,31 +58,44 @@ public partial class KintoneApi : IKintoneApi {
         }
 
         if (ids.Count <= KintoneLimit) {
-            var query = new KintoneQuery<T>().WhereIdsEquals(ids);
-            var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
-                this.GetBaseUri(),
-                KintoneApiEndpoints.GetRecords,
-                this._appId,
-                query.Build(),
-                fieldCodes
-            );
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-            this.SetHeaders(request);
-
-            using var response = await this._httpClient.SendAsync(request);
-            var json = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode) {
-                throw new KintoneException(KintoneErrorConverter.Parse(json));
-            }
-
-            return json;
-
-        } else {
-            var query = new KintoneQuery<T>().WhereIdIn(ids);
-            return await this.FindBaseJsonAsync(query, forceCursor: true);
+            return await this.FindByIdChunkAsync<T>(ids, fieldCodes);
         }
+
+        // Id をすべて 1 つのクエリに入れるとクエリが長くなるため、KintoneLimit 件ずつ GET で取得して結合する
+        using var ms = new MemoryStream();
+        await WriteMergedRecordsAsync(ms, ids.Chunk(KintoneLimit), chunk => this.FindByIdChunkAsync<T>(chunk, fieldCodes));
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    /// <summary>
+    /// Idリスト（<see cref="KintoneLimit"/> 件以下）でレコードを取得
+    /// </summary>
+    /// <typeparam name="T">取得するレコードの型</typeparam>
+    /// <param name="ids">取得するレコードのIdリスト</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <returns>取得したレコードのJSON文字列</returns>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task<string> FindByIdChunkAsync<T>(IList<string> ids, IList<string>? fieldCodes) where T : KintoneModelBase<T>, new() {
+        var query = new KintoneQuery<T>().WhereIdsEquals(ids);
+        var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
+            this.GetBaseUri(),
+            KintoneApiEndpoints.GetRecords,
+            this._appId,
+            query.Build(),
+            fieldCodes
+        );
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
+        this.SetHeaders(request);
+
+        using var response = await this._httpClient.SendAsync(request);
+        var json = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode) {
+            throw new KintoneException(KintoneErrorConverter.Parse(json));
+        }
+
+        return json;
     }
 
     /// <summary>

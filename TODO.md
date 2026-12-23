@@ -553,3 +553,66 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 - [x] **v1.0.0 NuGet公開（→ 項目9）との兼ね合いを整理する**
   - `ClearIfNull` は public な属性プロパティ追加になるため、9-3「public APIの整理」より前に入れるか後にするか方針を決めておく必要があったが、セクション9自体が未着手のため、9系着手時にあわせて対応する。現時点での追加対応は不要。
+
+---
+
+## 12. 更新前の既存レコード取得で URL 長上限を超える問題（2026-12-22）
+
+`SaveAsync` / `SaveWithRetryAsync` で、作成か更新かを判定するために更新キーで既存レコードを取得する際、件数が多いとすべてのキー値を 1 本の `in (...)` クエリにして GET の URL に載せてしまい、kintone 側で URL 長上限により切断される現象が発生した。
+
+### 12-1. 既存レコード取得を分割して行う
+
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:528`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L528), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs:78`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs#L78), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs:134`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs#L134)
+- **問題**:
+  - `SplitRecordsAsync` が更新キーの値を件数に関係なく 1 本のクエリにまとめて `FindAsync(query:)` に渡していた。`RawFindBaseJsonAsync` は最初に GET で件数を取得するため、101 件以上でカーソル API に切り替わる前に URL 長上限に達する。日本語のキー値は URL エンコードで 1 文字 9 バイトになるため、さらに早く上限に達する。
+  - 取得するフィールドが指定されておらず、存在確認だけなのに全フィールドを取得していた。
+  - `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` も、101 件以上の Id を 1 本の `id in (...)` クエリにして GET の件数取得に渡していた。
+  - 型付きの `KintoneApi.FindByIdsAsync<T>`（`FindAsync(ids:)` や削除前の存在確認 `PrepareValidatedTargets` が使う経路）は、101 件以上で `forceCursor: true` によりカーソル API（POST）を使うため、URL 長の問題は起きない。ただし、全 Id を 1 本のクエリにしてカーソル作成のボディに入れるため、件数が非常に多い場合（数万件）の動作は保証されていない（ボディの上限は公式ドキュメントに記載がなく、カーソル作成は 5 分でタイムアウトする）。また、この経路では指定された `fieldCodes` が無視され、全フィールドを取得していた。
+- **kintone の制限値の確認（公式ドキュメント: cybozu.dev）**:
+  - リクエスト URL が 8KB を超えると「Request URL Too Large」エラーになる（[kintone REST API の共通仕様](https://cybozu.dev/ja/kintone/docs/rest-api/overview/kintone-rest-api-overview/) の `X-HTTP-Method-Override` の項）。
+  - クエリの `in` 演算子に指定できる値の数、クエリ全体の文字数には上限の記載がない（[クエリの書き方](https://cybozu.dev/ja/kintone/docs/overview/query/)）。
+  - 1 回の取得件数は既定 100 件・最大 500 件、`offset` の上限は 10,000 件（[複数のレコードを取得する](https://cybozu.dev/ja/kintone/docs/rest-api/records/get-records/)）。
+  - カーソルは 1 ドメインあたり 10 個まで、有効期限は最終アクセスから 10 分、作成は 5 分でタイムアウト（[カーソルを作成する](https://cybozu.dev/ja/kintone/docs/rest-api/records/create-cursor/)）。
+- **実装内容**:
+  - `ChunkKeyValues` を追加し、キー値を「`KintoneLimit`（100）件以下」かつ「URL エンコード後の長さが `KintoneFindQueryMaxLength`（4000）以下」に分割するようにした（[`KintoneTypedCrudService.cs:604`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L604)）。各チャンクの結果件数は 100 件以下になるため、カーソル API への切り替えも発生しない。
+  - `FindExistingByKeysAsync` を追加し、取得するフィールドを更新キーのみに絞った（`$id` / `$revision` は `KintoneRequestBuilder.EnsureMinimumFields` で自動付与される）（[`KintoneTypedCrudService.cs:591`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L591)）。
+  - `KintoneConstants.KintoneFindQueryMaxLength`（4000）を追加した（[`KintoneConstants.cs:47`](src/KintoneNetLibrary/Domain/Common/KintoneConstants.cs#L47)）。値の数やクエリ長には公式の上限がないため、URL 長の上限 8KB を基準にした。フィールドコード（最大 128 文字）が `query` と `fields[]` の両方に入り、すべて日本語（URL エンコードで約 1.2KB）の場合でも URL 全体が約 6.5KB に収まる。
+  - キー値は `Distinct` してから分割するため、分割した結果をまとめても既存レコードが重複しない。各チャンクの結果は 100 件以下となる。kintone 側でキー値が重複していて 100 件を超えた場合も、件数取得のあとカーソル API に切り替わるため全件を取得できる。
+  - `FindByIdsAsync<T>` / `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` は、101 件以上の場合に 100 件ずつ GET で取得し、`{"records":[...]}` 形式に結合して返すようにした。結合処理は `WriteMergedRecordsAsync` に共通化した（[`KintoneApi.RawFind.cs:179`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs#L179)）。`FindByIdsAsync<T>` はカーソル API を使わなくなり、101 件以上でも `fieldCodes` が反映されるようになった。100 件分の `$id="…" or …` は URL エンコード後で約 3.5KB のため、8KB に収まる。
+  - テスト: [`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs)（分割の境界 1 / 100 / 101 / 200 / 201 件、更新キーを持つレコード 0 件、重複キー、クエリ長による分割）と [`KintoneApiRawFindByIdsChunkTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiRawFindByIdsChunkTests.cs)（型付き・Raw・Stream 版の分割の境界と結合順、分割時の `fieldCodes` の付与）を追加。単体テスト全 366 件成功を確認。
+
+### 12-2. 検索リクエストを POST（`X-HTTP-Method-Override: GET`）で送る
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs)
+- **問題**: 12-1 は呼び出し側で分割する対処であり、利用者が `FindByQueryAsync` などに長いクエリを直接渡した場合は、引き続き URL 長上限に達する。
+- **対応方針**: kintone REST API は、POST に `X-HTTP-Method-Override: GET` ヘッダーを付け、パラメーターを JSON のリクエストボディで送る方法に対応している。`records.json` の取得をこの方式に切り替えれば、URL 長の制限を受けなくなる。切り替え後は `KintoneFindQueryMaxLength` による長さでの分割が不要になるか、見直す。
+
+### 12-3. `CreateInQuery` で値をエスケープしていない
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:640`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L640)
+- **問題**: 値をそのまま `"..."` で囲んでいるため、更新キーの値に `"` や `\` が含まれるとクエリが壊れる。また、`valueList.Count == -1` の判定は常に偽になり、意味がない。
+- **対応方針**: `\` → `\\`、`"` → `\"` のエスケープを行う。`KintoneExpressionVisitor` など他のクエリ生成箇所とエスケープ処理を共通化することも検討する。無意味な判定は削除する。
+
+### 12-4. 更新キーのフィールドコードが重複していると `ToDictionary` で例外になる
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:560`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L560)
+- **問題**: kintone 側で更新キーのフィールドが「値の重複を禁止する」設定になっていない場合、同じキー値のレコードが複数取得され、`ToDictionary` が `ArgumentException` をスローする。
+- **対応方針**: 重複を検出したら、分かりやすいメッセージの例外にするか、該当レコードを失敗として扱う。どちらにするかは要検討。
+
+### 12-5. `FieldCode` 未指定時のフィールドコードの解決方法が箇所によって異なる
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs:36`](src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs#L36)
+- **問題**: `KintoneItemAttribute.FieldCode` は未指定のとき `""` になる。`SplitRecordsAsync` は `IsNullOrWhiteSpace` でプロパティ名に補うが、`LoadFromJsonDictionary` は `attr?.FieldCode ?? prop.Name` のため `""` のまま検索してしまう。そのため、`[KintoneItem(isKey: true)]` のようにフィールドコードを省略したキー項目は、取得結果に読み込まれず、既存レコードがあっても作成対象と判定される（12-1 のテスト作成時に判明）。
+- **対応方針**: `LoadFromJsonDictionary` も `string.IsNullOrWhiteSpace(attr?.FieldCode) ? prop.Name : attr.FieldCode` にそろえる。他にも同様の箇所がないか確認する。
+
+### 12-6. `BuildFindRequestUri` が `$id` / `$revision` を付与していない
+
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs:183`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs#L183), [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:384`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L384)
+- **問題**: `EnsureMinimumFields` の結果を `effectiveFields` に受け取っているが使っておらず、元の `fieldCodes` で `fields[]` を組み立てている。そのため、`fieldCodes` を指定して Id 指定で取得すると、`$id` / `$revision` が含まれない場合がある（`BuildRequestUri` 側は `effectiveFields` を使っている）。
+  - 削除前の存在確認 `PrepareValidatedTargets`（[`KintoneTypedCrudService.cs:383`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L383)）は `fieldCodes: ["RecordId"]` を渡している。`RecordId` は kintone のフィールドコードではなく、モデルの `$id` に対応するプロパティの名前である。そのため、2〜100 件の削除では `fields[0]=RecordId` だけを指定した GET になり、レスポンスに `$id` が含まれず、存在するレコードも「見つからない」と判定されるおそれがある（実環境では未確認）。
+  - 12-1 で `FindByIdsAsync<T>` を 100 件ずつの GET に変えたため、101 件以上の削除も同じ経路を通るようになった（以前はカーソル API で全フィールドを取得していたため影響がなかった）。
+- **対応方針**: `effectiveFields` を使うよう修正する。あわせて、`PrepareValidatedTargets` が渡すフィールドコードを `["$id"]` にするか、指定しないように修正する。
+- **実装内容**:
+  - `BuildFindRequestUri` で `effectiveFields` を使い、フィールドを指定した場合も `$id` / `$revision` を必ず付与するようにした（`BuildRequestUri` と同じ挙動）。
+  - `PrepareValidatedTargets` が渡すフィールドコードを `["$id"]` に変更した。
+  - テスト: [`KintoneRequestBuilderTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/KintoneRequestBuilderTests.cs) の既存テストの期待値を `$revision` 付きに更新し、`$id` / `$revision` が必ず付与されることを確認するテストを 1 件追加。[`KintoneModelCrudServiceDeleteTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneModelCrudServiceDeleteTests.cs) の部分一致テストで、存在確認に `["$id"]` が渡されることを検証するようにした。[`KintoneApiRawFindByIdsChunkTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiRawFindByIdsChunkTests.cs) の期待値も `$id` / `$revision` 付きに更新。単体テスト全 367 件成功を確認。

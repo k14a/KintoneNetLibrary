@@ -33,5 +33,17 @@ public static class KintoneConstants {
     /// Kintoneの並列登録処理における最大同時実行数（例：4）
     /// </summary>
     public const int MaxConcurrentRequestCount = 4;
+    /// <summary>
+    /// GET で送信する検索クエリ（in 句の値部分）の URL エンコード後の最大長の目安。
+    /// URL 長の上限を超えないよう、更新前の既存レコード取得などで値を分割する際に使用します。
+    /// </summary>
+    /// <remarks>
+    /// kintone REST API の共通仕様では、リクエスト URL が 8KB を超えると「Request URL Too Large」エラーになるとされています
+    /// （https://cybozu.dev/ja/kintone/docs/rest-api/overview/kintone-rest-api-overview/ の X-HTTP-Method-Override の項）。
+    /// in 演算子に指定できる値の数やクエリの文字数には上限の記載がないため、URL 長を基準にしています。
+    /// フィールドコード（最大 128 文字）が query と fields[] の両方に入り、すべて日本語の場合でも、
+    /// URL 全体が 8KB に収まるよう余裕を持たせた値です。
+    /// </remarks>
+    public const int KintoneFindQueryMaxLength = 4000;
     // 必要に応じてここに他の定数を追加してください
 }

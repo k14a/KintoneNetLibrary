@@ -241,10 +241,11 @@ public class KintoneModelCrudServiceDeleteTests {
         var mockRepo = new Mock<IKintoneRepository>();
 
         // FindAsync() で存在する2件だけを返すように設定
+        // 存在確認では kintone のフィールドコード "$id" を指定すること（モデルのプロパティ名 "RecordId" ではない）
         mockRepo.Setup(x => x.FindByIdsAsync<SampleModel>(
             It.IsAny<SampleModel>(),
             It.Is<IList<string>>(ids => ids.Count == 3),
-            It.IsAny<IList<string>>()
+            It.Is<IList<string>>(fields => fields.SequenceEqual(new[] { "$id" }))
         )).ReturnsAsync(foundJson);
 
         var expectedIds = foundModels.Select(f => f.RecordId).ToHashSet();
