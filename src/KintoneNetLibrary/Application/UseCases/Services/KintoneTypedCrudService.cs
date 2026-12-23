@@ -380,7 +380,8 @@ public class KintoneTypedCrudService<T>(
     /// <returns>存在するKintoneモデルのリスト</returns>
     private async Task<IList<T>> PrepareValidatedTargets(IList<T> models) {
         var ids = models.Select(x => x.RecordId).OfType<string>().ToList();
-        return (await this.FindAsync(ids, fieldCodes: ["RecordId"])).ToList();
+        // 存在確認のみのため $id だけを取得する（RecordId はモデルのプロパティ名で、kintone のフィールドコードではない）
+        return (await this.FindAsync(ids, fieldCodes: ["$id"])).ToList();
     }
 
     /// <summary>
@@ -551,10 +552,11 @@ public class KintoneTypedCrudService<T>(
             ? attr.FieldCode
             : keyProp.Name;
 
-        // var query = new KintoneQuery<T>().In(keyPropName, keyValues);
-        var query = CreateInQuery(keyPropName, keyValues);
-
-        var existing = await this.FindAsync(query: query);
+        // キー値を一括で in 句に入れると GET リクエストの URL 長上限を超えるため、分割して取得する
+        var existing = new List<T>();
+        foreach (var chunk in ChunkKeyValues(keyValues)) {
+            existing.AddRange(await this.FindExistingByKeysAsync(keyPropName, chunk));
+        }
 
         var existingMap = existing.ToDictionary(
             r => r.GetUpdateKeyValue()!,
@@ -579,6 +581,48 @@ public class KintoneTypedCrudService<T>(
         }
 
         return (createTargets, updateTargets);
+    }
+
+    /// <summary>
+    /// 更新キーの値で既存レコードを取得します。取得するフィールドは $id・$revision・更新キーのみに絞ります。
+    /// </summary>
+    /// <param name="keyFieldCode">更新キーのフィールドコード</param>
+    /// <param name="keyValues">検索する更新キーの値（<see cref="KintoneLimit"/> 件以下）</param>
+    /// <returns>既存レコードのリスト</returns>
+    private async Task<List<T>> FindExistingByKeysAsync(string keyFieldCode, List<string?> keyValues) {
+        var query = CreateInQuery(keyFieldCode, keyValues);
+        var json = await this._repository.FindByQueryAsync(new T(), query, [keyFieldCode]);
+        if (string.IsNullOrEmpty(json)) { return []; }
+
+        return KintoneResponseParser.ParseRecords<T>(json)?.ToList() ?? [];
+    }
+
+    /// <summary>
+    /// 更新キーの値を、1 回の検索で扱える件数・クエリ長に収まるよう分割します。
+    /// </summary>
+    /// <param name="keyValues">分割対象の更新キーの値</param>
+    /// <returns>分割された更新キーの値</returns>
+    internal static IEnumerable<List<string?>> ChunkKeyValues(IList<string?> keyValues) {
+        var chunk = new List<string?>();
+        var chunkLength = 0;
+
+        foreach (var value in keyValues) {
+            // URL エンコード後の長さで見積もる（区切りの ", " と引用符の分を加算）
+            var valueLength = Uri.EscapeDataString($"\"{value}\", ").Length;
+
+            if (chunk.Count > 0 && (chunk.Count >= KintoneLimit || chunkLength + valueLength > KintoneFindQueryMaxLength)) {
+                yield return chunk;
+                chunk = [];
+                chunkLength = 0;
+            }
+
+            chunk.Add(value);
+            chunkLength += valueLength;
+        }
+
+        if (chunk.Count > 0) {
+            yield return chunk;
+        }
     }
 
     private static string CreateInQuery(string fieldName, List<string?>? values) {

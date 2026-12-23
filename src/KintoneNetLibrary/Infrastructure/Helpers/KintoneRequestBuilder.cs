@@ -179,9 +179,10 @@ public static class KintoneRequestBuilder {
             parameters.Add($"query={Uri.EscapeDataString(query)}");
         }
 
-        if (fieldCodes is { Count: > 0 }) {
-            for (int i = 0; i < fieldCodes.Count; i++) {
-                parameters.Add($"fields[{i}]={Uri.EscapeDataString(fieldCodes[i])}");
+        // フィールドを指定する場合も、$id / $revision は必ず取得する
+        if (effectiveFields is { Count: > 0 }) {
+            for (int i = 0; i < effectiveFields.Count; i++) {
+                parameters.Add($"fields[{i}]={Uri.EscapeDataString(effectiveFields[i])}");
             }
         }
 
