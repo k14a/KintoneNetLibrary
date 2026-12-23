@@ -36,6 +36,38 @@ public class KintoneApiGetRecordsMethodOverrideTests {
     }
 
     /// <summary>
+    /// 件数取得のリクエストでは、URL パラメーターの limit ではなく、クエリに limit 1 が付くことを検証します。
+    /// 続くレコード取得のリクエストのクエリは元のままであることもあわせて検証します。
+    /// </summary>
+    [Fact]
+    public async Task RawFindByQueryAsyncCountRequestAppendsLimitToQuery() {
+        var (api, requests) = CreateApi();
+
+        await api.RawFindByQueryAsync("status = \"done\"");
+
+        Assert.Equal(2, requests.Count);
+        var count = Uri.UnescapeDataString(requests[0].Uri.Query);
+        Assert.Contains("query=status = \"done\" limit 1", count, StringComparison.Ordinal);
+        Assert.Contains("totalCount=true", count, StringComparison.Ordinal);
+        Assert.DoesNotContain("&limit=", count, StringComparison.Ordinal);
+
+        var fetch = Uri.UnescapeDataString(requests[1].Uri.Query);
+        Assert.EndsWith("query=status = \"done\"", fetch, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// RawFindByFieldAsync で指定した値に含まれる " がエスケープされることを検証します。
+    /// </summary>
+    [Fact]
+    public async Task RawFindByFieldAsyncEscapesQuotes() {
+        var (api, requests) = CreateApi();
+
+        await api.RawFindByFieldAsync("Title", "a\"b");
+
+        Assert.All(requests, r => Assert.Contains("Title = \"a\\\"b\"", Uri.UnescapeDataString(r.Uri.Query), StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// URL が上限の目安を超える場合は、POST + X-HTTP-Method-Override: GET で、パラメーターをボディに入れて送信されることを検証します。
     /// </summary>
     [Fact]
@@ -54,7 +86,7 @@ public class KintoneApiGetRecordsMethodOverrideTests {
 
             using var doc = JsonDocument.Parse(r.Body!);
             Assert.Equal(123, doc.RootElement.GetProperty("app").GetInt32());
-            Assert.Equal(query, doc.RootElement.GetProperty("query").GetString());
+            Assert.Equal(ExpectedQuery(query, doc.RootElement), doc.RootElement.GetProperty("query").GetString());
             Assert.Equal(["$id", "$revision", "UpdateKey"], doc.RootElement.GetProperty("fields").EnumerateArray().Select(e => e.GetString()));
         });
     }
@@ -74,12 +106,22 @@ public class KintoneApiGetRecordsMethodOverrideTests {
             Assert.Equal(HttpMethod.Post, r.Method);
             Assert.True(r.HasOverride);
             using var doc = JsonDocument.Parse(r.Body!);
-            Assert.Equal(query, doc.RootElement.GetProperty("query").GetString());
+            Assert.Equal(ExpectedQuery(query, doc.RootElement), doc.RootElement.GetProperty("query").GetString());
         });
     }
     #endregion
 
     #region <<Private method(s)>>
+    /// <summary>
+    /// ボディに入るべきクエリを返します。件数取得（totalCount あり）のリクエストでは、元のクエリに limit 1 が付きます。
+    /// </summary>
+    /// <param name="query">元のクエリ</param>
+    /// <param name="body">リクエストボディ</param>
+    /// <returns>期待するクエリ</returns>
+    private static string ExpectedQuery(string query, JsonElement body) {
+        return body.TryGetProperty("totalCount", out var totalCount) && totalCount.GetBoolean() ? $"{query} limit 1" : query;
+    }
+
     /// <summary>
     /// URL エンコード後に上限の目安を超える長さのクエリを作成します。
     /// </summary>

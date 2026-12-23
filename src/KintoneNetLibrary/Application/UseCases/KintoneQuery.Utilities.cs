@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 
 namespace KintoneNetLibrary.Application.UseCases;
@@ -106,7 +107,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <exception cref="ArgumentException">フィールド名が空文字列の場合にスローされます。</exception>
     private void AddEqualityCondition(string field, string value) {
         if (!string.IsNullOrWhiteSpace(field)) {
-            this.AddRawCondition($"{field}=\"{value}\"");
+            this.AddRawCondition($"{field}={KintoneQueryValue.Quote(value)}");
         }
     }
 
@@ -125,7 +126,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <exception cref="ArgumentException">フィールド名が空文字列の場合にスローされます。</exception>
     private void AddOrConditions(string field, IEnumerable<string> values) {
         if (values != null && values.Any()) {
-            var conditions = string.Join(" or ", values.Select(v => $"{field}=\"{v}\""));
+            var conditions = string.Join(" or ", values.Select(v => $"{field}={KintoneQueryValue.Quote(v)}"));
             this.AddRawCondition(conditions);
         }
     }
@@ -262,13 +263,13 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <exception cref="ArgumentException">value が有効なフィールドを指定していない場合にスローされます。</exception>
     private static string FormatValue(object? value) {
         return value switch {
-            string s => $"\"{s}\"",
+            string s => KintoneQueryValue.Quote(s),
             DateTime dt => $"\"{dt:yyyy-MM-ddTHH:mm:ssZ}\"",
             DateOnly d => $"\"{d:yyyy-MM-dd}\"",
             TimeOnly t => $"\"{t:HH:mm}\"",
             bool b => b.ToString().ToLowerInvariant(),
             int or long or float or double or decimal => value.ToString()!,  // 数値はそのまま
-            _ => $"\"{value?.ToString() ?? string.Empty}\""  // それ以外は文字列として引用符付き
+            _ => KintoneQueryValue.Quote(value?.ToString())  // それ以外は文字列として引用符付き（エスケープあり）
         };
     }
 

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using KintoneNetLibrary.Application.Interfaces;
+using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
 using KintoneNetLibrary.Infrastructure.Helpers;
@@ -132,7 +133,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>取得したレコードのJSON文字列</returns>
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     private async Task<string> RawFindByIdChunkAsync(IList<string> ids, IList<string>? fieldCodes) {
-        var idList = string.Join(",", ids.Select(id => $"\"{id}\""));
+        var idList = string.Join(",", ids.Select(KintoneQueryValue.Quote));
         var query = $"id in ({idList})";
 
         var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
@@ -225,7 +226,7 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<string?> RawFindByFieldAsync(string field, string value) {
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
 
-        var query = $"{field} = \"{value}\"";
+        var query = $"{field} = {KintoneQueryValue.Quote(value)}";
         return await this.RawFindBaseJsonAsync(query);
     }
 
@@ -240,7 +241,7 @@ public partial class KintoneApi : IKintoneApi {
     public async Task RawFindByFieldAsStreamAsync(Stream output, string field, string value, IList<string>? fieldCodes = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
 
-        var query = $"{field} = \"{value}\"";
+        var query = $"{field} = {KintoneQueryValue.Quote(value)}";
         await this.RawFindBaseJsonAsStreamAsync(output, query, fieldCodes);
     }
 
@@ -291,16 +292,15 @@ public partial class KintoneApi : IKintoneApi {
         IList<string>? fieldCodes = null,
         bool forceCursor = false) {
         if (!forceCursor) {
-            // 件数取得
+            // 件数取得（クエリに limit 1 を付け、totalCount だけを得る）
             var countUri = KintoneRequestBuilder.BuildRequestUri(
                 this.GetBaseUri(),
                 KintoneApiEndpoints.GetRecords,
                 this._appId,
-                query,
+                KintoneRequestBuilder.BuildCountQuery(query),
                 fieldCodes,
                 new Dictionary<string, string> {
                     { "totalCount", "true" },
-                    { "limit", "1" },
                 });
 
             using var countReq = this.CreateGetRecordsRequest(countUri);
@@ -352,16 +352,15 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">Kintone API の呼び出し中にエラーが発生した場合にスローされます</exception>
     private async Task RawFindBaseJsonAsStreamAsync(Stream output, string query, IList<string>? fieldCodes = null, bool forceCursor = false) {
         if (!forceCursor) {
-            // 件数取得
+            // 件数取得（クエリに limit 1 を付け、totalCount だけを得る）
             var countUri = KintoneRequestBuilder.BuildRequestUri(
                 this.GetBaseUri(),
                 KintoneApiEndpoints.GetRecords,
                 this._appId,
-                query,
+                KintoneRequestBuilder.BuildCountQuery(query),
                 fieldCodes,
                 new Dictionary<string, string> {
                     { "totalCount", "true" },
-                    { "limit", "1" },
                 }
             );
 

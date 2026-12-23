@@ -640,16 +640,24 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 12-7. クエリ生成の公開 API で値をエスケープしていない／件数取得の `limit` が無効
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs), [`src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs`](src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs:168`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs#L168)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs), [`src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs`](src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs:203`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs#L203)
 - **問題**:
   - `KintoneQuery`（`WhereEquals` / `WhereIdsEquals` / `FormatValue`）、式ツリーの変換（`KintoneExpressionVisitor`）、`RawFindByFieldAsync` も、文字列の値を `"..."` で囲むだけでエスケープしていない。値に `"` や `\` が含まれるとクエリが壊れる。
   - 件数取得のリクエストは `limit=1` を URL パラメーターで送っているが、`records.json` に `limit` パラメーターはない（`limit` はクエリ内に書く）。そのため、件数を知るだけのリクエストで最大 100 件のレコードを取得している。
 - **対応方針**:
   - 12-3 の `KintoneQueryValue.Quote` を使ってエスケープする。ただし、利用者が自分でエスケープしてから渡している場合は二重にエスケープされ、挙動が変わる。破壊的変更として CHANGELOG に明記するか、10-3「public API の整理」とあわせて対応する。
   - 件数取得は、クエリに `limit 1` を付けて送る。利用者のクエリに `limit` / `offset` / `order by` が含まれる場合の扱いも検討する。
+- **実装内容**:
+  - `KintoneQuery`（`AddEqualityCondition` / `AddOrConditions` / `FormatValue`）、`KintoneExpressionVisitor`（定数・変数の値、`FormatValue`）、`RawFindByFieldAsync` / `RawFindByFieldAsStreamAsync`、`RawFindByIdsAsync` の Id で、`KintoneQueryValue.Quote` を使うようにした。破壊的変更として CHANGELOG の Changed に明記した。
+  - `KintoneRequestBuilder.BuildCountQuery` を追加し、件数取得の 3 か所で URL パラメーターの `limit=1` をやめ、クエリに `limit 1` を付けるようにした。`totalCount` は `limit` / `offset` に関係なく全件数を返すため、件数は変わらない。
+  - `order by` はそのまま `limit 1` を後ろに付けられる。利用者のクエリにすでに `limit` / `offset` がある場合は、句の重複や順序による構文エラーを避けるため、従来どおりクエリをそのまま送る。
+  - テスト: [`KintoneQueryEscapeTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/Queries/KintoneQueryEscapeTests.cs)、[`KintoneRequestBuilderCountQueryTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/KintoneRequestBuilderCountQueryTests.cs) を追加し、[`KintoneApiGetRecordsMethodOverrideTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiGetRecordsMethodOverrideTests.cs) に件数取得のクエリと `RawFindByFieldAsync` のエスケープのテストを追加。
 
 ### 12-8. 更新キーを持つレコードと持たないレコードを混ぜて保存すると、`RecordId` だけを持つレコードが新規作成される
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:595`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L595)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:594`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L594)
 - **問題**: `SplitRecordsAsync` は、更新キーを持つレコードが 1 件でもあると、「更新キーが既存レコードに一致したもの」だけを更新対象にし、それ以外はすべて作成対象にする。そのため、更新キーが空で `RecordId` を持つレコード（本来は更新対象）が新規作成され、レコードが重複する（12-4 の対応中に判明）。
 - **対応方針**: 更新キーが空で `RecordId` を持つレコードは、更新キーを持たない場合と同様に更新対象にする。
+- **実装内容**:
+  - `SplitRecordsAsync` で、更新キーを持たず `RecordId` を持つレコードを更新対象にした。更新キーを持つレコードは従来どおり、更新キーが既存レコードに一致しなければ作成対象になる（`RecordId` を併せ持っていても更新キーを優先する）。
+  - テスト: [`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs) の `SaveAsyncWhenMixedRecordWithOnlyRecordIdIsUpdated` を追加。単体テスト全 402 件成功を確認。

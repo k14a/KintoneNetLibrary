@@ -155,17 +155,16 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     private async Task<string?> FindBaseJsonAsync<T>(KintoneQuery<T> query, IList<string>? fieldCodes = null, bool forceCursor = false) where T : KintoneModelBase<T>, new() {
         if (!forceCursor) {
-            // 1) 件数取得（limit=1 で totalCount を得る）
+            // 1) 件数取得（クエリに limit 1 を付け、totalCount だけを得る）
             var queryText = query.Build();
             var countUri = KintoneRequestBuilder.BuildRequestUri(
                 this.GetBaseUri(),
                 KintoneApiEndpoints.GetRecords,
                 this._appId,
-                queryText,
+                KintoneRequestBuilder.BuildCountQuery(queryText),
                 fieldCodes,
                 new Dictionary<string, string> {
                     { "totalCount", "true" },
-                    { "limit", "1" },
                 });
 
             using var countReq = this.CreateGetRecordsRequest(countUri);

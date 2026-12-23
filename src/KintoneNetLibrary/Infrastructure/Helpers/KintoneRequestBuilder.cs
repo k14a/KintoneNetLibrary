@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
@@ -189,6 +190,33 @@ public static class KintoneRequestBuilder {
         builder.Query = string.Join("&", parameters);
         return builder.Uri;
     }
+    /// <summary>
+    /// 件数取得（totalCount）用のクエリを作成します。レコード本体は不要なため、クエリに limit 1 を付けます。
+    /// </summary>
+    /// <remarks>
+    /// records.json に limit パラメーターはなく、取得件数はクエリ内の limit で指定します（省略時は 100 件）。
+    /// totalCount は limit / offset に関係なく条件に一致する全件数を返すため、limit 1 を付けても件数は変わりません。
+    /// クエリにすでに limit または offset が含まれる場合は、句の順序や重複による構文エラーを避けるため、そのまま返します。
+    /// </remarks>
+    /// <param name="query">元のクエリ（null または空の場合は条件なし）</param>
+    /// <returns>件数取得用のクエリ</returns>
+    public static string BuildCountQuery(string? query) {
+        if (string.IsNullOrWhiteSpace(query)) {
+            return "limit 1";
+        }
+
+        if (LimitOrOffsetPattern.IsMatch(query)) {
+            return query;
+        }
+
+        return $"{query.TrimEnd()} limit 1";
+    }
+
+    /// <summary>
+    /// クエリ中の limit 句・offset 句を検出する正規表現
+    /// </summary>
+    private static readonly Regex LimitOrOffsetPattern = new(@"\b(limit|offset)\s+\d+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>
     /// レコード取得（records.json）の URI のクエリ文字列を、POST（X-HTTP-Method-Override: GET）用の JSON ボディに変換します。
     /// </summary>
