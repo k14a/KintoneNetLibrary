@@ -1,4 +1,5 @@
-﻿using KintoneNetLibrary.Domain.Enums;
+﻿using System.Reflection;
+using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.Domain.Entities;
 
@@ -65,4 +66,15 @@ public class KintoneItemAttribute(
     /// プロパティをKintoneのJSON形式にシリアライズするかどうか
     /// </summary>
     public bool IsToJson { get; set; } = isToJson;
+
+    /// <summary>
+    /// このプロパティの Kintone フィールドコードを取得します。
+    /// <see cref="FieldCode"/> が未指定（空）の場合はプロパティ名をフィールドコードとして扱います。
+    /// </summary>
+    /// <param name="property">この属性が付与されたプロパティ</param>
+    /// <returns>フィールドコード</returns>
+    public string ResolveFieldCode(PropertyInfo property) {
+        ArgumentNullException.ThrowIfNull(property);
+        return string.IsNullOrWhiteSpace(this.FieldCode) ? property.Name : this.FieldCode;
+    }
 }

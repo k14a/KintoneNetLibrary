@@ -176,6 +176,101 @@ public class KintoneTypedCrudServiceSplitFetchTests {
         Assert.Equal([KintoneConstants.KintoneLimit, 1], chunks.Select(c => c.Count));
         Assert.Equal(values, chunks.SelectMany(c => c));
     }
+
+    /// <summary>
+    /// kintone 側で更新キーの値が重複していて既存レコードが複数見つかった場合、そのキーのレコードだけが失敗となり、
+    /// それ以外のレコードは通常どおり更新されることを検証します。
+    /// </summary>
+    /// <param name="useRetry">SaveWithRetryAsync を使用するかどうか</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveWhenExistingKeyIsDuplicatedFailsOnlyThoseRecords(bool useRetry) {
+        var records = Enumerable.Range(0, 5)
+            .Select(i => new KeyedSampleModel { UpdateKey = $"K{i}", FieldA = "A", RecordId = null, Revision = -1 })
+            .ToList();
+
+        var mockRepo = new Mock<IKintoneRepository>();
+        mockRepo.Setup(r => r.FindByQueryAsync(It.IsAny<KeyedSampleModel>(), It.IsAny<string>(), It.IsAny<IList<string>?>()))
+            .ReturnsAsync(BuildRecordsJson([("1", "K0"), ("2", "K1"), ("99", "K1"), ("3", "K2"), ("4", "K3"), ("5", "K4")]));
+
+        IList<KeyedSampleModel>? updated = null;
+        mockRepo.Setup(r => r.UpdateRecordsAsync(It.IsAny<IList<KeyedSampleModel>>()))
+            .Callback<IList<KeyedSampleModel>>(list => updated = list)
+            .ReturnsAsync((IList<KeyedSampleModel> list) =>
+                $"{{\"records\":[{string.Join(",", list.Select(m => $"{{\"id\":\"{m.RecordId}\",\"revision\":\"2\"}}"))}]}}");
+
+        var service = new KintoneTypedCrudService<KeyedSampleModel>(mockRepo.Object, Options.Create(new KintoneExecutionOptions()));
+
+        var result = useRetry ? await service.SaveWithRetryAsync(records) : await service.SaveAsync(records);
+
+        var failure = Assert.Single(result.Failed);
+        Assert.Equal("K1", failure.Record.UpdateKey);
+        Assert.Contains("'UpdateKey' = 'K1'", failure.ErrorMessage, StringComparison.Ordinal);
+        Assert.Contains("2, 99", failure.ErrorMessage, StringComparison.Ordinal);
+
+        Assert.NotNull(updated);
+        Assert.Equal(["K0", "K2", "K3", "K4"], updated.Select(m => m.UpdateKey));
+        Assert.Equal(4, result.Succeeded.Count);
+        mockRepo.Verify(r => r.CreateRecordsAsync(It.IsAny<IList<KeyedSampleModel>>()), Times.Never);
+    }
+
+    /// <summary>
+    /// 更新キーの値に " や \ が含まれる場合、既存レコード取得のクエリでエスケープされることを検証します。
+    /// </summary>
+    [Fact]
+    public async Task SaveAsyncEscapesQuotesAndBackslashesInKeyValues() {
+        var records = new List<KeyedSampleModel> {
+            new() { UpdateKey = "a\"b\\c", FieldA = "A", RecordId = null, Revision = -1 }
+        };
+
+        string? query = null;
+        var mockRepo = new Mock<IKintoneRepository>();
+        mockRepo.Setup(r => r.FindByQueryAsync(It.IsAny<KeyedSampleModel>(), It.IsAny<string>(), It.IsAny<IList<string>?>()))
+            .Callback<KeyedSampleModel, string, IList<string>?>((_, q, _) => query = q)
+            .ReturnsAsync("{\"records\":[]}");
+        mockRepo.Setup(r => r.CreateRecordsAsync(It.IsAny<IList<KeyedSampleModel>>()))
+            .ReturnsAsync("{\"ids\":[\"1\"],\"revisions\":[\"1\"]}");
+
+        var service = new KintoneTypedCrudService<KeyedSampleModel>(mockRepo.Object, Options.Create(new KintoneExecutionOptions()));
+
+        await service.SaveAsync(records);
+
+        Assert.Equal("UpdateKey in (\"a\\\"b\\\\c\")", query);
+    }
+
+    /// <summary>
+    /// 更新キーの FieldCode を省略したモデルでも、プロパティ名で既存レコードを検索・読み込みし、更新対象と判定されることを検証します。
+    /// </summary>
+    [Fact]
+    public async Task SaveAsyncWhenKeyFieldCodeOmittedUsesPropertyName() {
+        var records = new List<SampleModel2> {
+            new() { CustomUpdateKey = "K0", FieldA = "A", RecordId = null, Revision = -1 }
+        };
+
+        string? query = null;
+        IList<string>? fields = null;
+        var mockRepo = new Mock<IKintoneRepository>();
+        mockRepo.Setup(r => r.FindByQueryAsync(It.IsAny<SampleModel2>(), It.IsAny<string>(), It.IsAny<IList<string>?>()))
+            .Callback<SampleModel2, string, IList<string>?>((_, q, f) => { query = q; fields = f; })
+            .ReturnsAsync("{\"records\":[{\"$id\":{\"type\":\"__ID__\",\"value\":\"7\"},\"$revision\":{\"type\":\"__REVISION__\",\"value\":\"3\"},\"CustomUpdateKey\":{\"type\":\"SINGLE_LINE_TEXT\",\"value\":\"K0\"}}]}");
+
+        IList<SampleModel2>? updated = null;
+        mockRepo.Setup(r => r.UpdateRecordsAsync(It.IsAny<IList<SampleModel2>>()))
+            .Callback<IList<SampleModel2>>(list => updated = list)
+            .ReturnsAsync("{\"records\":[{\"id\":\"7\",\"revision\":\"4\"}]}");
+
+        var service = new KintoneTypedCrudService<SampleModel2>(mockRepo.Object, Options.Create(new KintoneExecutionOptions()));
+
+        var result = await service.SaveAsync(records);
+
+        Assert.Equal("CustomUpdateKey in (\"K0\")", query);
+        Assert.Equal(["CustomUpdateKey"], fields);
+        Assert.NotNull(updated);
+        Assert.Equal("7", Assert.Single(updated).RecordId);
+        Assert.Single(result.Succeeded);
+        mockRepo.Verify(r => r.CreateRecordsAsync(It.IsAny<IList<SampleModel2>>()), Times.Never);
+    }
     #endregion
 
     #region <<Private method(s)>>
@@ -211,6 +306,17 @@ public class KintoneTypedCrudServiceSplitFetchTests {
 
         var service = new KintoneTypedCrudService<KeyedSampleModel>(mockRepo.Object, Options.Create(new KintoneExecutionOptions()));
         return (service, mockRepo, queriedValues);
+    }
+
+    /// <summary>
+    /// RecordId と更新キーの組から、レコード取得 API のレスポンス JSON を作成します。
+    /// </summary>
+    /// <param name="records">RecordId と更新キーの値の組</param>
+    /// <returns>レスポンス JSON</returns>
+    private static string BuildRecordsJson(IEnumerable<(string id, string key)> records) {
+        var items = records.Select(r =>
+            $"{{\"$id\":{{\"type\":\"__ID__\",\"value\":\"{r.id}\"}},\"$revision\":{{\"type\":\"__REVISION__\",\"value\":\"1\"}},\"UpdateKey\":{{\"type\":\"SINGLE_LINE_TEXT\",\"value\":\"{r.key}\"}}}}");
+        return $"{{\"records\":[{string.Join(",", items)}]}}";
     }
     #endregion
 }

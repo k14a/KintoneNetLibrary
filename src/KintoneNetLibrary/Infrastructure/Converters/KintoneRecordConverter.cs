@@ -31,7 +31,7 @@ public class KintoneRecordConverter<T> : JsonConverter<T> where T : KintoneModel
                 continue;
             }
 
-            var fieldCode = attr.FieldCode;
+            var fieldCode = attr.ResolveFieldCode(prop);
             if (!root.TryGetProperty(fieldCode, out JsonElement fieldElement)) {
                 var fallbackCodes = model.ConvertDictionary
                     .Where(c => c.PropertyName == prop.Name && c.ConvertDirection == NameConverter.Direction.Read)

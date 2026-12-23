@@ -21,6 +21,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
             if (attr == null) {
                 continue;
             }
+            var fieldCode = attr.ResolveFieldCode(prop);
 
             // サブテーブルはIsUpload == trueの場合のみ送信対象（送信する場合は部分更新不可のため丸ごと更新）
             if (attr.FieldType == KintoneFieldType.SubTable) {
@@ -49,7 +50,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
                             } else {
                                 fieldValue = itemValue;
                             }
-                            valueDict[itemAttr.FieldCode] = new { value = fieldValue };
+                            valueDict[itemAttr.ResolveFieldCode(itemProp)] = new { value = fieldValue };
                         }
 
                         return new {
@@ -58,7 +59,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
                         };
                     }).ToList();
 
-                    record[attr.FieldCode] = new { value = subTableArray };
+                    record[fieldCode] = new { value = subTableArray };
                 }
                 continue;
             }
@@ -70,7 +71,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
 
             // 必須項目はクリア不可能なため、IsRequired と ClearIfNull の同時指定は矛盾した属性定義とみなす
             if (attr.IsRequired && attr.ClearIfNull) {
-                throw new InvalidOperationException($"フィールド '{attr.FieldCode}' に IsRequired と ClearIfNull を同時に指定することはできません。");
+                throw new InvalidOperationException($"フィールド '{fieldCode}' に IsRequired と ClearIfNull を同時に指定することはできません。");
             }
 
             var fieldValueObj = prop.GetValue(this);
@@ -82,9 +83,9 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
             }
 
             if (fieldValueFinal is null && attr.ClearIfNull) {
-                record[attr.FieldCode] = new { value = GetClearValue(attr.FieldType) };
+                record[fieldCode] = new { value = GetClearValue(attr.FieldType) };
             } else {
-                record[attr.FieldCode] = new { value = fieldValueFinal };
+                record[fieldCode] = new { value = fieldValueFinal };
             }
         }
 
@@ -149,7 +150,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
         if (keyProp is not null) {
             var attr = keyProp.GetCustomAttribute<KintoneItemAttribute>();
             keyValue = keyProp.GetValue(this);
-            return (attr?.FieldCode, keyValue);
+            return (attr?.ResolveFieldCode(keyProp), keyValue);
         }
 
         keyValue = null;

@@ -33,7 +33,7 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
                 continue;
             }
 
-            var fieldCode = attr?.FieldCode ?? prop.Name;
+            var fieldCode = attr?.ResolveFieldCode(prop) ?? prop.Name;
             if (!fieldMap.TryGetValue(fieldCode, out var fieldElement)) {
                 continue;
             }

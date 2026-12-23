@@ -583,27 +583,48 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 12-2. 検索リクエストを POST（`X-HTTP-Method-Override: GET`）で送る
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.cs:208`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.cs#L208), [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs:201`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneRequestBuilder.cs#L201), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs)
 - **問題**: 12-1 は呼び出し側で分割する対処であり、利用者が `FindByQueryAsync` などに長いクエリを直接渡した場合は、引き続き URL 長上限に達する。
 - **対応方針**: kintone REST API は、POST に `X-HTTP-Method-Override: GET` ヘッダーを付け、パラメーターを JSON のリクエストボディで送る方法に対応している。`records.json` の取得をこの方式に切り替えれば、URL 長の制限を受けなくなる。切り替え後は `KintoneFindQueryMaxLength` による長さでの分割が不要になるか、見直す。
+- **実装内容**:
+  - 通常のリクエストの挙動を変えないよう、組み立てた URL が `KintoneConstants.KintoneGetRequestUrlMaxLength`（7000）を超える場合だけ切り替える方式にした（常に POST にする案は、すべてのリクエストの送り方が変わるため見送った）。
+  - `KintoneApi.CreateGetRecordsRequest` を追加し、`records.json` を取得する 8 か所（`Find.cs` 3 か所・`RawFind.cs` 5 か所）のリクエスト生成をこれに置き換えた。URL が長い場合は、クエリ文字列なしの URL に POST し、`X-HTTP-Method-Override: GET` を付ける。
+  - `KintoneRequestBuilder.BuildGetRecordsBody` を追加し、組み立て済み URI のパラメーター（`app` / `query` / `fields` / `totalCount`）を JSON ボディに変換するようにした。`records.json` に定義されていない `limit` は送らない（→ 12-7）。
+  - `KintoneFindQueryMaxLength` による保存前の分割はそのまま残した。分割すると 1 回の取得件数を 100 件以下に保てるため、カーソル API への切り替えを避けられる。
+  - テスト: [`KintoneApiGetRecordsMethodOverrideTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiGetRecordsMethodOverrideTests.cs)（URL が短いと GET、長いと POST + ヘッダーで、ボディに元のパラメーターが入る）と [`KintoneRequestBuilderGetRecordsBodyTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/KintoneRequestBuilderGetRecordsBodyTests.cs)（`&` `=` `"` や日本語を含むクエリが元の値に戻る、`limit` は送らない）を追加。
 
 ### 12-3. `CreateInQuery` で値をエスケープしていない
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:640`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L640)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:655`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L655), [`src/KintoneNetLibrary/Domain/Common/KintoneQueryValue.cs`](src/KintoneNetLibrary/Domain/Common/KintoneQueryValue.cs)
 - **問題**: 値をそのまま `"..."` で囲んでいるため、更新キーの値に `"` や `\` が含まれるとクエリが壊れる。また、`valueList.Count == -1` の判定は常に偽になり、意味がない。
 - **対応方針**: `\` → `\\`、`"` → `\"` のエスケープを行う。`KintoneExpressionVisitor` など他のクエリ生成箇所とエスケープ処理を共通化することも検討する。無意味な判定は削除する。
+- **実装内容**:
+  - エスケープ処理を `KintoneQueryValue.Quote` として Domain 層に追加し、`CreateInQuery` と、分割時の長さの見積もり（`ChunkKeyValues`）で使うようにした。無意味な判定は削除した。
+  - 他のクエリ生成箇所（公開 API）には適用していない（→ 12-7）。
+  - テスト: [`KintoneQueryValueTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/KintoneQueryValueTests.cs) と、[`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs) の `SaveAsyncEscapesQuotesAndBackslashesInKeyValues` を追加。
 
 ### 12-4. 更新キーのフィールドコードが重複していると `ToDictionary` で例外になる
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:560`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L560)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:536`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L536)
 - **問題**: kintone 側で更新キーのフィールドが「値の重複を禁止する」設定になっていない場合、同じキー値のレコードが複数取得され、`ToDictionary` が `ArgumentException` をスローする。
 - **対応方針**: 重複を検出したら、分かりやすいメッセージの例外にするか、該当レコードを失敗として扱う。どちらにするかは要検討。
+  - → 1 件の重複で大量の保存全体が止まらないよう、**該当するレコードだけを失敗として扱う**方針に決定。
+- **実装内容**:
+  - `SplitRecordsAsync` は既存レコードを更新キーごとにまとめ、2 件以上一致したキーのレコードは作成・更新のどちらにも回さず、失敗情報として返すようにした。`SaveAsync` / `SaveWithRetryAsync` はこれを `result.Failed` に入れる（`SaveWithRetryAsync` の再試行の対象にはならない）。
+  - 失敗メッセージには、更新キーのフィールドコード・値・一致したレコードの Id を含める。件数は警告ログにも出力する。
+  - テスト: [`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs) の `SaveWhenExistingKeyIsDuplicatedFailsOnlyThoseRecords`（`SaveAsync` / `SaveWithRetryAsync` の両方）を追加。
 
 ### 12-5. `FieldCode` 未指定時のフィールドコードの解決方法が箇所によって異なる
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs:36`](src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs#L36)
+- [x] **対象ファイル**: [`src/KintoneNetLibrary/Domain/Entities/KintoneItemAttribute.cs:76`](src/KintoneNetLibrary/Domain/Entities/KintoneItemAttribute.cs#L76), [`src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs:36`](src/KintoneNetLibrary/Domain/Entities/KintoneModelBase.JsonLoader.cs#L36)
 - **問題**: `KintoneItemAttribute.FieldCode` は未指定のとき `""` になる。`SplitRecordsAsync` は `IsNullOrWhiteSpace` でプロパティ名に補うが、`LoadFromJsonDictionary` は `attr?.FieldCode ?? prop.Name` のため `""` のまま検索してしまう。そのため、`[KintoneItem(isKey: true)]` のようにフィールドコードを省略したキー項目は、取得結果に読み込まれず、既存レコードがあっても作成対象と判定される（12-1 のテスト作成時に判明）。
 - **対応方針**: `LoadFromJsonDictionary` も `string.IsNullOrWhiteSpace(attr?.FieldCode) ? prop.Name : attr.FieldCode` にそろえる。他にも同様の箇所がないか確認する。
+- **調査結果**: 書き込み側（`ToKintoneRecord`、更新リクエストの `updateKey`）やサブテーブルの読み込みも `attr.FieldCode` をそのまま使っており、`FieldCode` を省略したプロパティは `""` というフィールドコードで送信されていた。読み込みだけ直すと読み書きが食い違うため、まとめて対応した。
+- **実装内容**:
+  - `KintoneItemAttribute.ResolveFieldCode(PropertyInfo)` を追加した（`FieldCode` が空ならプロパティ名を返す）。
+  - レコードの読み込み（`LoadFromJsonDictionary`、サブテーブル行、`KintoneRecordConverter`）、書き込み（`ToKintoneRecord`、サブテーブル行）、更新キー（`GetUpdateKeyField`、`BuildUpdateJson`、`SplitRecordsAsync`）で使うようにした。
+  - 取得するフィールドの一覧（`GetKintoneFieldCodes`）とクエリの検証（`KintoneQueryValidator`）には適用していない。基底クラスの `Access` / `AppId` / `CreatedTime` / `UpdatedTime` は `FieldCode` を省略しているため、適用すると kintone に存在しないフィールドを `fields` に指定してしまう。
+  - テスト: [`KintoneItemAttributeFieldCodeTests.cs`](tests/KintoneNetLibrary.Tests/Entities/KintoneItemAttributeFieldCodeTests.cs)（解決規則・読み込み・書き込み・`updateKey`）と、[`KintoneTypedCrudServiceSplitFetchTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneTypedCrudServiceSplitFetchTests.cs) の `SaveAsyncWhenKeyFieldCodeOmittedUsesPropertyName` を追加。単体テスト全 387 件成功を確認。
 
 ### 12-6. `BuildFindRequestUri` が `$id` / `$revision` を付与していない
 
@@ -616,3 +637,19 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
   - `BuildFindRequestUri` で `effectiveFields` を使い、フィールドを指定した場合も `$id` / `$revision` を必ず付与するようにした（`BuildRequestUri` と同じ挙動）。
   - `PrepareValidatedTargets` が渡すフィールドコードを `["$id"]` に変更した。
   - テスト: [`KintoneRequestBuilderTests.cs`](tests/KintoneNetLibrary.Tests/Helpers/KintoneRequestBuilderTests.cs) の既存テストの期待値を `$revision` 付きに更新し、`$id` / `$revision` が必ず付与されることを確認するテストを 1 件追加。[`KintoneModelCrudServiceDeleteTests.cs`](tests/KintoneNetLibrary.Tests/Services/KintoneModelCrudServiceDeleteTests.cs) の部分一致テストで、存在確認に `["$id"]` が渡されることを検証するようにした。[`KintoneApiRawFindByIdsChunkTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiRawFindByIdsChunkTests.cs) の期待値も `$id` / `$revision` 付きに更新。単体テスト全 367 件成功を確認。
+
+### 12-7. クエリ生成の公開 API で値をエスケープしていない／件数取得の `limit` が無効
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs`](src/KintoneNetLibrary/Infrastructure/Helpers/KintoneExpressionVisitor.cs), [`src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs`](src/KintoneNetLibrary/Application/UseCases/KintoneQuery.Utilities.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs), [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs:168`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Find.cs#L168)
+- **問題**:
+  - `KintoneQuery`（`WhereEquals` / `WhereIdsEquals` / `FormatValue`）、式ツリーの変換（`KintoneExpressionVisitor`）、`RawFindByFieldAsync` も、文字列の値を `"..."` で囲むだけでエスケープしていない。値に `"` や `\` が含まれるとクエリが壊れる。
+  - 件数取得のリクエストは `limit=1` を URL パラメーターで送っているが、`records.json` に `limit` パラメーターはない（`limit` はクエリ内に書く）。そのため、件数を知るだけのリクエストで最大 100 件のレコードを取得している。
+- **対応方針**:
+  - 12-3 の `KintoneQueryValue.Quote` を使ってエスケープする。ただし、利用者が自分でエスケープしてから渡している場合は二重にエスケープされ、挙動が変わる。破壊的変更として CHANGELOG に明記するか、10-3「public API の整理」とあわせて対応する。
+  - 件数取得は、クエリに `limit 1` を付けて送る。利用者のクエリに `limit` / `offset` / `order by` が含まれる場合の扱いも検討する。
+
+### 12-8. 更新キーを持つレコードと持たないレコードを混ぜて保存すると、`RecordId` だけを持つレコードが新規作成される
+
+- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs:595`](src/KintoneNetLibrary/Application/UseCases/Services/KintoneTypedCrudService.cs#L595)
+- **問題**: `SplitRecordsAsync` は、更新キーを持つレコードが 1 件でもあると、「更新キーが既存レコードに一致したもの」だけを更新対象にし、それ以外はすべて作成対象にする。そのため、更新キーが空で `RecordId` を持つレコード（本来は更新対象）が新規作成され、レコードが重複する（12-4 の対応中に判明）。
+- **対応方針**: 更新キーが空で `RecordId` を持つレコードは、更新キーを持たない場合と同様に更新対象にする。

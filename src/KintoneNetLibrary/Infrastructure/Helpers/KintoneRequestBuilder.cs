@@ -59,7 +59,7 @@ public static class KintoneRequestBuilder {
                 var keyProp = model.GetType()
                     .GetProperties()
                     .FirstOrDefault(p => p.GetCustomAttribute<KintoneItemAttribute>()?.IsKey == true) ?? throw new InvalidOperationException("No RecordId or IsKey attribute found for update.");
-                var fieldCode = keyProp.GetCustomAttribute<KintoneItemAttribute>()!.FieldCode;
+                var fieldCode = keyProp.GetCustomAttribute<KintoneItemAttribute>()!.ResolveFieldCode(keyProp);
                 var value = keyProp.GetValue(model) ?? throw new InvalidOperationException($"Update key property '{fieldCode}' has null value.");
                 recordWrapper["updateKey"] = new { field = fieldCode, value = value };
             }
@@ -68,7 +68,7 @@ public static class KintoneRequestBuilder {
             var keyFieldCodes = model.GetType()
                 .GetProperties()
                 .Where(p => p.GetCustomAttribute<KintoneItemAttribute>()?.IsKey == true)
-                .Select(p => p.GetCustomAttribute<KintoneItemAttribute>()!.FieldCode)
+                .Select(p => p.GetCustomAttribute<KintoneItemAttribute>()!.ResolveFieldCode(p))
                 .ToHashSet();
 
             foreach (var key in keyFieldCodes) {
@@ -189,6 +189,43 @@ public static class KintoneRequestBuilder {
         builder.Query = string.Join("&", parameters);
         return builder.Uri;
     }
+    /// <summary>
+    /// レコード取得（records.json）の URI のクエリ文字列を、POST（X-HTTP-Method-Override: GET）用の JSON ボディに変換します。
+    /// </summary>
+    /// <remarks>
+    /// records.json のパラメーター（app / query / fields / totalCount）のみを変換します。
+    /// それ以外のパラメーター（例: limit）は records.json に定義されていないため送信しません。
+    /// </remarks>
+    /// <param name="uriQuery">URI のクエリ文字列（先頭の ? は有無を問わない）</param>
+    /// <returns>JSON 文字列</returns>
+    public static string BuildGetRecordsBody(string uriQuery) {
+        var body = new Dictionary<string, object>();
+        var fields = new SortedDictionary<int, string>();
+
+        foreach (var pair in uriQuery.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)) {
+            var separator = pair.IndexOf('=', StringComparison.Ordinal);
+            var key = Uri.UnescapeDataString(separator < 0 ? pair : pair[..separator]);
+            var value = separator < 0 ? string.Empty : Uri.UnescapeDataString(pair[(separator + 1)..]);
+
+            if (key == "app") {
+                body["app"] = int.TryParse(value, out var appId) ? appId : value;
+            } else if (key == "query") {
+                body["query"] = value;
+            } else if (key == "totalCount") {
+                body["totalCount"] = string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+            } else if (key.StartsWith("fields[", StringComparison.Ordinal) && key.EndsWith(']') &&
+                       int.TryParse(key["fields[".Length..^1], out var index)) {
+                fields[index] = value;
+            }
+        }
+
+        if (fields.Count > 0) {
+            body["fields"] = fields.Values.ToList();
+        }
+
+        return JsonSerializer.Serialize(body);
+    }
+
     /// <summary>
     /// 最低限必要なフィールドコードを確保
     /// </summary>

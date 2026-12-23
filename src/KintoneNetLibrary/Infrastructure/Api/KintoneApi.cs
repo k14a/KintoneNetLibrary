@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
+using KintoneNetLibrary.Infrastructure.Helpers;
 using KintoneNetLibrary.Application.Interfaces;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
@@ -195,6 +196,30 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="request">HTTPリクエストメッセージ</param>
     protected void SetHeaders(HttpRequestMessage request) {
         this._access.ApplyAuthentication(request);
+    }
+
+    /// <summary>
+    /// レコード取得（records.json）のリクエストを作成します。
+    /// URL が <see cref="KintoneConstants.KintoneGetRequestUrlMaxLength"/> を超える場合は、
+    /// URL 長上限によるエラーを避けるため、POST に X-HTTP-Method-Override: GET を付け、パラメーターをボディで送信します。
+    /// </summary>
+    /// <param name="requestUri">GET で送信する場合のリクエスト URI</param>
+    /// <returns>認証情報を設定したリクエスト</returns>
+    protected HttpRequestMessage CreateGetRecordsRequest(Uri requestUri) {
+        HttpRequestMessage request;
+
+        if (requestUri.AbsoluteUri.Length <= KintoneConstants.KintoneGetRequestUrlMaxLength) {
+            request = new HttpRequestMessage(HttpMethod.Get, requestUri);
+        } else {
+            var body = KintoneRequestBuilder.BuildGetRecordsBody(requestUri.Query);
+            request = new HttpRequestMessage(HttpMethod.Post, requestUri.GetLeftPart(UriPartial.Path)) {
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+            };
+            request.Headers.Add("X-HTTP-Method-Override", "GET");
+        }
+
+        this.SetHeaders(request);
+        return request;
     }
     #endregion // <<Protected methods>>
     

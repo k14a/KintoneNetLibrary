@@ -413,7 +413,8 @@ public class KintoneTypedCrudService<T>(
 
             var result = new KintoneWriteResult<T>();
 
-            var (createTargets, updateTargets) = await this.SplitRecordsAsync(records);
+            var (createTargets, updateTargets, splitFailures) = await this.SplitRecordsAsync(records);
+            result.Failed.AddRange(splitFailures);
 
             if (createTargets.Count > 0) {
                 var createResult = await this.CreateAsync(createTargets, enableSingleRetryOnError);
@@ -447,7 +448,8 @@ public class KintoneTypedCrudService<T>(
 
             var result = new KintoneWriteResult<T>();
 
-            var (createTargets, updateTargets) = await this.SplitRecordsAsync(records);
+            var (createTargets, updateTargets, splitFailures) = await this.SplitRecordsAsync(records);
+            result.Failed.AddRange(splitFailures);
 
             // create 処理
             if (createTargets.Count > 0) {
@@ -526,14 +528,20 @@ public class KintoneTypedCrudService<T>(
         return (createTargets, updateTargets);
     }
 
-    private async Task<(List<T> createTargets, List<T> updateTargets)> SplitRecordsAsync(IList<T> records) {
+    /// <summary>
+    /// レコードを作成対象と更新対象に分割します。更新キーを持つレコードは、kintone 上の既存レコードを検索して判定します。
+    /// </summary>
+    /// <param name="records">分割対象のKintoneモデルのリスト</param>
+    /// <returns>作成対象・更新対象と、更新対象を特定できなかったレコードの失敗情報</returns>
+    private async Task<(List<T> createTargets, List<T> updateTargets, List<KintoneWriteFailure<T>> failures)> SplitRecordsAsync(IList<T> records) {
         var keyed = records.Where(r => r.HasUpdateKey()).ToList();
 
         if (keyed.Count == 0) {
             // 更新キーを持つレコードがない場合は RecordId の有無で create/update を分割する
             return (
                 records.Where(r => !r.HasUpdateKeyOrId()).ToList(),
-                records.Where(r => r.HasUpdateKeyOrId()).ToList()
+                records.Where(r => r.HasUpdateKeyOrId()).ToList(),
+                []
             );
         }
 
@@ -546,41 +554,53 @@ public class KintoneTypedCrudService<T>(
         var keyProp = typeof(T)
             .GetProperties()
             .First(p => p.GetCustomAttribute<KintoneItemAttribute>()?.IsKey == true);
-
-        var attr = keyProp.GetCustomAttribute<KintoneItemAttribute>();
-        var keyPropName = !string.IsNullOrWhiteSpace(attr?.FieldCode)
-            ? attr.FieldCode
-            : keyProp.Name;
+        var keyFieldCode = keyProp.GetCustomAttribute<KintoneItemAttribute>()!.ResolveFieldCode(keyProp);
 
         // キー値を一括で in 句に入れると GET リクエストの URL 長上限を超えるため、分割して取得する
         var existing = new List<T>();
         foreach (var chunk in ChunkKeyValues(keyValues)) {
-            existing.AddRange(await this.FindExistingByKeysAsync(keyPropName, chunk));
+            existing.AddRange(await this.FindExistingByKeysAsync(keyFieldCode, chunk));
         }
 
-        var existingMap = existing.ToDictionary(
-            r => r.GetUpdateKeyValue()!,
-            r => (r.RecordId, r.Revision)
-        );
+        // kintone 側で更新キーの値が重複している場合に備え、キーごとに既存レコードをまとめる
+        var existingMap = existing
+            .Where(r => r.GetUpdateKeyValue() != null)
+            .GroupBy(r => r.GetUpdateKeyValue()!)
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var createTargets = new List<T>();
         var updateTargets = new List<T>();
+        var failures = new List<KintoneWriteFailure<T>>();
 
         foreach (var record in records) {
             var key = record.GetUpdateKeyValue();
 
             if (record.HasUpdateKey() &&
                 key != null &&
-                existingMap.TryGetValue(key, out var info)) {
-                record.RecordId = info.RecordId;
-                record.Revision = info.Revision;
+                existingMap.TryGetValue(key, out var matches)) {
+                if (matches.Count > 1) {
+                    // 更新対象を特定できないため、このレコードだけを失敗として扱う
+                    var ids = string.Join(", ", matches.Select(m => m.RecordId));
+                    failures.Add(new KintoneWriteFailure<T> {
+                        Record = record,
+                        ErrorMessage = $"Multiple records ({matches.Count}) match the update key '{keyFieldCode}' = '{key}' (record ids: {ids}). The record to update cannot be determined."
+                    });
+                    continue;
+                }
+
+                record.RecordId = matches[0].RecordId;
+                record.Revision = matches[0].Revision;
                 updateTargets.Add(record);
             } else {
                 createTargets.Add(record);
             }
         }
 
-        return (createTargets, updateTargets);
+        if (failures.Count > 0 && this._logger != null) {
+            _logWarn(this._logger, $"{failures.Count} record(s) were skipped because multiple records match the update key '{keyFieldCode}'.", null);
+        }
+
+        return (createTargets, updateTargets, failures);
     }
 
     /// <summary>
@@ -608,7 +628,7 @@ public class KintoneTypedCrudService<T>(
 
         foreach (var value in keyValues) {
             // URL エンコード後の長さで見積もる（区切りの ", " と引用符の分を加算）
-            var valueLength = Uri.EscapeDataString($"\"{value}\", ").Length;
+            var valueLength = Uri.EscapeDataString($"{KintoneQueryValue.Quote(value)}, ").Length;
 
             if (chunk.Count > 0 && (chunk.Count >= KintoneLimit || chunkLength + valueLength > KintoneFindQueryMaxLength)) {
                 yield return chunk;
@@ -625,7 +645,14 @@ public class KintoneTypedCrudService<T>(
         }
     }
 
-    private static string CreateInQuery(string fieldName, List<string?>? values) {
+    /// <summary>
+    /// 指定したフィールドの値が、いずれかの値に一致する条件（in 句）のクエリを作成します。
+    /// </summary>
+    /// <param name="fieldName">フィールドコード</param>
+    /// <param name="values">一致させる値のリスト</param>
+    /// <returns>クエリ文字列</returns>
+    /// <exception cref="ArgumentException">フィールドコードが空、または値のリストが空の場合にスローされます</exception>
+    internal static string CreateInQuery(string fieldName, List<string?>? values) {
         if (string.IsNullOrWhiteSpace(fieldName)) {
             throw new ArgumentException("Field name cannot be null or empty", nameof(fieldName));
         }
@@ -633,13 +660,8 @@ public class KintoneTypedCrudService<T>(
             throw new ArgumentException("Values collection cannot be null or empty", nameof(values));
         }
 
-        var valueList = values.ToList();
-        if (valueList.Count == -1) {
-            throw new ArgumentException("Values collection cannot be empty", nameof(values));
-        }
-
-        var formattedValues = valueList.Select(v => $"\"{v}\"");
-        var joinedValues = string.Join(", ", formattedValues);
+        // 値に含まれる " や \ をエスケープする
+        var joinedValues = string.Join(", ", values.Select(KintoneQueryValue.Quote));
         return $"{fieldName} in ({joinedValues})";
     }
 

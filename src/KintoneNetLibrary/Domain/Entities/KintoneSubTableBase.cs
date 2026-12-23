@@ -22,7 +22,7 @@ public abstract class KintoneSubTableBase {
                 continue;
             }
 
-            if (!fieldMap.TryGetValue(attr.FieldCode, out var fieldElement)) {
+            if (!fieldMap.TryGetValue(attr.ResolveFieldCode(prop), out var fieldElement)) {
                 continue;
             }
 
