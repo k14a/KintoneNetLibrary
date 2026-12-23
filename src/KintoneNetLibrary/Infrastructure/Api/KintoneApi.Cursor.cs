@@ -193,17 +193,8 @@ public partial class KintoneApi : IKintoneApi
         {
             while (true)
             {
-                var httpStream = await this.FetchCursorStreamAsync(cursorId);
-
-                var memoryStream = new MemoryStream();
-                await httpStream.CopyToAsync(memoryStream);
-                memoryStream.Position = 0; // 読み取りのため巻き戻す
-
-                using var doc = await JsonDocument.ParseAsync(memoryStream);
-                var hasNext = doc.RootElement.TryGetProperty("next", out var doneProp) && doneProp.GetBoolean();
-
-                memoryStream.Position = 0; // 再利用のため巻き戻す
-                yield return memoryStream;
+                var (page, hasNext) = await this.FetchCursorPageAsMemoryStreamAsync(cursorId);
+                yield return page;
 
                 if (!hasNext) { break; }
             }
@@ -221,6 +212,31 @@ public partial class KintoneApi : IKintoneApi
                 // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
             }
         }
+    }
+
+    /// <summary>
+    /// カーソルの 1 ページを取得し、MemoryStream にコピーしてから next を判定します。
+    /// HTTP のレスポンスのストリームは巻き戻せないため、判定後に先頭から読めるよう MemoryStream に移します。
+    /// </summary>
+    /// <param name="cursorId">取得するカーソルのId</param>
+    /// <returns>先頭に巻き戻したページのストリームと、次のページがあるかどうか</returns>
+    private async Task<(MemoryStream Page, bool HasNext)> FetchCursorPageAsMemoryStreamAsync(string cursorId)
+    {
+        var page = new MemoryStream();
+        await using (var httpStream = await this.FetchCursorStreamAsync(cursorId))
+        {
+            await httpStream.CopyToAsync(page);
+        }
+
+        page.Position = 0;
+        bool hasNext;
+        using (var doc = await JsonDocument.ParseAsync(page))
+        {
+            hasNext = doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean();
+        }
+
+        page.Position = 0;
+        return (page, hasNext);
     }
 
     /// <summary>

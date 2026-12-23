@@ -670,10 +670,16 @@ PR #6（カーソル削除の `GAIA_CN01` 対応）のレビュー中に判明�
 
 ### 13-1. 巻き戻せないストリームに `Position = 0` を設定している
 
-- [ ] **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs:619`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs#L619), [`src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs:47`](src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs#L47)
+- [x] **Issue**: [#7](https://github.com/k14a/KintoneNetLibrary/issues/7)
+- **対象ファイル**: [`src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs:619`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.RawFind.cs#L619), [`src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs:47`](src/KintoneNetLibrary/Application/Interfaces/IKintoneCursorApi.cs#L47)
 - **問題**: `StreamCursorStreamAsync` は、`FetchCursorStreamAsync`（`HttpCompletionOption.ResponseHeadersRead`）で得たレスポンスのストリームを `JsonDocument.ParseAsync` で読み切った後、`stream.Position = 0` で巻き戻してから呼び出し側に返している。実際の HTTP 通信ではこのストリームは巻き戻せない（`CanSeek` が false）ため、`NotSupportedException` になるはず（実環境では未確認）。
   - 単体テストでは、モックの `StringContent` が巻き戻せるストリームを返すため、この問題が表に出ない（[`KintoneApiCursorDeleteTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiCursorDeleteTests.cs) の `StreamCursorStreamAsyncWhenDeleteReturnsGaiaCn01CompletesWithSingleWarning` は通る）。
   - リポジトリ内に呼び出し元はないが、`IKintoneCursorApi` の公開メソッドである。
   - `JsonDocument` を `using var` で保持したまま `yield return` しており、ページを処理している間も各ページの `JsonDocument` を保持し続ける。
 - **対応方針**: `StreamCursorAsync`（[`KintoneApi.Cursor.cs`](src/KintoneNetLibrary/Infrastructure/Api/KintoneApi.Cursor.cs)）と同様に、`MemoryStream` にコピーしてから `next` を判定し、巻き戻して返す。`StreamCursorAsync` とほぼ同じ処理になるため、どちらかに寄せるか、10-3「public API の整理」で廃止を検討する。
   - テストでは、巻き戻せないストリームを返すハンドラーを使い、問題が再現することを確認してから修正する。
+- **実装内容**:
+  - `StreamCursorStreamAsync` は `StreamCursorAsync` を呼び出すだけにした（同じ処理のため寄せた。公開メソッドなので廃止はしていない）。
+  - `StreamCursorAsync` の 1 ページ分の処理を `FetchCursorPageAsMemoryStreamAsync` に切り出した。レスポンスを `MemoryStream` にコピーした後、レスポンスのストリームを破棄し、`next` の判定に使う `JsonDocument` も `yield return` の前に破棄するようにした。
+  - テスト: [`KintoneApiCursorStreamTests.cs`](tests/KintoneNetLibrary.Tests/Api/KintoneApiCursorStreamTests.cs) を追加（巻き戻せないストリームを返すスタブで 2 ページの取得と、途中で列挙をやめた場合のカーソル削除を確認）。修正前は `StreamCursorStreamAsync` の 2 件が `NotSupportedException` で失敗することを確認した。単体テスト全 411 件成功を確認。
+  - `StreamCursorPagesAsync` も `JsonDocument` を保持したまま `yield return` しているが、巻き戻しの問題はないため今回は変更していない。
