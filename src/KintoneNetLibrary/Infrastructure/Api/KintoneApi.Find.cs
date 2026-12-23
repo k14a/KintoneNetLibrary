@@ -85,8 +85,7 @@ public partial class KintoneApi : IKintoneApi {
             fieldCodes
         );
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
+        using var request = this.CreateGetRecordsRequest(requestUri);
 
         using var response = await this._httpClient.SendAsync(request);
         var json = await response.Content.ReadAsStringAsync();
@@ -169,8 +168,7 @@ public partial class KintoneApi : IKintoneApi {
                     { "limit", "1" },
                 });
 
-            using var countReq = new HttpRequestMessage(HttpMethod.Get, countUri);
-            this.SetHeaders(countReq);
+            using var countReq = this.CreateGetRecordsRequest(countUri);
 
             using var countResp = await this._httpClient.SendAsync(countReq);
             var countJson = await countResp.Content.ReadAsStringAsync();
@@ -195,8 +193,7 @@ public partial class KintoneApi : IKintoneApi {
             query.Build(),
             fieldCodes);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
+        using var request = this.CreateGetRecordsRequest(requestUri);
 
         using var response = await this._httpClient.SendAsync(request);
         var json = await response.Content.ReadAsStringAsync();

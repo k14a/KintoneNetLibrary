@@ -45,5 +45,14 @@ public static class KintoneConstants {
     /// URL 全体が 8KB に収まるよう余裕を持たせた値です。
     /// </remarks>
     public const int KintoneFindQueryMaxLength = 4000;
+    /// <summary>
+    /// レコード取得（records.json）を GET で送信する URL の最大長の目安。
+    /// これを超える場合は POST に X-HTTP-Method-Override: GET を付け、パラメーターをリクエストボディで送信します。
+    /// </summary>
+    /// <remarks>
+    /// kintone REST API の共通仕様では、リクエスト URL が 8KB を超えると「Request URL Too Large」エラーになるとされています。
+    /// リクエストラインのメソッド名・HTTP バージョンや経路上の中継機器の分を見込み、余裕を持たせた値です。
+    /// </remarks>
+    public const int KintoneGetRequestUrlMaxLength = 7000;
     // 必要に応じてここに他の定数を追加してください
 }
