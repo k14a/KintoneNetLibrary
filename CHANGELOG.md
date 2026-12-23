@@ -16,15 +16,28 @@
 - CLI ツールの基盤構築（予定）
 - 型変換辞書の拡張（予定）
 - **KintoneNetLibrary.IntegrationTests** の接続設定を環境変数（`KINTONENETLIBRARY_TEST_DOMAIN` / `KINTONENETLIBRARY_TEST_API_TOKEN` / `KINTONENETLIBRARY_TEST_APP_ID`）からも読み込めるように対応
+- レコード取得（`records.json`）で URL が `KintoneConstants.KintoneGetRequestUrlMaxLength`（7000 文字）を超える場合は、POST に `X-HTTP-Method-Override: GET` を付け、パラメーターをリクエストボディで送信するように対応（URL 長上限 8KB による「Request URL Too Large」や切断を回避）
+- クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
+- `KintoneItemAttribute.ResolveFieldCode` を追加（`FieldCode` が未指定の場合はプロパティ名を返す）
 
 ### Changed
 
+- **破壊的変更**: `KintoneQuery`（`Where` / `In` / `Equal` / `WhereEquals` / `WhereIdsEquals` など）、`RawFindByFieldAsync`、`RawFindByIdsAsync` で、文字列の値に含まれる `"` と `\` を `\` でエスケープするように変更。これまで利用側でエスケープしてから値を渡していた場合は、二重にエスケープされるため、利用側のエスケープ処理を削除すること
+- `SaveAsync` / `SaveWithRetryAsync` の保存前の既存レコード取得を、更新キーの値 100 件以下かつ URL エンコード後 4000 文字以下（`KintoneConstants.KintoneFindQueryMaxLength`）ごとに分割し、取得するフィールドを `$id` / `$revision` / 更新キーに絞るように変更
+- `FindByIdsAsync` / `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` で 101 件以上を取得する場合、100 件ずつ GET で取得して結合するように変更（`FindByIdsAsync` はカーソル API を使わなくなり、`fieldCodes` が反映されるようになった）
+- フィールドを指定した Id 指定の取得でも、`$id` / `$revision` を必ず取得するように変更
+- `SaveAsync` / `SaveWithRetryAsync` で、kintone 側で更新キーの値が重複していて既存レコードが複数見つかった場合、例外で保存全体を失敗させず、該当するレコードだけを `Failed` に入れるように変更
+- 件数取得のリクエストで、`records.json` に存在しない `limit` パラメーターを送らず、クエリに `limit 1` を付けるように変更（クエリに `limit` / `offset` が含まれる場合はそのまま）
 - **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
 - **KintoneNetLibrary.IntegrationTests** から SixLabors.ImageSharp / ImageSharp.Drawing / Fonts への依存を削除し、テスト用 PNG ファイルを標準ライブラリのみで生成するように変更（ImageSharp 3.1.11 の既知の脆弱性への対応。修正版はビルド時にライセンスキーを要求するため更新ではなく削除とした）
 
 ### Fixed
 
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
+- `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
+- `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
+- `FieldCode` を省略したプロパティが、レコードの読み込みで値が設定されず、書き込みでは空のフィールドコードで送信されていた不具合を修正（プロパティ名をフィールドコードとして扱う）
+- 更新キーを持つレコードと持たないレコードを混ぜて `SaveAsync` / `SaveWithRetryAsync` で保存すると、更新キーを持たず `RecordId` を持つレコードが新規作成されていた不具合を修正（`RecordId` で更新する）
 
 ---
 

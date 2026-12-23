@@ -591,6 +591,9 @@ public class KintoneTypedCrudService<T>(
                 record.RecordId = matches[0].RecordId;
                 record.Revision = matches[0].Revision;
                 updateTargets.Add(record);
+            } else if (!record.HasUpdateKey() && record.HasUpdateKeyOrId()) {
+                // 更新キーを持たず RecordId を持つレコードは、RecordId で更新する
+                updateTargets.Add(record);
             } else {
                 createTargets.Add(record);
             }

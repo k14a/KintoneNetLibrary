@@ -271,6 +271,39 @@ public class KintoneTypedCrudServiceSplitFetchTests {
         Assert.Single(result.Succeeded);
         mockRepo.Verify(r => r.CreateRecordsAsync(It.IsAny<IList<SampleModel2>>()), Times.Never);
     }
+
+    /// <summary>
+    /// 更新キーを持つレコードと持たないレコードを混ぜて保存した場合、更新キーを持たず RecordId を持つレコードは
+    /// 新規作成ではなく RecordId で更新されることを検証します。
+    /// </summary>
+    [Fact]
+    public async Task SaveAsyncWhenMixedRecordWithOnlyRecordIdIsUpdated() {
+        var keyed = new KeyedSampleModel { UpdateKey = "K0", FieldA = "A", RecordId = null, Revision = -1 };
+        var idOnly = new KeyedSampleModel { UpdateKey = string.Empty, FieldA = "B", RecordId = "50", Revision = 3 };
+        var newRecord = new KeyedSampleModel { UpdateKey = string.Empty, FieldA = "C", RecordId = null, Revision = -1 };
+
+        var (service, mockRepo, _) = CreateServiceReturningAllAsExisting();
+
+        IList<KeyedSampleModel>? updated = null;
+        mockRepo.Setup(r => r.UpdateRecordsAsync(It.IsAny<IList<KeyedSampleModel>>()))
+            .Callback<IList<KeyedSampleModel>>(list => updated = list)
+            .ReturnsAsync((IList<KeyedSampleModel> list) =>
+                $"{{\"records\":[{string.Join(",", list.Select(m => $"{{\"id\":\"{m.RecordId}\",\"revision\":\"9\"}}"))}]}}");
+
+        IList<KeyedSampleModel>? created = null;
+        mockRepo.Setup(r => r.CreateRecordsAsync(It.IsAny<IList<KeyedSampleModel>>()))
+            .Callback<IList<KeyedSampleModel>>(list => created = list)
+            .ReturnsAsync("{\"ids\":[\"100\"],\"revisions\":[\"1\"]}");
+
+        var result = await service.SaveAsync([keyed, idOnly, newRecord]);
+
+        Assert.NotNull(updated);
+        Assert.Equal(["0", "50"], updated.Select(m => m.RecordId));
+        Assert.NotNull(created);
+        Assert.Same(newRecord, Assert.Single(created));
+        Assert.Equal(3, result.Succeeded.Count);
+        Assert.Empty(result.Failed);
+    }
     #endregion
 
     #region <<Private method(s)>>

@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 
 namespace KintoneNetLibrary.Infrastructure.Helpers;
@@ -139,7 +140,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         if (node.Value == null) {
             this._queryBuilder.Append("null");
         } else if (node.Value is string str) {
-            this._queryBuilder.Append($"\"{str}\"");
+            this._queryBuilder.Append(KintoneQueryValue.Quote(str));
         } else if (node.Value is DateTime dt) {
             if (dt.Kind == DateTimeKind.Unspecified) {
                 dt = TimeZoneInfo.ConvertTimeToUtc(dt, this.TimeZone);
@@ -327,7 +328,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         return value switch {
             null => "null",
             TimeOnly t => $"\"{t:HH:mm}\"", // ← 追加
-            string s => $"\"{s}\"",
+            string s => KintoneQueryValue.Quote(s),
             bool b => b.ToString().ToLowerInvariant(),
             DateTime dt when dt.Kind == DateTimeKind.Unspecified
                 => $"\"{TimeZoneInfo.ConvertTimeToUtc(dt, this.TimeZone):yyyy-MM-ddTHH:mm:ssZ}\"",
@@ -335,7 +336,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             KintoneDateTime kdt => $"\"{kdt.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}\"",
             KintoneTimeOnly kto => $"\"{kto.Value}\"",
             int or long or float or double or decimal => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!,
-            _ => $"\"{value?.ToString() ?? "null"}\""
+            _ => KintoneQueryValue.Quote(value.ToString())
         };
     }
 
