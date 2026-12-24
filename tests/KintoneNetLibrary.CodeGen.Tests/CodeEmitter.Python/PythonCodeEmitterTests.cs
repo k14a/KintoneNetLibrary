@@ -1,3 +1,4 @@
+using System.Globalization;
 using KintoneNetLibrary.CodeGen.Application.Emitters;
 using KintoneNetLibrary.CodeGen.Application.Interfaces;
 using KintoneNetLibrary.CodeGen.Domain.Enums;
@@ -152,5 +153,46 @@ public class PythonCodeEmitterTests {
 
         // Assert
         Snapshot.Match(result.MainModelCode);
+    }
+
+    /// <summary>
+    /// 選択肢の並び順が、実行環境のカルチャに左右されず文字コード順になることをテストする。
+    /// </summary>
+    /// <param name="cultureName">実行時のカルチャ名</param>
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("ja-JP")]
+    public void Emit_PythonModel_OrdersOptionsIndependentlyOfCulture(string cultureName) {
+        // Arrange
+        var emitter = new PythonCodeEmitter(
+            new FakeTypeMapperFactory(),
+            new FakeClock(),
+            new FakeLogger()
+        );
+
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            AppName = "受注管理",
+            Revision = 3,
+            Fields = [
+                new() { FieldCode = "status", Label = "ステータス", FieldType = KintoneFieldType.DropDown, Options = ["新規", "処理中", "完了"] }
+            ],
+            SubTables = []
+        };
+
+        var options = new PythonEmitterOptions { ModuleName = "order_model" };
+        var originalCulture = CultureInfo.CurrentCulture;
+
+        try {
+            CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+
+            // Act
+            var result = emitter.Emit(schema, options, new PythonNameConverter());
+
+            // Assert
+            Assert.Contains("# Options: [\"処理中\", \"完了\", \"新規\"]", result.MainModelCode);
+        } finally {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 }
