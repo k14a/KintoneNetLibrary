@@ -177,7 +177,7 @@ public class PythonCodeEmitter(
         sb.AppendLine($"    # FieldCode: {field.FieldCode}");
 
         if (field.Options?.Any() == true) {
-            var opts = string.Join(", ", field.Options.OrderBy(o => o).Select(o => $"\"{o}\""));
+            var opts = string.Join(", ", field.Options.OrderBy(o => o, StringComparer.Ordinal).Select(o => $"\"{o}\""));
             sb.AppendLine($"    # Options: [{opts}]");
         }
 
