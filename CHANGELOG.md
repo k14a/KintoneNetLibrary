@@ -19,6 +19,7 @@
 - レコード取得（`records.json`）で URL が `KintoneConstants.KintoneGetRequestUrlMaxLength`（7000 文字）を超える場合は、POST に `X-HTTP-Method-Override: GET` を付け、パラメーターをリクエストボディで送信するように対応（URL 長上限 8KB による「Request URL Too Large」や切断を回避）
 - クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
 - `KintoneItemAttribute.ResolveFieldCode` を追加（`FieldCode` が未指定の場合はプロパティ名を返す）
+- モデルに `SendRevision` を追加（#20）。`true` にすると更新時にリビジョン番号を送信し、読み込み後に他の人が更新したレコードを競合エラーとして検出できる。既定は `false` で、これまでどおり送信しない
 
 ### Changed
 

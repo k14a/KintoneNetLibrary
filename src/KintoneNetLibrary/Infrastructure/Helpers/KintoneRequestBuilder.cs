@@ -65,6 +65,11 @@ public static class KintoneRequestBuilder {
                 recordWrapper["updateKey"] = new { field = fieldCode, value = value };
             }
 
+            // 指定された場合だけリビジョンを送信する（一致しないと kintone が競合エラーにする）
+            if (model.SendRevision && !model.IgnoreRevision && model.Revision >= 0) {
+                recordWrapper["revision"] = model.Revision;
+            }
+
             var recordFields = model.ToKintoneRecord();
             var keyFieldCodes = model.GetType()
                 .GetProperties()

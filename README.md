@@ -183,6 +183,19 @@ await rec.CreateAsync(service);
 var result = await CustomerModel.CreateBulkAsync(service, items);
 ```
 
+#### 更新の競合を検出する
+
+`SendRevision` を `true` にすると、読み込み時のリビジョン番号を送信する。読み込み後に他の人がレコードを更新していた場合は、上書きせずに `Failed` に入る。既定は `false`（送信しない）。
+
+```csharp
+var record = await CustomerModel.FindByIdAsync(service, "123");
+record!.Name = "変更後の名前";
+record.SendRevision = true;
+var result = await service.UpdateAsync([record]);
+```
+
+モデルのすべてのレコードで有効にする場合は、モデル側で `public override bool SendRevision { get; set; } = true;` を定義する。
+
 ### 5.6 DI 登録例
 
 ```csharp
