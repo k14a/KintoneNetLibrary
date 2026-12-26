@@ -110,7 +110,13 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
     /// レコードの表示URLを取得します
     /// <remarks>レコードのURLは、Kintoneアカウントのドメイン、アプリId、およびレコードIdを組み合わせて構築されます。</remarks>
     /// </summary>
-    public string ShowUrl => $"https://{this.Account.Domain}/k/{this.AppId}/show#record={this.RecordId}";
+    public string ShowUrl {
+        get {
+            var account = this.Account;
+            var guestPath = account.GuestSpaceId > 0 ? $"guest/{account.GuestSpaceId}/" : string.Empty;
+            return $"https://{account.Domain}/k/{guestPath}{this.AppId}/show#record={this.RecordId}";
+        }
+    }
 
     /// <summary>
     /// Kintoneモデルのプロパティ名とアイテム名の変換情報

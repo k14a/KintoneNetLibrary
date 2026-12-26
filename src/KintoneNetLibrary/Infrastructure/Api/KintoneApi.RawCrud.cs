@@ -1,4 +1,3 @@
-using System.Text;
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
@@ -32,9 +31,8 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentException("更新対象JSONが空です", nameof(json));
         }
 
-        var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-        var response = await this._httpClient.PutAsync(this.BuildRequestUri(KintoneApiEndpoints.UpdateRecords), content);
+        using var request = this.CreateJsonRequest(HttpMethod.Put, KintoneApiEndpoints.UpdateRecords, json);
+        using var response = await this._httpClient.SendAsync(request);
         var responseJson = await response.Content.ReadAsStringAsync();
 
         if (this._logger != null) { _logTraceException(this._logger, $"Received response: {responseJson}", null); }

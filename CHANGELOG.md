@@ -16,6 +16,7 @@
 - CLI ツールの基盤構築（予定）
 - 型変換辞書の拡張（予定）
 - **KintoneNetLibrary.IntegrationTests** の接続設定を環境変数（`KINTONENETLIBRARY_TEST_DOMAIN` / `KINTONENETLIBRARY_TEST_API_TOKEN` / `KINTONENETLIBRARY_TEST_APP_ID`）からも読み込めるように対応
+- パスワード認証（`UserPasswordAccess`、`KintoneAccessFactory.CreateBasicAuthAccess`）に対応（#22）。これまでは例外になっていた
 - レコード取得（`records.json`）で URL が `KintoneConstants.KintoneGetRequestUrlMaxLength`（7000 文字）を超える場合は、POST に `X-HTTP-Method-Override: GET` を付け、パラメーターをリクエストボディで送信するように対応（URL 長上限 8KB による「Request URL Too Large」や切断を回避）
 - クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
 - `KintoneItemAttribute.ResolveFieldCode` を追加（`FieldCode` が未指定の場合はプロパティ名を返す）
@@ -41,6 +42,8 @@
 
 ### Fixed
 
+- `Access` の `guestSpaceId` を指定しても、通常のスペースの URL に送信していた不具合を修正（#22）。`ShowUrl` もゲストスペースの URL を返す
+- `Access` の `basicAuthUser` / `basicAuthPassword` を指定しても、`Authorization` ヘッダーを送信していなかった不具合を修正（#22）
 - `RecordId` が未設定のモデルだけを `DeleteAsync` に渡すと、アプリの全レコードが削除対象になっていた不具合を修正（#12）
 - 日時フィールドを読み込んでそのまま更新すると、実行環境の時差の分だけ日時がずれていた不具合を修正（#13）
 - 日付フィールドを `KintoneDateTime` で定義した場合に、日時の形式で送信していた不具合を修正（日付だけを送信する）

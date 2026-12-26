@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using System.Text;
 using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.Domain.Entities;
@@ -61,6 +63,26 @@ public abstract class KintoneAccessBase {
     /// </summary>
     /// <param name="request">HTTPリクエスト</param>
     public abstract void ApplyAuthentication(HttpRequestMessage request);
+
+    /// <summary>
+    /// Basic 認証のユーザー名が指定されている場合に、Authorization ヘッダーを設定する
+    /// </summary>
+    /// <param name="request">HTTPリクエスト</param>
+    protected void ApplyBasicAuthentication(HttpRequestMessage request) {
+        if (string.IsNullOrEmpty(this.BasicAuthUser)) { return; }
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", EncodeCredential(this.BasicAuthUser, this.BasicAuthPassword));
+    }
+
+    /// <summary>
+    /// ユーザー名とパスワードを、認証ヘッダー用に「ユーザー名:パスワード」の Base64 に変換する
+    /// </summary>
+    /// <param name="user">ユーザー名</param>
+    /// <param name="password">パスワード</param>
+    /// <returns>Base64 に変換した文字列</returns>
+    protected static string EncodeCredential(string user, string password) {
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}"));
+    }
 
     /// <summary>
     /// Kintone アプリIdを抽出する

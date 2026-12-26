@@ -99,14 +99,11 @@ public partial class KintoneApi : IKintoneApi {
     /// <summary>
     /// HTTPクライアントのデフォルトヘッダを設定します
     /// </summary>
+    /// <remarks>認証ヘッダーは、リクエストごとに <see cref="SetHeaders"/> で設定します。</remarks>
     private void EnsureDefaultHeaders() {
         if (!this._httpClient.DefaultRequestHeaders.Accept.Any(x => x.MediaType == "application/json")) {
             this._httpClient.DefaultRequestHeaders.Accept.Add(
                 new MediaTypeWithQualityHeaderValue("application/json"));
-        }
-
-        if (!string.IsNullOrEmpty(this._access.ApiToken) && !this._httpClient.DefaultRequestHeaders.Contains("X-Cybozu-API-Token")) {
-            this._httpClient.DefaultRequestHeaders.Add("X-Cybozu-API-Token", this._access.ApiToken);
         }
     }
 
@@ -118,10 +115,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>構築されたURI</returns>
     /// <exception cref="InvalidOperationException">ドメインが設定されていない場合にスローされます</exception>
     private Uri BuildRequestUri(string path, string? query = null) {
-        if (string.IsNullOrWhiteSpace(this._access.Domain)) { throw new InvalidOperationException("Domain is not set."); }
-
-        var baseUri = new Uri($"https://{this._access.Domain.TrimEnd('/')}/k/v1/");
-        var builder = new UriBuilder(new Uri(baseUri, path));
+        var builder = new UriBuilder(new Uri(this.GetBaseUri(), path));
 
         if (!string.IsNullOrEmpty(query)) { builder.Query = query; }
 
@@ -129,11 +123,18 @@ public partial class KintoneApi : IKintoneApi {
     }
 
     /// <summary>
-    /// APIリクエストに認証情報を適用します
+    /// JSON を本文とするリクエストを、認証情報を付けて作成します
     /// </summary>
-    /// <param name="request">HTTPリクエストメッセージ</param>
-    private void ApplyAuth(HttpRequestMessage request) {
-        request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
+    /// <param name="method">HTTPメソッド</param>
+    /// <param name="path">APIのパス</param>
+    /// <param name="json">本文のJSON</param>
+    /// <returns>作成したリクエスト</returns>
+    private HttpRequestMessage CreateJsonRequest(HttpMethod method, string path, string json) {
+        var request = new HttpRequestMessage(method, this.BuildRequestUri(path)) {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+        };
+        this.SetHeaders(request);
+        return request;
     }
 
     /// <summary>
@@ -144,7 +145,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">APIリクエストが失敗した場合にスローされます</exception>
     private async Task<string> SendGetAsync(Uri uri) {
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        this.ApplyAuth(request);
+        this.SetHeaders(request);
 
         using var response = await this._httpClient.SendAsync(request);
         var json = await response.Content.ReadAsStringAsync();
@@ -166,7 +167,7 @@ public partial class KintoneApi : IKintoneApi {
         if (this._httpClient != null) { return; }
 
         this._httpClient = new HttpClient {
-            BaseAddress = string.IsNullOrWhiteSpace(this._access.Domain) ? null : new Uri($"https://{this._access.Domain.TrimEnd('/')}/k/v1/"),
+            BaseAddress = string.IsNullOrWhiteSpace(this._access.Domain) ? null : this.GetBaseUri(),
         };
 
         this._httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -178,7 +179,8 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="InvalidOperationException">ドメインが設定されていない場合にスローされます</exception>
     protected Uri GetBaseUri() {
         if (string.IsNullOrWhiteSpace(this._access.Domain)) { throw new InvalidOperationException("Domain is not set."); }
-        return new Uri($"https://{this._access.Domain.TrimEnd('/')}/k/v1/");
+        var guestPath = this._access.GuestSpaceId > 0 ? $"guest/{this._access.GuestSpaceId}/" : string.Empty;
+        return new Uri($"https://{this._access.Domain.TrimEnd('/')}/k/{guestPath}v1/");
     }
     /// <summary>
     /// AppIdを取得します
