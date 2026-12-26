@@ -59,9 +59,6 @@
 - 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
 - `FindAsync` で、文字列の `query` または 1 件の Id と一緒に指定した `fieldCodes` が無視されていた不具合を修正（#19）
 - 日付フィールドを `KintoneDateTime` で定義すると、値があるレコードの読み込みで例外になっていた不具合を修正（#24）
-- CodeGen の C# 出力で、必要な `using` がない、サブテーブルの行クラス名がメインモデルと一致しないなどの理由で、生成したモデルをコンパイルできなかった不具合を修正（#26）。`UseRecord` は `record` を出力し、`KintoneModelBase` を継承する場合は `class` にする
-- CodeGen の C# 出力で、組織選択・グループ選択が `List<string>` になり、レコードを読み込めなかった不具合を修正（#26）。`List<KintoneOrganization>` / `List<KintoneGroup>` を出力する
-- 組織選択・グループ選択を `List<KintoneOrganization>` / `List<KintoneGroup>` で定義すると、レコードの読み込みで例外になっていた不具合を修正（#26）。`KintoneModelValidator` もこれらの型と、サブテーブルの行の `List<T>` を受け付ける
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
@@ -69,6 +66,9 @@
 - 更新キーを持つレコードと持たないレコードを混ぜて `SaveAsync` / `SaveWithRetryAsync` で保存すると、更新キーを持たず `RecordId` を持つレコードが新規作成されていた不具合を修正（`RecordId` で更新する）
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
+- CodeGen の C# 出力で、必要な `using` がない、サブテーブルの行クラス名がメインモデルと一致しないなどの理由で、生成したモデルをコンパイルできなかった不具合を修正（#26）。`UseRecord` は `record` を出力し、`KintoneModelBase` を継承する場合は `class` にする
+- CodeGen の C# 出力で、組織選択・グループ選択が `List<string>` になり、レコードを読み込めなかった不具合を修正（#26）。`List<KintoneOrganization>` / `List<KintoneGroup>` を出力する
+- 組織選択・グループ選択を `List<KintoneOrganization>` / `List<KintoneGroup>` で定義すると、レコードの読み込みで例外になっていた不具合を修正（#26）。`KintoneModelValidator` もこれらの型と、サブテーブルの行の `List<T>` を受け付ける
 - CodeGen の Python 出力で、選択肢のコメント（`# Options:`）の並び順が実行環境のカルチャによって変わる不具合を修正（文字コード順に固定）
 - モデルを継承しただけでは `Revision` / `CreatedTime` / `UpdatedTime` / `CreatedBy` / `UpdatedBy` / `Status` / `Assignee` に値が読み込まれなかった不具合を修正（#20）。フィールドコードを変更している場合も読み込む。`Assignee` には先頭の作業者が入る
 - `KintoneUser` / `KintoneGroup` / `KintoneOrganization` の単一の値を読み込むと、`Code` と `Name` が空になっていた不具合を修正
