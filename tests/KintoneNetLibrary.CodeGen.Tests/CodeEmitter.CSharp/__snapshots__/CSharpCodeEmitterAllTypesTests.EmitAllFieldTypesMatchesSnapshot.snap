@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 
 namespace KintoneNetLibrary.Generated;
 
@@ -49,6 +50,6 @@ public partial class AllTypesModel
     public List<OrganizationInfo> Org { get; set; } = new();
 
     /// <summary>明細</summary>
-    public List<Details> Details { get; set; }
+    public List<SubTableDetails> Details { get; set; } = new();
 
 }

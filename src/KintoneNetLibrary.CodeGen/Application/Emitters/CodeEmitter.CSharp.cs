@@ -56,17 +56,19 @@ public class CSharpCodeEmitter(
         try {
             var csOptions = (CSharpEmitterOptions)options;
             var result = new GeneratedModelResult {
-                // 1. メインモデル生成
-                MainModelCode = this.EmitMainModel(schema, csOptions),
                 Revision = schema.Revision
             };
 
-            // 2. サブテーブル生成
+            // 1. サブテーブル生成（メインモデルから行クラスを参照するため、先にクラス名を確定させる）
             foreach (var sub in schema.SubTables) {
                 result.SubTableModels.Add(
                     this._subTableEmitter.EmitSubTable(sub.FieldCode, sub, csOptions, nameConverter)
                 );
             }
+
+            // 2. メインモデル生成
+            var subTableClassNames = result.SubTableModels.Select(m => m.ClassName).ToList();
+            result.MainModelCode = this.EmitMainModel(schema, csOptions, subTableClassNames);
 
             // 3. pure モードなら補助クラス生成
             if (!csOptions.UseKintoneNetLibrary) {
@@ -87,8 +89,9 @@ public class CSharpCodeEmitter(
     /// </summary>
     /// <param name="schema">Kintone アプリスキーマ</param>
     /// <param name="options">C# エミッターオプション</param>
+    /// <param name="subTableClassNames">生成済みのサブテーブル行クラス名（スキーマのサブテーブルと同じ順序）</param>
     /// <returns>生成されたメインモデルのコード</returns>
-    private string EmitMainModel(KintoneAppSchema schema, CSharpEmitterOptions options) {
+    private string EmitMainModel(KintoneAppSchema schema, CSharpEmitterOptions options, IReadOnlyList<string> subTableClassNames) {
         var sb = new StringBuilder();
 
         // ヘッダーコメント
@@ -112,8 +115,8 @@ public class CSharpCodeEmitter(
             this.EmitProperty(sb, field, options);
         }
 
-        foreach (var sub in schema.SubTables) {
-            this.EmitSubTables(sb, sub, options);
+        foreach (var (sub, className) in schema.SubTables.Zip(subTableClassNames)) {
+            this.EmitSubTables(sb, sub, options, className);
         }
 
         sb.AppendLine("}");
@@ -151,9 +154,11 @@ public class CSharpCodeEmitter(
     /// <param name="options">C# エミッターオプション</param>
     private void EmitUsingSection(StringBuilder sb, CSharpEmitterOptions options) {
         sb.AppendLine("using System;");
+        sb.AppendLine("using System.Collections.Generic;");
         if (options.UseKintoneNetLibrary) {
             sb.AppendLine("using KintoneNetLibrary.Domain.Entities;");
             sb.AppendLine("using KintoneNetLibrary.Domain.Access;");
+            sb.AppendLine("using KintoneNetLibrary.Domain.Enums;");
         }
         sb.AppendLine();
     }
@@ -166,7 +171,8 @@ public class CSharpCodeEmitter(
     /// <param name="options">C# エミッターオプション</param>
     private void EmitClassName(StringBuilder sb, KintoneAppSchema schema, CSharpEmitterOptions options) {
         var className = options.MainClassName;
-        var keyword = options.UseRecord ? "Record" : "class";
+        // record は class（KintoneModelBase）を継承できないため、KintoneNetLibrary を使用する場合は常に class にする
+        var keyword = options.UseRecord && !options.UseKintoneNetLibrary ? "record" : "class";
         var partial = options.UsePartial ? "partial " : "";
         sb.Append($"public {partial}{keyword} {className}");
         if (options.UseKintoneNetLibrary) {
@@ -224,7 +230,8 @@ public class CSharpCodeEmitter(
     /// <param name="sb">文字列ビルダー</param>
     /// <param name="schema">Kintone サブテーブルスキーマ</param>
     /// <param name="options">C# エミッターオプション</param>
-    private void EmitSubTables(StringBuilder sb, KintoneSubTableSchema schema, CSharpEmitterOptions options) {
+    /// <param name="className">サブテーブルの行クラス名</param>
+    private void EmitSubTables(StringBuilder sb, KintoneSubTableSchema schema, CSharpEmitterOptions options, string className) {
         // 単数形のプロパティ名（NameTable 優先）
         var propNameSingular = this._converter!.ToPropertyName(schema.Label, schema.FieldCode, true);
 
@@ -236,12 +243,6 @@ public class CSharpCodeEmitter(
         // Humanizer で複数形化
         var propNamePlural = propNameSingular.Pluralize();
 
-        // サブクラス名（Row クラス名）
-        var classNameSub = this._converter!.ToClassName(schema.Label, schema.FieldCode, true);
-        if (classNameSub == "_") {
-            classNameSub = $"SubTable_{schema.FieldCode}";
-        }
-
         // XML コメント
         sb.AppendLine(this._xml.BuildForSubTable(schema));
 
@@ -251,7 +252,7 @@ public class CSharpCodeEmitter(
         }
 
         // プロパティ本体
-        sb.AppendLine($"    public List<{classNameSub}> {propNamePlural} {{ get; set; }}");
+        sb.AppendLine($"    public List<{className}> {propNamePlural} {{ get; set; }} = new();");
         sb.AppendLine();
     }
 

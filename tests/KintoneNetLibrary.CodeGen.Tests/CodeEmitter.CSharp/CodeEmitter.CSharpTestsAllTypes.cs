@@ -79,7 +79,7 @@ public class CSharpCodeEmitterAllTypesTests {
         /// <param name="options">コード生成オプション</param>
         /// <param name="nameConverter">名前変換</param>
         /// <returns>変換されたコード文字列</returns>
-        GeneratedSubTableModel ISubTableEmitter.EmitSubTable(string name, KintoneSubTableSchema subTable, CSharpEmitterOptions options, INameConverter nameConverter) => new();
+        GeneratedSubTableModel ISubTableEmitter.EmitSubTable(string name, KintoneSubTableSchema subTable, CSharpEmitterOptions options, INameConverter nameConverter) => new() { ClassName = $"SubTable{nameConverter.ToClassName(name, string.Empty)}" };
     }
 
     /// <summary>

@@ -103,12 +103,7 @@ public static class KintoneValueConverter {
                 valueElement.EnumerateArray()
                     .Select(row => row.GetProperty("value").EnumerateObject().ToDictionary(p => p.Name, p => p.Value))
                     .ToList(),
-            (Type t, JsonValueKind.Array) when typeof(IEnumerable<KintoneUser>).IsAssignableFrom(t) =>
-                valueElement.EnumerateArray()
-                    .Select(u => new KintoneUser {
-                        Code = u.GetProperty("code").GetString() ?? "",
-                        Name = u.GetProperty("name").GetString() ?? ""
-                    }).ToList(),
+            // グループと組織は KintoneUser の派生クラスで、List<KintoneGroup> なども IEnumerable<KintoneUser> に代入できるため、先に判定する
             (Type t, JsonValueKind.Array) when typeof(IEnumerable<KintoneGroup>).IsAssignableFrom(t) =>
                 valueElement.EnumerateArray()
                     .Select(u => new KintoneGroup {
@@ -118,6 +113,12 @@ public static class KintoneValueConverter {
             (Type t, JsonValueKind.Array) when typeof(IEnumerable<KintoneOrganization>).IsAssignableFrom(t) =>
                 valueElement.EnumerateArray()
                     .Select(u => new KintoneOrganization {
+                        Code = u.GetProperty("code").GetString() ?? "",
+                        Name = u.GetProperty("name").GetString() ?? ""
+                    }).ToList(),
+            (Type t, JsonValueKind.Array) when typeof(IEnumerable<KintoneUser>).IsAssignableFrom(t) =>
+                valueElement.EnumerateArray()
+                    .Select(u => new KintoneUser {
                         Code = u.GetProperty("code").GetString() ?? "",
                         Name = u.GetProperty("name").GetString() ?? ""
                     }).ToList(),
