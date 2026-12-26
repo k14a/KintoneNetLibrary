@@ -606,8 +606,13 @@ public class KintoneTypedCrudService<T>(
                     continue;
                 }
 
+                // 最新のリビジョンで上書きすると競合を検出できないため、送信する場合は読み込み時の値を残す
+                var keepsRevision = record.SendRevision && record.Revision >= 0 &&
+                    (string.IsNullOrEmpty(record.RecordId) || record.RecordId == matches[0].RecordId);
                 record.RecordId = matches[0].RecordId;
-                record.Revision = matches[0].Revision;
+                if (!keepsRevision) {
+                    record.Revision = matches[0].Revision;
+                }
                 updateTargets.Add(record);
             } else if (!record.HasUpdateKey() && record.HasUpdateKeyOrId()) {
                 // 更新キーを持たず RecordId を持つレコードは、RecordId で更新する

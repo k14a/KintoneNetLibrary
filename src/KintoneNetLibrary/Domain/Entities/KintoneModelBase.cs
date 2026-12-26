@@ -91,8 +91,18 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
     public virtual int Revision { get; set; } = -1;
 
     /// <summary>
+    /// レコードの更新時にリビジョン番号を送信し、競合を検出するかどうか（既定は false）
+    /// </summary>
+    /// <remarks>
+    /// true の場合、読み込み後に他の人が更新したレコードの更新は、kintone が競合エラーにします。
+    /// モデルのすべてのレコードで有効にするには、オーバーライドして初期値を true にしてください。
+    /// </remarks>
+    [KintoneItem(isUpload: false, isDownload: false, isToJson: false)]
+    public virtual bool SendRevision { get; set; }
+
+    /// <summary>
     /// レコードの更新時にリビジョンを無視するかどうか
-    /// <remarks>リビジョンを無視する場合、更新時にリビジョン番号を送信しません。</remarks>
+    /// <remarks>true の場合、SendRevision が true でもリビジョン番号を送信しません。</remarks>
     /// </summary>
     public bool IgnoreRevision { get; set; }
 
