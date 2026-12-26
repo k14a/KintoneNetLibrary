@@ -98,7 +98,7 @@ public partial class KintoneApi : IKintoneApi {
         fileCnt.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         content.Add(fileCnt, "file", safeFileName);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "file.json");
+        using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildRequestUri("file.json"));
         request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
         request.Content = content;
 
@@ -155,9 +155,9 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentException("fileKey must not be empty.");
         }
 
-        var url = $"file.json?fileKey={Uri.EscapeDataString(fileKey)}";
+        var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
         try {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
 
             using var resp = await this._httpClient.SendAsync(request);
@@ -206,9 +206,9 @@ public partial class KintoneApi : IKintoneApi {
         if (fileKey == string.Empty) {
             throw new ArgumentException("fileKey must not be empty.");
         }
-        var url = $"file.json?fileKey={Uri.EscapeDataString(fileKey)}";
+        var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
 
         var resp = await this._httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
@@ -250,7 +250,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     public async Task DownloadFileAsync(string fileKey, FileInfo destination) {
         var bytes = await this.DownloadFileAsync(fileKey);
-        using var fs = destination.OpenWrite();
+        using var fs = destination.Create();
         await fs.WriteAsync(bytes);
     }
     #endregion

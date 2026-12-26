@@ -45,6 +45,9 @@
 - `KintoneQuery` の `Where` で、否定（`!`）が無視され、逆の条件になっていた不具合を修正（#29）。`!list.Contains(x.Field)` は `not in`、比較の否定は逆の演算子で出力し、変換できない否定は `NotSupportedException` にする
 - `KintoneQuery` の `Where` で、変数に付けた単項演算子（`-value` など）が無視されていた不具合を修正
 - `KintoneQuery` の `Where` で、配列の `Contains` が C# 14 以降で正しいクエリにならない不具合を修正
+- ファイルのアップロードとダウンロードが相対 URL を使っていたため、README の DI 登録（`BaseAddress` を設定しない `HttpClient`）では例外になる不具合を修正（#17）。他の API と同じく、`Access` の `Domain` から組み立てた URL を使う
+- `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
+- `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
