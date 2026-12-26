@@ -331,7 +331,7 @@ public class KintoneModelFileServiceTests {
 
         var expectedContent = Encoding.UTF8.GetBytes("これはダウンロードされたファイルです。");
         this._mockRepo
-            .Setup(r => r.DownloadFileAsync(model, model.UploadedFile!.Name))
+            .Setup(r => r.DownloadFileAsync(model, model.UploadedFile!.FileKey))
             .ReturnsAsync(expectedContent);
 
         var targetDir = Path.GetTempPath();
@@ -393,8 +393,8 @@ public class KintoneModelFileServiceTests {
         var files = new[] { file1, file2 };
 
         var content = Encoding.UTF8.GetBytes("test content");
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file1.Name)).ReturnsAsync(content);
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file2.Name)).ReturnsAsync(content);
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file1.FileKey)).ReturnsAsync(content);
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file2.FileKey)).ReturnsAsync(content);
 
         var service = this.CreateService();
         var result = (await service.DownloadFilesAsync(model, files)).ToList();
@@ -420,8 +420,8 @@ public class KintoneModelFileServiceTests {
         var files = new[] { file1, file2 };
 
         var content = Encoding.UTF8.GetBytes("ok content");
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file1.Name)).ReturnsAsync(content);
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file2.Name)).ThrowsAsync(new IOException("Download failed"));
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file1.FileKey)).ReturnsAsync(content);
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file2.FileKey)).ThrowsAsync(new IOException("Download failed"));
 
         var service = this.CreateService();
         var result = (await service.DownloadFilesAsync(model, files)).ToList();
@@ -472,7 +472,7 @@ public class KintoneModelFileServiceTests {
         };
 
         var expectedContent = Encoding.UTF8.GetBytes("これは正常なファイルです。");
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.Name)).ReturnsAsync(expectedContent);
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.FileKey)).ReturnsAsync(expectedContent);
 
         var service = this.CreateService();
         var result = await service.DownloadFileAsync(model, file);
@@ -517,7 +517,7 @@ public class KintoneModelFileServiceTests {
         var content = Encoding.UTF8.GetBytes("これは保存されるファイルです。");
         var tempPath = Path.Combine(Path.GetTempPath(), $"saved_{Guid.NewGuid()}.txt");
 
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.Name)).ReturnsAsync(content);
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.FileKey)).ReturnsAsync(content);
 
         var service = this.CreateService();
         var result = await service.DownloadFileToPathAsync(model, file, tempPath);
@@ -539,7 +539,7 @@ public class KintoneModelFileServiceTests {
         var file = new KintoneFile { FileKey = "key", Name = "conflict.txt" };
         var existing = CreateExistingFile("既存の内容");
 
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.Name))
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.FileKey))
                  .ReturnsAsync(Encoding.UTF8.GetBytes("新しい内容"));
 
         var service = this.CreateService();
@@ -560,7 +560,7 @@ public class KintoneModelFileServiceTests {
         var file = new KintoneFile { FileKey = "key", Name = "skip.txt" };
         var existing = CreateExistingFile("保持される内容");
 
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.Name))
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.FileKey))
                  .ReturnsAsync(Encoding.UTF8.GetBytes("新しい内容"));
 
         var service = this.CreateService();
@@ -589,7 +589,7 @@ public class KintoneModelFileServiceTests {
         var file = new KintoneFile { FileKey = "key", Name = "overwrite.txt" };
         var existing = CreateExistingFile("古い内容");
 
-        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.Name))
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, file.FileKey))
                  .ReturnsAsync(Encoding.UTF8.GetBytes("新しい内容"));
 
         var service = this.CreateService();

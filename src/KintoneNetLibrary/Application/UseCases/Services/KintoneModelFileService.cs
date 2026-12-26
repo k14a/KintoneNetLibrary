@@ -240,7 +240,7 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
         }
 
         // ファイルバイト列を取得
-        var bytes = await this._repository.DownloadFileAsync(model, file.Name);
+        var bytes = await this._repository.DownloadFileAsync(model, file.FileKey);
         return await this.SaveFileAsync(file.Name, bytes, targetDirectory, overwrite, throwIfExists);
     }
 
@@ -269,7 +269,7 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
             }
 
             try {
-                var bytes = await this._repository.DownloadFileAsync(model, file.Name);
+                var bytes = await this._repository.DownloadFileAsync(model, file.FileKey);
                 var saved = await this.SaveFileAsync(file.Name, bytes, targetDirectory, overwrite, throwIfExists);
                 result.Add(saved);
 
@@ -300,7 +300,7 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
             throw new ArgumentException("FileKeyが未設定のファイルはダウンロードできません。", nameof(file));
         }
 
-        var bytes = await this._repository.DownloadFileAsync(model, file.Name);
+        var bytes = await this._repository.DownloadFileAsync(model, file.FileKey);
         return await this.SaveFileAsync(file.Name, bytes, targetDirectory, overwrite, throwIfExists);
     }
 
@@ -323,7 +323,7 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
         }
 
         // ファイルバイト列を取得
-        var bytes = await this._repository.DownloadFileAsync(model, file.Name);
+        var bytes = await this._repository.DownloadFileAsync(model, file.FileKey);
 
         // 保存処理（共通化されたメソッドを使用）
         return await this.SaveFileToPathAsync(savePath, bytes, overwrite, throwIfExists);
