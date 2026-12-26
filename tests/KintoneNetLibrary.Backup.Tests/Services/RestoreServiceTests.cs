@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KintoneNetLibrary.Backup.Application.DTOs;
 using KintoneNetLibrary.Backup.Domain.Enums;
 using KintoneNetLibrary.Backup.Tests.Helpers;
 using Moq;
@@ -86,5 +87,93 @@ public class RestoreServiceTests {
         fixture.MetadataApiMock.Verify(
             x => x.GetAppMetadataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()),
             Times.Never);
+    }
+
+    private const string RecordWithId1 = """{"$id": {"type": "__ID__", "value": "1"}, "Title": {"type": "SINGLE_LINE_TEXT", "value": "既存"}}""";
+    private const string RecordWithId2 = """{"$id": {"type": "__ID__", "value": "2"}, "Title": {"type": "SINGLE_LINE_TEXT", "value": "削除済み"}}""";
+
+    /// <summary>
+    /// リストア先に Id が 1 のレコードだけがある状態で、Id が 1 と 2 のバックアップを復元します
+    /// </summary>
+    private static async Task<(RestoreResult Result, List<string> Created, List<string> Updated)> RestoreWithExistingAsync(RestoreFixture fixture, RestoreMode mode, bool dryRun) {
+        fixture.WriteBackupFiles([RecordWithId1, RecordWithId2]);
+        var created = new List<string>();
+        var updated = new List<string>();
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(() => AsyncEnumerableHelper.Create([JsonDocument.Parse("""{"$id": {"type": "__ID__", "value": "1"}}""").RootElement]));
+        fixture.ApiMock.Setup(x => x.RawCreateAsync(Capture.In(created))).ReturnsAsync("{}");
+        fixture.ApiMock.Setup(x => x.RawUpdateAsync(Capture.In(updated))).ReturnsAsync("{}");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode, dryRun: dryRun));
+        return (result, created, updated);
+    }
+
+    /// <summary>
+    /// Merge モードでは、リストア先に存在しないレコードだけが作成される（DryRun の件数も同じ）
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunRestoreAsync_Merge_CreatesOnlyMissingRecords(bool dryRun) {
+        using var fixture = new RestoreFixture();
+
+        var (result, created, updated) = await RestoreWithExistingAsync(fixture, RestoreMode.Merge, dryRun);
+
+        Assert.True(result.Success);
+        Assert.Equal((1, 0, 0), (result.AddedRecords, result.UpdatedRecords, result.DeletedRecords));
+        Assert.Empty(updated);
+        AssertTitles(created, dryRun ? [] : ["削除済み"]);
+        fixture.ApiMock.Verify(x => x.RawDeleteAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Upsert モードでは、存在するレコードを更新し、存在しないレコードを作成する（DryRun の件数も同じ）
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunRestoreAsync_Upsert_UpdatesExistingAndCreatesMissing(bool dryRun) {
+        using var fixture = new RestoreFixture();
+
+        var (result, created, updated) = await RestoreWithExistingAsync(fixture, RestoreMode.Upsert, dryRun);
+
+        Assert.True(result.Success);
+        Assert.Equal((1, 1, 0), (result.AddedRecords, result.UpdatedRecords, result.DeletedRecords));
+        AssertTitles(created, dryRun ? [] : ["削除済み"]);
+        if (dryRun) {
+            Assert.Empty(updated);
+        } else {
+            using var document = JsonDocument.Parse(Assert.Single(updated));
+            var record = Assert.Single(document.RootElement.GetProperty("records").EnumerateArray());
+            Assert.Equal("1", record.GetProperty("id").GetString());
+        }
+    }
+
+    /// <summary>
+    /// Merge モードで飛ばすレコードの添付ファイルは、アップロードされない
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_Merge_DoesNotUploadFilesOfSkippedRecords() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles(["""{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "key"}]}}"""]);
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(AsyncEnumerableHelper.Create([JsonDocument.Parse("""{"$id": {"type": "__ID__", "value": "1"}}""").RootElement]));
+
+        // 添付ファイルの実体を置いていないため、アップロードしようとすると失敗する
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: RestoreMode.Merge));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(0, result.AddedRecords);
+    }
+
+    /// <summary>
+    /// 登録リクエストに含まれるレコードの Title を検証します
+    /// </summary>
+    private static void AssertTitles(IEnumerable<string> requests, string[] expected) {
+        var titles = requests.SelectMany(json => JsonDocument.Parse(json).RootElement.GetProperty("records").EnumerateArray()
+            .Select(record => record.GetProperty("Title").GetProperty("value").GetString()));
+        Assert.Equal(expected, titles);
     }
 }

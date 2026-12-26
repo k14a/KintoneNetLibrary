@@ -81,6 +81,11 @@ public sealed class RestoreService(
                 await this.DeleteAllRecordsAsync(result);
             }
 
+            // Merge / Upsert では、書き込む前の時点でリストア先に存在するレコードを基準にする
+            var existingIds = this.Options.Mode is RestoreMode.Merge or RestoreMode.Upsert
+                ? await this.LoadExistingIdsAsync()
+                : [];
+
             // 4) data/part-xxxx.json を順次読み込み、レコード復元
             var partFiles = this.GetPartFiles(manifest.PartFiles);
             int partIndex = 1;
@@ -91,10 +96,16 @@ public sealed class RestoreService(
 
                 var records = await this.LoadPartRecordsAsync(partFile);
 
+                if (this.Options.Mode == RestoreMode.Merge) {
+                    // 既存レコードは変更しないため、添付ファイルの処理より前に除く
+                    records = records.Where(record => !IsExisting(record, existingIds)).ToList();
+                    this._logger?.LogInformation("既存レコードを除いた件数 = {Count}", records.Count);
+                }
+
                 // 添付ファイルの処理
                 records = await this.ReplaceFileKeysAsync(records);
 
-                await this.RestoreRecordsAsync(records, result);
+                await this.RestoreRecordsAsync(records, result, existingIds);
 
                 partIndex++;
             }
@@ -289,16 +300,15 @@ public sealed class RestoreService(
     /// </summary>
     /// <param name="records">レコードデータのリスト</param>
     /// <param name="result">リストア結果</param>
-    private async Task RestoreRecordsAsync(List<JsonNode> records, RestoreResult result) {
+    /// <param name="existingIds">リストア先に存在するレコード Id</param>
+    private async Task RestoreRecordsAsync(List<JsonNode> records, RestoreResult result, HashSet<string> existingIds) {
         switch (this.Options.Mode) {
             case RestoreMode.FullReplace:
+            case RestoreMode.Merge:
                 await this.RestoreRecordsCreateOnlyAsync(records, result);
                 break;
-            case RestoreMode.Merge:
-                await this.RestoreRecordsCreateOnlyAsync(records, result, true);
-                break;
             case RestoreMode.Upsert:
-                await this.RestoreRecordsUpsertAsync(records, result);
+                await this.RestoreRecordsUpsertAsync(records, result, existingIds);
                 break;
             default:
                 throw new NotSupportedException($"Unsupported RestoreMode: {this.Options.Mode}");
@@ -310,19 +320,12 @@ public sealed class RestoreService(
     /// </summary>
     /// <param name="records">レコードデータのリスト</param>
     /// <param name="result">リストア結果</param>
-    /// <param name="skipExisting">既存レコードをスキップするかどうか</param>
-    private async Task RestoreRecordsCreateOnlyAsync(List<JsonNode> records, RestoreResult result, bool skipExisting = false) {
+    private async Task RestoreRecordsCreateOnlyAsync(List<JsonNode> records, RestoreResult result) {
         if (this.Options.DryRun) {
             int count = 0;
 
             foreach (var record in records) {
                 var id = record["$id"]?["value"]?.ToString();
-
-                if (skipExisting && id is not null) {
-                    this._logger?.LogInformation("DryRun: 既存レコード {Id} はスキップされます", id);
-                    continue;
-                }
-
                 this._logger?.LogInformation("DryRun: 新規作成予定のレコード: $id={Id}", id);
                 count++;
             }
@@ -335,13 +338,6 @@ public sealed class RestoreService(
         var batch = new List<JsonNode>(this.Options.BatchSize);
 
         foreach (var record in records) {
-            var id = record["$id"]?["value"]?.ToString();
-
-            if (skipExisting && id is not null) {
-                // 既存レコードはスキップ（Merge モード）
-                continue;
-            }
-
             // $id と $revision を削除して新規作成にする
             var newRecord = record.AsObject();
             newRecord.Remove("$id");
@@ -363,11 +359,40 @@ public sealed class RestoreService(
     }
 
     /// <summary>
+    /// リストア先に存在するレコードの Id を取得します
+    /// </summary>
+    /// <returns>レコード Id の集合</returns>
+    private async Task<HashSet<string>> LoadExistingIdsAsync() {
+        var ids = new HashSet<string>();
+
+        await foreach (var record in this._api!.StreamRecordsAsync("", fields: ["$id"])) {
+            if (record.TryGetProperty("$id", out var idProp)
+                && idProp.TryGetProperty("value", out var valueProp)
+                && valueProp.GetString() is { } id) {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>
+    /// バックアップのレコードが、リストア先に存在するかどうかを判定します
+    /// </summary>
+    /// <param name="record">レコードデータ</param>
+    /// <param name="existingIds">リストア先に存在するレコード Id</param>
+    /// <returns>存在する場合は true</returns>
+    private static bool IsExisting(JsonNode record, HashSet<string> existingIds) {
+        return record["$id"]?["value"]?.ToString() is { } id && existingIds.Contains(id);
+    }
+
+    /// <summary>
     /// レコードを一括アップサートします
     /// </summary>
     /// <param name="records">レコードデータのリスト</param>
     /// <param name="result">リストア結果</param>
-    private async Task RestoreRecordsUpsertAsync(List<JsonNode> records, RestoreResult result) {
+    /// <param name="existingIds">リストア先に存在するレコード Id</param>
+    private async Task RestoreRecordsUpsertAsync(List<JsonNode> records, RestoreResult result, HashSet<string> existingIds) {
         if (this.Options.DryRun) {
             int postCount = 0;
             int putCount = 0;
@@ -375,7 +400,7 @@ public sealed class RestoreService(
             foreach (var record in records) {
                 var id = record["$id"]?["value"]?.ToString();
 
-                if (id is null) {
+                if (!IsExisting(record, existingIds)) {
                     this._logger?.LogInformation("DryRun: 新規作成予定のレコード");
                     postCount++;
                 } else {
@@ -397,7 +422,7 @@ public sealed class RestoreService(
         foreach (var record in records) {
             var id = record["$id"]?["value"]?.ToString();
 
-            if (id is null) {
+            if (!IsExisting(record, existingIds)) {
                 // POST(新規作成)
                 var newRecord = record.DeepClone().AsObject();
                 newRecord.Remove("$id");
