@@ -3,6 +3,7 @@ namespace KintoneNetLibrary.Infrastructure.Helpers;
 /// <summary>
 /// MIMEタイプを扱うためのラッパークラス
 /// </summary>
+[Obsolete("ダウンロードするファイルの形式を制限しなくなったため、ライブラリ内では使用していません。将来のバージョンで削除します。")]
 public static class MimeTypeWrapper {
     /// <summary>
     /// 許容されるContent-Typeのセット

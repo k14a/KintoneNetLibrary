@@ -48,6 +48,7 @@
 - ファイルのアップロードとダウンロードが相対 URL を使っていたため、README の DI 登録（`BaseAddress` を設定しない `HttpClient`）では例外になる不具合を修正（#17）。他の API と同じく、`Access` の `Domain` から組み立てた URL を使う
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
 - `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
+- 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正

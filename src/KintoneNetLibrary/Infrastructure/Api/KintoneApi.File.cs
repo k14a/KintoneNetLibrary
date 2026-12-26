@@ -161,31 +161,12 @@ public partial class KintoneApi : IKintoneApi {
             request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
 
             using var resp = await this._httpClient.SendAsync(request);
-            var contentType = resp.Content.Headers.ContentType?.MediaType;
-            var body = await resp.Content.ReadAsStringAsync();
-
-            if (resp.IsSuccessStatusCode) {
-                if (contentType == "application/json") {
-                    // 成功ステータスでもapplication/jsonが返ってきた場合はKintoneのエラーとみなす
-                    var error = KintoneErrorConverter.Parse(body);
-                    throw new KintoneException(error);
-                }
-
-                if (!MimeTypeWrapper.IsAcceptableContentType(contentType)) {
-                    throw new KintoneException($"予期しないContent-Typeが返されました。Content-Type: {contentType} Response: {body}");
-                }
-                // if (contentType != "application/octet-stream") {
-                //     throw new KintoneException($"予期しないContent-Typeが返されました。Content-Type: {contentType} Response: {body}");
-                // }
-
-                // 成功時は Content-Type に関わらずバイト列として返す
-                return await resp.Content.ReadAsByteArrayAsync();
-
-            } else {
-                // throw new KintoneException($"ファイル取得に失敗しました。Status: {resp.StatusCode} Raw response: {body}");
-                var error = KintoneErrorConverter.Parse(body);
-                throw new KintoneException(error);
+            if (!resp.IsSuccessStatusCode) {
+                throw new KintoneException(KintoneErrorConverter.Parse(await resp.Content.ReadAsStringAsync()));
             }
+
+            // Content-Type にはファイルの MIME タイプが返るため、成功かどうかはステータスコードだけで判定する
+            return await resp.Content.ReadAsByteArrayAsync();
 
         } catch (TaskCanceledException ex) {
             throw new KintoneException("HTTPリクエストがタイムアウトしました。", ex);
@@ -213,9 +194,9 @@ public partial class KintoneApi : IKintoneApi {
 
         var resp = await this._httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
 
-        var contentType = resp.Content.Headers.ContentType?.MediaType;
-
-        if (!resp.IsSuccessStatusCode || contentType != "application/octet-stream") {
+        // Content-Type にはファイルの MIME タイプが返るため、成功かどうかはステータスコードだけで判定する
+        if (!resp.IsSuccessStatusCode) {
+            var contentType = resp.Content.Headers.ContentType?.MediaType;
             var json = await resp.Content.ReadAsStringAsync();
 
             KintoneError? error = null;
