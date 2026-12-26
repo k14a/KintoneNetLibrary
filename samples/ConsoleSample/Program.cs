@@ -115,8 +115,8 @@ Console.WriteLine($"  高優先度タスク: {highPriority.Count()} 件");
 Console.WriteLine("\n--- 5. レコード更新 ---");
 
 if (found != null) {
-    found.Status = "進行中";
-    found.Note   = "ステータスを更新しました。";
+    found.ProgressStatus = "進行中";
+    found.Note = "進捗状況を更新しました。";
 
     // UpdateAsync は RecordId がセットされていないと InvalidOperationException をスローする。
     // FindByIdAsync で取得したインスタンスは RecordId が自動セットされているため安全。
