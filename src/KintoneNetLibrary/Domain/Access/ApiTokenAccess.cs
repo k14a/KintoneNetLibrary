@@ -49,6 +49,6 @@ public class ApiTokenAccess : KintoneAccessBase {
         if (!string.IsNullOrEmpty(this.ApiToken)) {
             request.Headers.Add("X-Cybozu-API-Token", this.ApiToken);
         }
-        // 他にも必要なヘッダーを設定
+        this.ApplyBasicAuthentication(request);
     }
 }

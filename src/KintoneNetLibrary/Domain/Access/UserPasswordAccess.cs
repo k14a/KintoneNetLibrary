@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Domain.Enums;
 
@@ -26,7 +27,6 @@ public class UserPasswordAccess : KintoneAccessBase {
     /// <exception cref="ArgumentNullException">ドメイン、ログイン名、またはパスワードがnullの場合にスローされます。</exception>
     /// <exception cref="ArgumentException">ドメイン、ログイン名、またはパスワードが空文字列の場合にスローされます。</exception>
     /// <exception cref="ArgumentOutOfRangeException">ゲストスペースIdが負の値の場合にスローされます。</exception>
-    /// <exception cref="NotImplementedException">ApplyAuthenticationメソッドは未実装です。</exception>
     public UserPasswordAccess(string domain, string loginName, string password, string basicAuthUser = "", string basicAuthPassword = "", int guestSpaceId = 0) {
         this.Domain = domain;
         this.LoginName = loginName;
@@ -60,8 +60,9 @@ public class UserPasswordAccess : KintoneAccessBase {
     /// このメソッドは、HTTPリクエストメッセージにKintoneのユーザー名とパスワードを使用した認証情報を設定します。
     /// </remarks>
     /// <param name="request">HTTPリクエストメッセージに適用する認証情報を設定します。</param>
-    /// <exception cref="NotImplementedException">このメソッドは未実装です。</exception>
     public override void ApplyAuthentication(HttpRequestMessage request) {
-        throw new NotImplementedException();
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        request.Headers.Add("X-Cybozu-Authorization", EncodeCredential(this.LoginName, this.Password));
+        this.ApplyBasicAuthentication(request);
     }
 }

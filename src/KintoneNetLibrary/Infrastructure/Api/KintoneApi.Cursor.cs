@@ -24,7 +24,7 @@ public partial class KintoneApi : IKintoneApi
     public async Task<string> CreateCursorAsync(Dictionary<string, object> body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{this.GetBaseUri()}{KintoneApiEndpoints.Cursor}");
-        request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
+        this.SetHeaders(request);
         request.Content = JsonContent.Create(body, options: this._jsonOptions);
 
         using var resp = await this._httpClient.SendAsync(request);

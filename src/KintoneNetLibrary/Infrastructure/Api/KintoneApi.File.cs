@@ -99,7 +99,7 @@ public partial class KintoneApi : IKintoneApi {
         content.Add(fileCnt, "file", safeFileName);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildRequestUri("file.json"));
-        request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
+        this.SetHeaders(request);
         request.Content = content;
 
         using var resp = await this._httpClient.SendAsync(request, cancellationToken);
@@ -158,7 +158,7 @@ public partial class KintoneApi : IKintoneApi {
         var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
         try {
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
+            this.SetHeaders(request);
 
             using var resp = await this._httpClient.SendAsync(request);
             if (!resp.IsSuccessStatusCode) {
@@ -190,7 +190,7 @@ public partial class KintoneApi : IKintoneApi {
         var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.Add("X-Cybozu-API-Token", this._access.ApiToken);
+        this.SetHeaders(request);
 
         var resp = await this._httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
 

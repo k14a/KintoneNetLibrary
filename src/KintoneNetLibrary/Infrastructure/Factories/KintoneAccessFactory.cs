@@ -5,7 +5,7 @@ namespace KintoneNetLibrary.Infrastructure.Factories;
 
 /// <summary>
 /// KintoneAccessFactoryは、Kintoneへのアクセス方法を提供するファクトリークラスです。
-/// 現在はAPIトークンアクセスのみをサポートしていますが、将来的にはユーザーパスワードアクセスなども追加予定です。
+/// APIトークンアクセスとユーザーパスワードアクセスをサポートしています。
 /// これにより、Kintoneへのアクセス方法を統一的に管理できるようになります。
 /// 例外が発生する可能性のある部分には適切なエラーハンドリングを実装し、将来的な拡張に備えた設計としています。
 /// </summary>
@@ -33,8 +33,7 @@ public class KintoneAccessFactory : IKintoneAccessFactory {
     /// <param name="basicAuthPassword">ベーシック認証のパスワード（省略可能）</param>
     /// <param name="guestSpaceId">ゲストスペースId（省略可能）</param>
     /// <returns>作成されたUserPasswordAccessインスタンス</returns>
-    /// <exception cref="NotImplementedException">このメソッドはまだ実装されていません。</exception>
     public UserPasswordAccess CreateBasicAuthAccess(string domain, string loginName, string password, string basicAuthUser = "", string basicAuthPassword = "", int guestSpaceId = 0) {
-        throw new NotImplementedException();
+        return new UserPasswordAccess(domain, loginName, password, basicAuthUser, basicAuthPassword, guestSpaceId);
     }
 }
