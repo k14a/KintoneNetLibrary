@@ -212,12 +212,15 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <returns>取得したレコードのJSON文字列</returns>
     private async Task<string> CursorFetchAllJsonAsync<T>(string query, IList<string>? fieldCodes = null) where T : KintoneModelBase<T>, new() {
-        var effectiveFields = fieldCodes ?? typeof(T).GetKintoneFieldCodes();
         var cursorRequest = new Dictionary<string, object> {
             ["app"] = this._appId,
-            ["fields"] = KintoneRequestBuilder.EnsureMinimumFields(effectiveFields) ?? effectiveFields,
             ["size"] = this.CursorPageSize,
         };
+        // フィールドの指定がない場合は省略し、100 件以下の取得と同じく全フィールドを取得する
+        // （属性のフィールドコードだけに絞ると、作成者やステータスなどのシステムフィールドが含まれないため）
+        if (KintoneRequestBuilder.EnsureMinimumFields(fieldCodes) is { } effectiveFields) {
+            cursorRequest["fields"] = effectiveFields;
+        }
         if (!string.IsNullOrEmpty(query)) {
             cursorRequest["query"] = query;
         }

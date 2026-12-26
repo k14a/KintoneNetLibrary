@@ -35,6 +35,7 @@
 - 件数取得のリクエストで、`records.json` に存在しない `limit` パラメーターを送らず、クエリに `limit 1` を付けるように変更（クエリに `limit` / `offset` が含まれる場合はそのまま）
 - **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
 - **KintoneNetLibrary.IntegrationTests** から SixLabors.ImageSharp / ImageSharp.Drawing / Fonts への依存を削除し、テスト用 PNG ファイルを標準ライブラリのみで生成するように変更（ImageSharp 3.1.11 の既知の脆弱性への対応。修正版はビルド時にライセンスキーを要求するため更新ではなく削除とした）
+- フィールドを指定せずに 101 件以上を取得する場合、モデルの属性にあるフィールドだけでなく、100 件以下の場合と同じく全フィールドを取得するように変更（#20）。応答のサイズを抑えたい場合は `fieldCodes` を指定すること
 
 ### Fixed
 
@@ -61,6 +62,8 @@
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
 - CodeGen の Python 出力で、選択肢のコメント（`# Options:`）の並び順が実行環境のカルチャによって変わる不具合を修正（文字コード順に固定）
+- モデルを継承しただけでは `Revision` / `CreatedTime` / `UpdatedTime` / `CreatedBy` / `UpdatedBy` / `Status` / `Assignee` に値が読み込まれなかった不具合を修正（#20）。フィールドコードを変更している場合も読み込む。`Assignee` には先頭の作業者が入る
+- `KintoneUser` / `KintoneGroup` / `KintoneOrganization` の単一の値を読み込むと、`Code` と `Name` が空になっていた不具合を修正
 
 ---
 
