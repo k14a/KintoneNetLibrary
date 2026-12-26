@@ -43,6 +43,19 @@ public class KintoneTypedCrudService<T>(
     /// <param name="enableSingleRetryOnError">エラー発生時に単一レコードの再試行を有効にするかどうか</param>
     /// <returns>作成結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> CreateAsync(IList<T> records, bool enableSingleRetryOnError = false) {
+        await RunBeforeCreateHooksAsync(records);
+        var result = await this.CreateCoreAsync(records, enableSingleRetryOnError);
+        await RunAfterCreateHooksAsync(result.Succeeded);
+        return result;
+    }
+
+    /// <summary>
+    /// フックを呼び出さずに、Kintoneモデルのレコードを作成します。
+    /// </summary>
+    /// <param name="records">作成対象のKintoneモデルのリスト</param>
+    /// <param name="enableSingleRetryOnError">エラー発生時に単一レコードの再試行を有効にするかどうか</param>
+    /// <returns>作成結果を含むKintoneWriteResultオブジェクト</returns>
+    private async Task<KintoneWriteResult<T>> CreateCoreAsync(IList<T> records, bool enableSingleRetryOnError) {
         try {
             if (this._logger != null) { _logInfo(this._logger, "CreateAsync() - Start", null); }
 
@@ -216,6 +229,19 @@ public class KintoneTypedCrudService<T>(
     /// <param name="enableSingleRetryOnError">エラー発生時に単一レコードの再試行を有効にするかどうか</param>
     /// <returns>更新結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> UpdateAsync(IList<T> records, bool enableSingleRetryOnError = false) {
+        await RunBeforeUpdateHooksAsync(records);
+        var result = await this.UpdateCoreAsync(records, enableSingleRetryOnError);
+        await RunAfterUpdateHooksAsync(result.Succeeded);
+        return result;
+    }
+
+    /// <summary>
+    /// フックを呼び出さずに、Kintoneモデルのレコードを更新します。
+    /// </summary>
+    /// <param name="records">更新対象のKintoneモデルのリスト</param>
+    /// <param name="enableSingleRetryOnError">エラー発生時に単一レコードの再試行を有効にするかどうか</param>
+    /// <returns>更新結果を含むKintoneWriteResultオブジェクト</returns>
+    private async Task<KintoneWriteResult<T>> UpdateCoreAsync(IList<T> records, bool enableSingleRetryOnError) {
         try {
             if (this._logger != null) { _logInfo(this._logger, "UpdateAsync() - Start", null); }
 
@@ -434,17 +460,29 @@ public class KintoneTypedCrudService<T>(
             var (createTargets, updateTargets, splitFailures) = await this.SplitRecordsAsync(records);
             result.Failed.AddRange(splitFailures);
 
+            // 一部だけ書き込んだ状態で止まらないよう、送信前のフックはすべて先に、書き込み後のフックはすべて最後に実行する
+            await RunBeforeCreateHooksAsync(createTargets);
+            await RunBeforeUpdateHooksAsync(updateTargets);
+            var created = new List<T>();
+            var updated = new List<T>();
+
             if (createTargets.Count > 0) {
-                var createResult = await this.CreateAsync(createTargets, enableSingleRetryOnError);
-                result.Succeeded.AddRange(createResult.Succeeded);
+                var createResult = await this.CreateCoreAsync(createTargets, enableSingleRetryOnError);
+                created.AddRange(createResult.Succeeded);
                 result.Failed.AddRange(createResult.Failed);
             }
 
             if (updateTargets.Count > 0) {
-                var updateResult = await this.UpdateAsync(updateTargets, enableSingleRetryOnError);
-                result.Succeeded.AddRange(updateResult.Succeeded);
+                var updateResult = await this.UpdateCoreAsync(updateTargets, enableSingleRetryOnError);
+                updated.AddRange(updateResult.Succeeded);
                 result.Failed.AddRange(updateResult.Failed);
             }
+
+            result.Succeeded.AddRange(created);
+            result.Succeeded.AddRange(updated);
+
+            await RunAfterCreateHooksAsync(created);
+            await RunAfterUpdateHooksAsync(updated);
 
             return result;
 
@@ -469,11 +507,17 @@ public class KintoneTypedCrudService<T>(
             var (createTargets, updateTargets, splitFailures) = await this.SplitRecordsAsync(records);
             result.Failed.AddRange(splitFailures);
 
+            // 一部だけ書き込んだ状態で止まらないよう、送信前のフックはすべて先に、書き込み後のフックはすべて最後に実行する
+            await RunBeforeCreateHooksAsync(createTargets);
+            await RunBeforeUpdateHooksAsync(updateTargets);
+            var created = new List<T>();
+            var updated = new List<T>();
+
             // create 処理
             if (createTargets.Count > 0) {
-                var createResult = await this.CreateAsync(createTargets, enableSingleRetryOnError);
+                var createResult = await this.CreateCoreAsync(createTargets, enableSingleRetryOnError);
 
-                result.Succeeded.AddRange(createResult.Succeeded);
+                created.AddRange(createResult.Succeeded);
                 result.Failed.AddRange(createResult.Failed);
 
                 // create に失敗したレコードを update として再試行
@@ -484,8 +528,9 @@ public class KintoneTypedCrudService<T>(
                         .ToList();
 
                     if (retryCandidates.Count != 0) {
-                        var updateResult = await this.UpdateAsync(retryCandidates, enableSingleRetryOnError);
-                        result.Succeeded.AddRange(updateResult.Succeeded);
+                        await RunBeforeUpdateHooksAsync(retryCandidates);
+                        var updateResult = await this.UpdateCoreAsync(retryCandidates, enableSingleRetryOnError);
+                        updated.AddRange(updateResult.Succeeded);
                         result.Failed.RemoveAll(f => retryCandidates.Contains(f.Record)); // 一度失敗したが成功に変わったものを除外
                         result.Failed.AddRange(updateResult.Failed); // 再試行の失敗分を追加
                     }
@@ -494,15 +539,63 @@ public class KintoneTypedCrudService<T>(
 
             // update 処理
             if (updateTargets.Count > 0) {
-                var updateResult = await this.UpdateAsync(updateTargets, enableSingleRetryOnError);
-                result.Succeeded.AddRange(updateResult.Succeeded);
+                var updateResult = await this.UpdateCoreAsync(updateTargets, enableSingleRetryOnError);
+                updated.AddRange(updateResult.Succeeded);
                 result.Failed.AddRange(updateResult.Failed);
             }
+
+            result.Succeeded.AddRange(created);
+            result.Succeeded.AddRange(updated);
+
+            await RunAfterCreateHooksAsync(created);
+            await RunAfterUpdateHooksAsync(updated);
 
             return result;
 
         } finally {
             if (this._logger != null) { _logInfo(this._logger, "SaveWithRetryAsync() - Finish", null); }
+        }
+    }
+
+    /// <summary>
+    /// 作成前のフックと検証を、レコードごとに 1 回ずつ実行します。例外はそのまま送出します。
+    /// </summary>
+    /// <param name="records">作成対象のKintoneモデルのリスト</param>
+    private static async Task RunBeforeCreateHooksAsync(IEnumerable<T> records) {
+        foreach (var record in records) {
+            await record.RunBeforeCreateHookAsync();
+            record.ValidateBeforeSave();
+        }
+    }
+
+    /// <summary>
+    /// 作成後のフックを、作成に成功したレコードごとに 1 回ずつ実行します。例外はそのまま送出します。
+    /// </summary>
+    /// <param name="records">作成に成功したKintoneモデルのリスト</param>
+    private static async Task RunAfterCreateHooksAsync(IEnumerable<T> records) {
+        foreach (var record in records) {
+            await record.RunAfterCreateHookAsync();
+        }
+    }
+
+    /// <summary>
+    /// 更新前のフックと検証を、レコードごとに 1 回ずつ実行します。例外はそのまま送出します。
+    /// </summary>
+    /// <param name="records">更新対象のKintoneモデルのリスト</param>
+    private static async Task RunBeforeUpdateHooksAsync(IEnumerable<T> records) {
+        foreach (var record in records) {
+            await record.RunBeforeUpdateHookAsync();
+            record.ValidateBeforeSave();
+        }
+    }
+
+    /// <summary>
+    /// 更新後のフックを、更新に成功したレコードごとに 1 回ずつ実行します。例外はそのまま送出します。
+    /// </summary>
+    /// <param name="records">更新に成功したKintoneモデルのリスト</param>
+    private static async Task RunAfterUpdateHooksAsync(IEnumerable<T> records) {
+        foreach (var record in records) {
+            await record.RunAfterUpdateHookAsync();
         }
     }
 

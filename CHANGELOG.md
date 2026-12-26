@@ -22,6 +22,7 @@
 
 ### Changed
 
+- **破壊的変更**: `CreateAsync` / `UpdateAsync` / `SaveAsync` / `SaveWithRetryAsync` で、これまで呼び出されていなかった `OnBeforeCreateAsync` / `OnAfterCreateAsync` / `OnBeforeUpdateAsync` / `OnAfterUpdateAsync` / `ValidateBeforeSave` を呼び出すように変更（#21）。オーバーライドしている場合は処理が動き始めるため、内容を確認すること。送信前のフックはレコードごとに 1 回（単件の再試行では呼び直さない）、書き込み後のフックは成功したレコードだけに呼び出す。作成の失敗後に更新として再試行する場合は、更新のフックも呼び出す
 - `FindAsync` / `FindByIdsAsync` に空の Id リストだけを渡した場合、全件取得ではなく空の結果を返すように変更（null の場合は従来どおり全件取得）
 - `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
 - `FindAsync` で kintone のエラーを包み直さず、`Error` を持つ `KintoneException` をそのまま送出するように変更（#19）。これまで `InnerException` からエラーを取り出していた場合は、例外の `Error` を直接参照すること
