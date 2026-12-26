@@ -24,6 +24,8 @@
 
 - `FindAsync` / `FindByIdsAsync` に空の Id リストだけを渡した場合、全件取得ではなく空の結果を返すように変更（null の場合は従来どおり全件取得）
 - `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
+- `FindAsync` で kintone のエラーを包み直さず、`Error` を持つ `KintoneException` をそのまま送出するように変更（#19）。これまで `InnerException` からエラーを取り出していた場合は、例外の `Error` を直接参照すること
+- `DeleteAsync` に存在しないレコードを 1 件だけ渡した場合も、例外ではなく `Failed` に入れるように変更（複数件の場合と同じ動作）
 - **破壊的変更**: `KintoneDateTime` の日時を UTC に変換して送信するように変更。`DateTimeKind.Unspecified` の値は実行環境の現地時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること。UTC の時刻を渡す場合は `DateTimeKind.Utc` を指定すること
 - **破壊的変更**: `KintoneQuery`（`Where` / `In` / `Equal` / `WhereEquals` / `WhereIdsEquals` など）、`RawFindByFieldAsync`、`RawFindByIdsAsync` で、文字列の値に含まれる `"` と `\` を `\` でエスケープするように変更。これまで利用側でエスケープしてから値を渡していた場合は、二重にエスケープされるため、利用側のエスケープ処理を削除すること
 - `SaveAsync` / `SaveWithRetryAsync` の保存前の既存レコード取得を、更新キーの値 100 件以下かつ URL エンコード後 4000 文字以下（`KintoneConstants.KintoneFindQueryMaxLength`）ごとに分割し、取得するフィールドを `$id` / `$revision` / 更新キーに絞るように変更
@@ -49,6 +51,8 @@
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
 - `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
 - 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
+- `FindAsync` で、文字列の `query` または 1 件の Id と一緒に指定した `fieldCodes` が無視されていた不具合を修正（#19）
+- 日付フィールドを `KintoneDateTime` で定義すると、値があるレコードの読み込みで例外になっていた不具合を修正（#24）
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正

@@ -189,5 +189,20 @@ public class KintoneModelBaseRecordBuilderTests {
 
         Assert.Equal("{\"value\":\"2026-01-01\"}", SerializeField(model, "DateField"));
     }
+
+    /// <summary>
+    /// 日付フィールドに KintoneDateTime を使った場合も、値を読み込み、同じ日付を送信できる（#24）。
+    /// </summary>
+    [Fact]
+    public void DateFieldAsKintoneDateTimeKeepsDateAfterLoad() {
+        using var document = JsonDocument.Parse("{\"value\":\"2026-01-02\"}");
+        var model = new DummyModel();
+
+        model.LoadFromJsonDictionary(new Dictionary<string, JsonElement> { ["DateField"] = document.RootElement });
+
+        Assert.Equal(new DateTime(2026, 1, 2), model.DateField.Value);
+        Assert.Equal(KintoneFieldType.Date, model.DateField.FieldType);
+        Assert.Equal("{\"value\":\"2026-01-02\"}", SerializeField(model, "DateField"));
+    }
     #endregion
 }
