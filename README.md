@@ -6,7 +6,7 @@
 
 ## 1. はじめに（Overview）
 
-**KintoneNetLibrary** は .NET 6 以降（.NET 8 / .NET 10 を含む）のモダンな .NET 環境で動作する Kintone API クライアントである。本ライブラリは、既存の kintoneDotNET（.NET Framework 4.7.2 で開発が止まっている）に見られる制約を解消することを目的に設計された。複数の Kintone アプリを単一プログラムで扱える柔軟性と、Kintone の推奨する cursor を自動的に運用して大量データを簡潔に取得できる点を主要な特徴とする。
+**KintoneNetLibrary** は .NET 10 以降で動作する Kintone API クライアントである。本ライブラリは、既存の kintoneDotNET（.NET Framework 4.7.2 で開発が止まっている）に見られる制約を解消することを目的に設計された。複数の Kintone アプリを単一プログラムで扱える柔軟性と、Kintone の推奨する cursor を自動的に運用して大量データを簡潔に取得できる点を主要な特徴とする。
 
 ---
 
@@ -48,7 +48,8 @@ var record = await CustomerModel.FindByIdAsync(service, "123");
 
 ```csharp
 var service = provider.GetRequiredService<IKintoneTypedCrudService<CustomerModel>>();
-var list = await service.FindAsync(x => x.Status == "Active");
+var query = new KintoneQuery<CustomerModel>().Where(x => x.Name == "Acme");
+var list = await service.FindAsync(kintoneQuery: query);
 ```
 
 - 上級者向け：IKintoneApi を直接利用
@@ -56,35 +57,38 @@ var list = await service.FindAsync(x => x.Status == "Active");
 ```csharp
 var api = provider.GetRequiredService<IKintoneApiFactory>()
                   .Create(access, appId);
-var result = await api.FindByQueryAsync<CustomerModel>("Status = \"Active\"");
+// 低レベル API は kintone の応答を JSON 文字列のまま返す
+var json = await api.FindByQueryAsync<CustomerModel>("CustomerName = \"Acme\"");
 ```
 
 ---
 
 ## 3. インストール方法（Installation）
 
-NuGet でパッケージをインストールする。
+NuGet での公開は準備中である。それまでは、リポジトリをクローンしてプロジェクト参照で利用する。
 
 ```bash
-dotnet add package KintoneNetLibrary
+git clone https://github.com/k14a/KintoneNetLibrary.git
+dotnet add reference KintoneNetLibrary/src/KintoneNetLibrary/KintoneNetLibrary.csproj
 ```
 
-対応ランタイム: **.NET 6 / .NET 7 / .NET 8 / .NET 10**。
+対応ランタイム: **.NET 10 以降**。
 
 ---
 
 ## 4. クイックスタート（Quick Start） ⚡
 
-### 設定例（`appsettings.json`）
+### 接続設定
 
-```json
-{
-  "Kintone": {
-    "BaseUrl": "https://{your-domain}.cybozu.com",
-    "ApiToken": "XXXXXXXXXXXXXXXX",
-    "TimeoutSeconds": 30
-  }
-}
+接続先と認証情報は、モデルの `Access` と `AppId` で指定する。ライブラリは `appsettings.json` などの設定ファイルを読み込まないため、設定ファイルを使う場合は、利用側で読み込んだ値を `Access` に渡す。
+
+- API トークン: `new ApiTokenAccess("your-domain.cybozu.com", "YOUR_API_TOKEN")`
+- パスワード認証: `new UserPasswordAccess("your-domain.cybozu.com", "ログイン名", "パスワード")`
+
+通信のタイムアウトなどは、`"Kintone"` という名前の `HttpClient` に設定する。
+
+```csharp
+services.AddHttpClient("Kintone", client => client.Timeout = TimeSpan.FromSeconds(30));
 ```
 
 ### 最小限のレコード取得（`KintoneModelBase` を利用）
@@ -120,7 +124,7 @@ services.AddScoped(typeof(IKintoneTypedCrudService<>), typeof(KintoneTypedCrudSe
 var factory = provider.GetRequiredService<IKintoneApiFactory>();
 var api = factory.Create(new ApiTokenAccess("your-domain.cybozu.com", "YOUR_API_TOKEN"), appId);
 
-var result = await api.FindByQueryAsync<CustomerModel>("order by $id asc");
+var json = await api.FindByQueryAsync<CustomerModel>("order by $id asc");
 ```
 
 ---
@@ -144,7 +148,7 @@ public class CustomerModel : KintoneModelBase<CustomerModel>
 var item = await CustomerModel.FindByIdAsync(service, "123");
 
 // クエリで複数レコードを取得
-var list = await CustomerModel.FindByQueryAsync(service, "Status = \"Active\"");
+var list = await CustomerModel.FindByQueryAsync(service, "CustomerName = \"Acme\"");
 ```
 
 ### 5.2 レコード登録
@@ -157,7 +161,7 @@ var result = await model.CreateAsync(service);
 ### 5.3 クエリ検索
 
 ```csharp
-var result = await CustomerModel.FindByQueryAsync(service, "Status = \"Active\" order by $id asc");
+var result = await CustomerModel.FindByQueryAsync(service, "CustomerName = \"Acme\" order by $id asc");
 foreach (var r in result) Console.WriteLine(r.RecordId + ": " + r.Name);
 ```
 
@@ -165,16 +169,28 @@ foreach (var r in result) Console.WriteLine(r.RecordId + ": " + r.Name);
 
 ### 5.4 添付ファイル操作
 
+添付ファイルのフィールドは `IList<KintoneFile>` で定義する。
+
+```csharp
+// モデルに追加するプロパティ
+[KintoneItem("Attachments", KintoneFieldType.File)]
+public IList<KintoneFile> Attachments { get; set; } = [];
+```
+
 ```csharp
 var api = factory.Create(access, appId);
 
-// ファイルアップロード
-var fileKey = await api.UploadAsync("document.pdf", fileStream);
+// アップロードして fileKey を取得
+using var stream = File.OpenRead("document.pdf");
+var fileKey = await api.UploadFileAsync(stream, "document.pdf");
 
 // レコードに紐づけて登録
-var rec = new CustomerModel { Name = "WithFile" };
-rec.AddAttachment("fileField", fileKey);
+var rec = new CustomerModel { Name = "WithFile", Attachments = [new KintoneFile { FileKey = fileKey }] };
 await rec.CreateAsync(service);
+
+// 読み込んだレコードの fileKey でダウンロード
+var saved = await CustomerModel.FindByIdAsync(service, "123");
+var bytes = await api.DownloadFileAsync(saved!.Attachments[0].FileKey);
 ```
 
 ### 5.5 バルク操作
@@ -191,7 +207,7 @@ var result = await CustomerModel.CreateBulkAsync(service, items);
 var record = await CustomerModel.FindByIdAsync(service, "123");
 record!.Name = "変更後の名前";
 record.SendRevision = true;
-var result = await service.UpdateAsync([record]);
+var result = await record.UpdateAsync(service);
 ```
 
 モデルのすべてのレコードで有効にする場合は、モデル側で `public override bool SendRevision { get; set; } = true;` を定義する。
@@ -219,7 +235,8 @@ public static IServiceCollection AddKintoneConfig(this IServiceCollection servic
 ```csharp
 // 型付き CRUD サービスを使う場合
 var typed = serviceProvider.GetRequiredService<IKintoneTypedCrudService<CustomerModel>>();
-var active = await typed.FindAsync(x => x.Status == "Active");
+var query = new KintoneQuery<CustomerModel>().Where(x => x.Name == "Acme");
+var customers = await typed.FindAsync(kintoneQuery: query);
 
 // モデルの static メソッドを使う場合
 var crud = serviceProvider.GetRequiredService<IKintoneModelCrudService>();
@@ -247,9 +264,9 @@ var record = await CustomerModel.FindByIdAsync(crud, "123");
 | --------- | ------ |
 | [Models/TaskModel.cs](samples/ConsoleSample/Models/TaskModel.cs) | `KintoneModelBase<T>` の実装例（フィールド定義・アクセス設定） |
 | [Program.cs](samples/ConsoleSample/Program.cs) | DI 構成・CRUD 操作・型安全なクエリのサンプル |
-| [appsettings.json](samples/ConsoleSample/appsettings.json) | 接続設定の記述例 |
+| [appsettings.json](samples/ConsoleSample/appsettings.json) | 接続設定の記述例（このサンプルでは読み込まない） |
 
-実行前に `appsettings.json` と `Models/TaskModel.cs` のドメイン・ApiToken・AppId を実環境の値に書き換えること。
+実行前に `Models/TaskModel.cs` のドメイン・ApiToken・AppId を実環境の値に書き換えること。
 
 ---
 
@@ -279,4 +296,4 @@ var record = await CustomerModel.FindByIdAsync(crud, "123");
 
 ### 補足
 
-本 README に不足する具体的な利用例や API リファレンスは、リポジトリの `docs/` または XML コメントから生成されるドキュメントを参照してください。
+本 README に不足する具体的な利用例や API リファレンスは、ソースコードの XML コメントを参照してください。

@@ -1,0 +1,7 @@
+<Project>
+  <!-- src 以下のライブラリ（KintoneNetLibrary / CodeGen / Backup）で共通の設定 -->
+  <PropertyGroup>
+    <!-- パッケージとアセンブリのバージョンは、すべてこの値から決まる -->
+    <Version>0.9.1</Version>
+  </PropertyGroup>
+</Project>

@@ -6,10 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>KintoneNetLibrary</AssemblyName>
-    <Version>0.9.1</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsAsErrors>CS8618;CS1998</WarningsAsErrors>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>

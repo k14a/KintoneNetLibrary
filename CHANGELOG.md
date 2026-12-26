@@ -28,6 +28,7 @@
 - `FindAsync` / `FindByIdsAsync` に空の Id リストだけを渡した場合、全件取得ではなく空の結果を返すように変更（null の場合は従来どおり全件取得）
 - `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
 - `FindAsync` で kintone のエラーを包み直さず、`Error` を持つ `KintoneException` をそのまま送出するように変更（#19）。これまで `InnerException` からエラーを取り出していた場合は、例外の `Error` を直接参照すること
+- `KintoneNetLibrary` のアセンブリバージョンを、`1.0.0.0` の固定から `<Version>`（現在は `0.9.1`）に合わせるように変更（#27）。バージョンは `src/Directory.Build.props` で一括管理する。DLL を直接差し替えている場合は、利用側の再ビルドが必要
 - `DeleteAsync` に存在しないレコードを 1 件だけ渡した場合も、例外ではなく `Failed` に入れるように変更（複数件の場合と同じ動作）
 - **破壊的変更**: `KintoneDateTime` の日時を UTC に変換して送信するように変更。`DateTimeKind.Unspecified` の値は実行環境の現地時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること。UTC の時刻を渡す場合は `DateTimeKind.Utc` を指定すること
 - **破壊的変更**: `KintoneQuery`（`Where` / `In` / `Equal` / `WhereEquals` / `WhereIdsEquals` など）、`RawFindByFieldAsync`、`RawFindByIdsAsync` で、文字列の値に含まれる `"` と `\` を `\` でエスケープするように変更。これまで利用側でエスケープしてから値を渡していた場合は、二重にエスケープされるため、利用側のエスケープ処理を削除すること
@@ -66,6 +67,7 @@
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
 - `FieldCode` を省略したプロパティが、レコードの読み込みで値が設定されず、書き込みでは空のフィールドコードで送信されていた不具合を修正（プロパティ名をフィールドコードとして扱う）
+- README の対応ランタイムとサンプルコードを、現在の実装に合わせて修正（#27）。対応ランタイムは .NET 10 以降とする
 - 更新キーを持つレコードと持たないレコードを混ぜて `SaveAsync` / `SaveWithRetryAsync` で保存すると、更新キーを持たず `RecordId` を持つレコードが新規作成されていた不具合を修正（`RecordId` で更新する）
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
