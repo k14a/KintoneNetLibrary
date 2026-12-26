@@ -228,30 +228,7 @@ public class KintoneApiDownloadFileTests {
     }
 
     /// <summary>
-    /// DownloadFileAsyncがHTTPステータスコード200であっても、APIからのエラーを示すJSONが返された場合にKintoneExceptionをスローすることを確認するテスト。
-    /// </summary>
-    [Fact]
-    public async Task DownloadFileAsyncErrorJsonReturnedThrowsKintoneException() {
-        var errorJson = "{\"message\":\"File not found\"}";
-
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp
-            .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json?fileKey={DummyFileKey}")
-            .Respond("application/json", errorJson); // ← ステータスコード200だがJSON
-
-        var httpClient = mockHttp.ToHttpClient();
-        httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
-        var factoryMock = new Mock<IHttpClientFactory>();
-        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
-
-        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
-
-        var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileAsync(DummyFileKey));
-        Assert.Contains("File not found", ex.Message);
-    }
-
-    /// <summary>
-    /// DownloadFileAsyncがHTTPステータスコード200であっても、APIからのエラーを示すJSONが返された場合にKintoneExceptionをスローすることを確認するテスト。
+    /// DownloadFileAsyncがHTTPエラーで、レスポンスがJSONとして解析できない場合にKintoneExceptionをスローすることを確認するテスト。
     /// </summary>
     [Fact]
     public async Task DownloadFileAsyncInvalidJsonStructureThrowsKintoneException() {
@@ -260,7 +237,7 @@ public class KintoneApiDownloadFileTests {
         var mockHttp = new MockHttpMessageHandler();
         mockHttp
             .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json?fileKey={DummyFileKey}")
-            .Respond("application/json", invalidJson);
+            .Respond(HttpStatusCode.InternalServerError, "application/json", invalidJson);
 
         var httpClient = mockHttp.ToHttpClient();
         httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
@@ -271,28 +248,6 @@ public class KintoneApiDownloadFileTests {
 
         var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileAsync(DummyFileKey));
         Assert.Contains("JSON", ex.Message); // メッセージ内容はKintoneErrorConverter次第で調整
-    }
-
-    /// <summary>
-    /// DownloadFileAsyncがHTTPステータスコード200であっても、Content-Typeが想定外の場合にKintoneExceptionをスローすることを確認するテスト。
-    /// </summary>
-    [Fact]
-    public async Task DownloadFileAsyncUnexpectedContentTypeThrowsKintoneException() {
-        var errorJson = "{\"message\":\"Unexpected response\"}";
-
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp
-            .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json?fileKey={DummyFileKey}")
-            .Respond("text/html", errorJson); // Content-Typeが想定外
-
-        var httpClient = mockHttp.ToHttpClient();
-        httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
-        var factoryMock = new Mock<IHttpClientFactory>();
-        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
-        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
-
-        var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileAsync(DummyFileKey));
-        Assert.Contains("Content-Type", ex.Message); // もしくは "Unexpected response"
     }
 
     /// <summary>
@@ -405,29 +360,6 @@ public class KintoneApiDownloadFileTests {
     }
 
     /// <summary>
-    /// DownloadFileStreamAsyncがHTTPステータスコード200であっても、Content-Typeが想定外の場合にKintoneExceptionをスローすることを確認するテスト。
-    /// </summary>
-    [Fact]
-    public async Task DownloadFileStreamAsyncUnexpectedContentTypeThrowsKintoneException() {
-        // Arrange
-        var errorHtml = "<html><body>Error</body></html>";
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp
-            .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json?fileKey={DummyFileKey}")
-            .Respond("text/html", errorHtml);
-
-        var httpClient = mockHttp.ToHttpClient();
-        httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
-        var factoryMock = new Mock<IHttpClientFactory>();
-        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
-        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
-
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileStreamAsync(DummyFileKey));
-        Assert.Contains("予期しないContent-Type", ex.Message);
-    }
-
-    /// <summary>
     /// DownloadFileStreamAsyncが有効なfileKeyで正しいストリームを返すことを確認するテスト。
     /// </summary>
     [Fact]
@@ -452,53 +384,6 @@ public class KintoneApiDownloadFileTests {
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
         Assert.Equal(contentBytes, ms.ToArray());
-    }
-
-    /// <summary>
-    /// DownloadFileStreamAsyncがHTTPステータスコード200であっても、Content-Typeが想定外の場合にKintoneExceptionをスローすることを確認するテスト。
-    /// </summary>
-    [Fact]
-    public async Task DownloadFileStreamAsyncInvalidContentTypeThrowsKintoneExceptionWithContentTypeInMessage() {
-        // Arrange
-        var htmlBody = "<html><body>Error Page</body></html>";
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp
-            .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json*")
-            .Respond("text/html", htmlBody);
-
-        var httpClient = mockHttp.ToHttpClient();
-        httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
-        var factoryMock = new Mock<IHttpClientFactory>();
-        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
-        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
-
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileStreamAsync("invalid_key"));
-        Assert.Contains("Content-Type", ex.Message); // Content-Typeの記述が含まれていること
-        Assert.Contains("text/html", ex.Message);    // 実際に受信したContent-Typeが含まれていること
-    }
-
-    /// <summary>
-    /// DownloadFileStreamAsyncがHTTPステータスコード200であっても、APIからのエラーを示すJSONが返された場合にKintoneExceptionをスローすることを確認するテスト。
-    /// </summary>
-    [Fact]
-    public async Task DownloadFileStreamAsyncKintoneJsonErrorThrowsKintoneExceptionWithErrorMessage() {
-        // Arrange
-        var jsonError = "{\"code\":\"E001\",\"message\":\"Invalid fileKey\"}";
-        var mockHttp = new MockHttpMessageHandler();
-        mockHttp
-            .When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json*")
-            .Respond("application/json", jsonError);
-
-        var httpClient = mockHttp.ToHttpClient();
-        httpClient.BaseAddress = new Uri($"https://{DummyDomain}/k/v1/");
-        var factoryMock = new Mock<IHttpClientFactory>();
-        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
-        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
-
-        // Act & Assert
-        var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileStreamAsync("invalid_key"));
-        Assert.Contains("Invalid fileKey", ex.Message); // Kintoneのエラーメッセージが含まれていること
     }
 
     /// <summary>
@@ -600,6 +485,40 @@ public class KintoneApiDownloadFileTests {
         await api.DownloadFileStreamAsync(fileKey);
 
         Assert.Contains($"fileKey={encoded}", actualUri);
+    }
+
+    /// <summary>
+    /// ファイルの形式にかかわらず、ダウンロードした内容がそのまま返ることを確認するテスト。
+    /// </summary>
+    /// <param name="contentType">kintone が返すファイルの MIME タイプ（null の場合はヘッダーなし）</param>
+    [Theory]
+    [InlineData("application/vnd.openxmlformats-officedocument.wordprocessingml.document")]
+    [InlineData("application/json")]
+    [InlineData("text/csv")]
+    [InlineData("text/html")]
+    [InlineData("image/gif")]
+    [InlineData("image/png")]
+    [InlineData(null)]
+    public async Task DownloadReturnsContentForAnyContentType(string? contentType) {
+        var contentBytes = "{\"message\":\"ファイルの内容\"}"u8.ToArray();
+        var mockHttp = new MockHttpMessageHandler();
+        mockHttp.When(HttpMethod.Get, $"https://{DummyDomain}/k/v1/file.json*")
+                .Respond(_ => new HttpResponseMessage(HttpStatusCode.OK) {
+                    Content = new ByteArrayContent(contentBytes) {
+                        Headers = { ContentType = contentType == null ? null : new MediaTypeHeaderValue(contentType) }
+                    }
+                });
+
+        var factoryMock = new Mock<IHttpClientFactory>();
+        factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(mockHttp.ToHttpClient());
+        var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
+
+        Assert.Equal(contentBytes, await api.DownloadFileAsync(DummyFileKey));
+
+        using var stream = await api.DownloadFileStreamAsync(DummyFileKey);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        Assert.Equal(contentBytes, ms.ToArray());
     }
 
     #region <<Private method(s)>>
