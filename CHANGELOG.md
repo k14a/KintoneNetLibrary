@@ -49,6 +49,7 @@
 - `KintoneQuery` でフィールドを式で指定した場合（`Where` / `In` / `IsNull` / `OrderBy` など）と `FieldRef` で、`FieldCode` ではなくプロパティ名を出力していた不具合を修正（#16）
 - `KintoneQuery` の `Where` で、否定（`!`）が無視され、逆の条件になっていた不具合を修正（#29）。`!list.Contains(x.Field)` は `not in`、比較の否定は逆の演算子で出力し、変換できない否定は `NotSupportedException` にする
 - `KintoneQuery` の `Where` で、変数に付けた単項演算子（`-value` など）が無視されていた不具合を修正
+- `KintoneQuery` の `Ascending(string)` / `Descending(string)` で指定した並び順が、クエリに出力されていなかった不具合を修正（#23）。フィールドが空の場合は `ArgumentException` にする
 - `KintoneQuery` の `Where` で、配列の `Contains` が C# 14 以降で正しいクエリにならない不具合を修正
 - ファイルのアップロードとダウンロードが相対 URL を使っていたため、README の DI 登録（`BaseAddress` を設定しない `HttpClient`）では例外になる不具合を修正（#17）。他の API と同じく、`Access` の `Domain` から組み立てた URL を使う
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
