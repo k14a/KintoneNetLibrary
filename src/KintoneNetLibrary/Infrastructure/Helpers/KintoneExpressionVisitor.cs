@@ -23,7 +23,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <returns>生成されたクエリ文字列</returns>
     public string ToQueryString(Expression expression) {
         this._queryBuilder.Clear();
-        this.Visit(expression);
+        this.Visit(ExpandNegation(expression, negate: false));
         return this._queryBuilder.ToString();
     }
 
@@ -37,6 +37,31 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             expr = unary.Operand;
         }
         return expr;
+    }
+
+    /// <summary>
+    /// 論理演算に対する否定を、個々の条件に対する否定に展開します。
+    /// </summary>
+    /// <remarks>
+    /// kintone のクエリには条件全体を否定する演算子がないため、<c>!(a &amp;&amp; b)</c> を <c>!a || !b</c> のように書き換えます。
+    /// </remarks>
+    /// <param name="expr">展開する式</param>
+    /// <param name="negate">式全体を否定する場合は true</param>
+    /// <returns>否定が個々の条件にだけ付いた式</returns>
+    private static Expression ExpandNegation(Expression expr, bool negate) {
+        if (expr is UnaryExpression { NodeType: ExpressionType.Not } not && not.Type == typeof(bool)) {
+            return ExpandNegation(not.Operand, !negate);
+        }
+
+        if (expr is BinaryExpression { NodeType: ExpressionType.AndAlso or ExpressionType.OrElse } logical) {
+            var left = ExpandNegation(logical.Left, negate);
+            var right = ExpandNegation(logical.Right, negate);
+            return (logical.NodeType == ExpressionType.AndAlso) != negate
+                ? Expression.AndAlso(left, right)
+                : Expression.OrElse(left, right);
+        }
+
+        return negate ? Expression.Not(expr) : expr;
     }
 
     /// <summary>
@@ -66,6 +91,17 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             return node;
         }
 
+        this.AppendComparison(node, node.NodeType);
+        return node;
+    }
+
+    /// <summary>
+    /// 比較式をクエリに追加します。
+    /// </summary>
+    /// <param name="node">比較式のノード</param>
+    /// <param name="operatorType">出力する演算子の種類（否定の場合は、ノードの演算子とは異なる）</param>
+    /// <exception cref="NotSupportedException">フィールドと値の比較ではない場合にスローされます</exception>
+    private void AppendComparison(BinaryExpression node, ExpressionType operatorType) {
         // Convert を解除して中身を取り出す
         var left = UnwrapConvert(node.Left);
         var right = UnwrapConvert(node.Right);
@@ -76,18 +112,50 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
 
         if (isLeftMember && !isRightMember) {
             this.Visit(leftMember); // フィールド
-            this._queryBuilder.Append(GetOperator(node.NodeType));
+            this._queryBuilder.Append(GetOperator(operatorType));
             this.Visit(right); // 値
         } else if (!isLeftMember && isRightMember) {
             this.Visit(rightMember); // フィールド
-            this._queryBuilder.Append(GetOperator(FlipOperator(node.NodeType)));
+            this._queryBuilder.Append(GetOperator(FlipOperator(operatorType)));
             this.Visit(left); // 値
         } else {
             throw new NotSupportedException(
                 $"フィールドが左右どちらにも見つかりません。サポートされていない式構造です。\nLeft: {left}\nRight: {right}");
         }
+    }
 
-        return node;
+    /// <summary>
+    /// 単項式を処理します。
+    /// </summary>
+    /// <param name="node">単項式のノード</param>
+    /// <returns>処理後の式</returns>
+    /// <exception cref="NotSupportedException">クエリに変換できない単項演算子の場合にスローされます</exception>
+    protected override Expression VisitUnary(UnaryExpression node) {
+        // 型変換は値に影響しないため、中身をそのまま処理する
+        if (node.NodeType is ExpressionType.Convert or ExpressionType.ConvertChecked or ExpressionType.Quote) {
+            return base.VisitUnary(node);
+        }
+
+        if (node.NodeType == ExpressionType.Not) {
+            var operand = UnwrapConvert(node.Operand);
+
+            if (operand is BinaryExpression binary) {
+                this.AppendComparison(binary, NegateOperator(binary.NodeType));
+                return node;
+            }
+
+            if (operand is MethodCallExpression methodCall && this.TryAppendInCondition(methodCall, negate: true)) {
+                return node;
+            }
+        }
+
+        // フィールドを含まない式（-value など）は、演算子を適用した値を出力する
+        if (!ParameterFinder.Contains(node) && EvaluateExpression(node) is { } value) {
+            this._queryBuilder.Append(this.FormatValue(value));
+            return node;
+        }
+
+        throw new NotSupportedException($"未対応の単項演算子です: {node}");
     }
 
     /// <summary>
@@ -222,6 +290,17 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <returns>処理後の式</returns>
     /// <exception cref="NotSupportedException">サポートされていない式の場合にスローされます</exception>
     protected override Expression VisitMethodCall(MethodCallExpression node) {
+        return this.TryAppendInCondition(node, negate: false) ? node : base.VisitMethodCall(node);
+    }
+
+    /// <summary>
+    /// リストに含まれるかを判定するメソッド呼び出しを、in / not in の条件としてクエリに追加します。
+    /// </summary>
+    /// <param name="node">メソッド呼び出し式のノード</param>
+    /// <param name="negate">not in で出力する場合は true</param>
+    /// <returns>条件を追加した場合は true、対応していないメソッド呼び出しの場合は false</returns>
+    /// <exception cref="NotSupportedException">文字列の部分一致（string.Contains）の場合にスローされます</exception>
+    private bool TryAppendInCondition(MethodCallExpression node, bool negate) {
         // string.Contains は禁止例（そのまま例外）
         if (node.Method.Name == nameof(string.Contains) && node.Method.DeclaringType == typeof(string)) {
             throw new NotSupportedException("Kintoneの仕様上、like演算子は英数字での部分一致には対応していません。");
@@ -246,21 +325,11 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
                 try {
                     var fieldName = GetFieldNameFromMemberExpression(memberAccess);
 
-                    var evaluated = EvaluateExpression(collection);
+                    var evaluated = EvaluateExpression(UnwrapSpanConversion(collection));
 
-                    if (evaluated is IEnumerable<object> values) {
-                        this._queryBuilder.Append($"{fieldName} in (");
-                        this._queryBuilder.Append(string.Join(", ", values.Select(v => this.FormatValue(v))));
-                        this._queryBuilder.Append(')');
-                        return node;
-                    }
-
-                    if (evaluated is System.Collections.IEnumerable rawEnumerable) {
-                        var formatted = rawEnumerable.Cast<object>().Select(this.FormatValue);
-                        this._queryBuilder.Append($"{fieldName} in (");
-                        this._queryBuilder.Append(string.Join(", ", formatted));
-                        this._queryBuilder.Append(')');
-                        return node;
+                    if (evaluated is System.Collections.IEnumerable values) {
+                        this.AppendInCondition(fieldName, values, negate);
+                        return true;
                     }
                 } catch (NotSupportedException) {
                     // フィールド名が取得できなかった → 無視して次の可能性へ
@@ -285,39 +354,56 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
                 // predicate の中身が list.Contains(s) か確認
                 if (predicateMethodCall.Method.Name == "Contains") {
                     // コレクション式を取り出す
-                    // .NET 10 では MemoryExtensions.Contains(arr.AsSpan(), s) に最適化される場合があるため、
-                    // AsSpan() の引数（元の配列）を取り出す
                     Expression? collectionSource = predicateMethodCall.Object;
                     if (collectionSource == null && predicateMethodCall.Arguments.Count >= 1) {
-                        var firstArg = predicateMethodCall.Arguments[0];
-                        // .NET 10 では MemoryExtensions.Contains(ReadOnlySpan<T>.op_Implicit(arr), s) に最適化される場合があるため、
-                        // AsSpan / op_Implicit などのスパン変換を展開して元の配列を取り出す
-                        if (firstArg is MethodCallExpression conversionCall &&
-                            (conversionCall.Method.Name == "AsSpan" ||
-                             conversionCall.Method.Name == "AsReadOnlySpan" ||
-                             conversionCall.Method.Name == "op_Implicit")) {
-                            collectionSource = conversionCall.Object ?? (conversionCall.Arguments.Count > 0 ? conversionCall.Arguments[0] : null);
-                        } else {
-                            collectionSource = firstArg;
-                        }
+                        collectionSource = UnwrapSpanConversion(predicateMethodCall.Arguments[0]);
                     }
 
                     if (collectionSource != null) {
                         var evaluated = EvaluateExpression(collectionSource);
                         if (evaluated is System.Collections.IEnumerable rawValues && collectionExpr is MemberExpression memberExpr) {
                             var fieldName = GetFieldNameFromMemberExpression(memberExpr);
-                            this._queryBuilder.Append($"{fieldName} in (");
-                            this._queryBuilder.Append(string.Join(", ", rawValues.Cast<object>().Select(v => this.FormatValue(v))));
-                            this._queryBuilder.Append(')');
-                            return node;
+                            this.AppendInCondition(fieldName, rawValues, negate);
+                            return true;
                         }
                     }
                 }
             }
         }
 
-        return base.VisitMethodCall(node);
+        return false;
     }
+
+    /// <summary>
+    /// 配列からスパンへの変換を解除して、元の配列の式を取得します。
+    /// </summary>
+    /// <remarks>
+    /// .NET 10 では <c>array.Contains(value)</c> が <c>MemoryExtensions.Contains(ReadOnlySpan&lt;T&gt;.op_Implicit(array), value)</c> になる場合があり、
+    /// スパンのままでは値を評価できないため、元の配列を取り出します。
+    /// </remarks>
+    /// <param name="expr">コレクションの式</param>
+    /// <returns>変換解除後の式</returns>
+    private static Expression UnwrapSpanConversion(Expression expr) {
+        if (expr is MethodCallExpression { Method.Name: "AsSpan" or "AsReadOnlySpan" or "op_Implicit" } conversion) {
+            return conversion.Object ?? conversion.Arguments[0];
+        }
+
+        return expr;
+    }
+
+    /// <summary>
+    /// in / not in の条件をクエリに追加します。
+    /// </summary>
+    /// <param name="fieldName">フィールドコード</param>
+    /// <param name="values">比較値のリスト</param>
+    /// <param name="negate">not in で出力する場合は true</param>
+    private void AppendInCondition(string fieldName, System.Collections.IEnumerable values, bool negate) {
+        this._queryBuilder.Append(fieldName);
+        this._queryBuilder.Append(negate ? " not in (" : " in (");
+        this._queryBuilder.Append(string.Join(", ", values.Cast<object?>().Select(this.FormatValue)));
+        this._queryBuilder.Append(')');
+    }
+
     /// <summary>
     /// 新しい式を処理します。
     /// </summary>
@@ -363,9 +449,9 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <exception cref="NotSupportedException">サポートされていない式の場合にスローされます</exception>
     private static string GetFieldNameFromMemberExpression(Expression expr) {
         return expr switch {
-            MemberExpression memberExpr => memberExpr.Member.Name,
             KintoneSpecialFieldExpression specialExpr => specialExpr.FieldName,
-            _ => throw new NotSupportedException($"Unsupported field expression type: {expr.GetType().Name}"),
+            _ => KintoneFieldExpression.ResolveFieldCode(expr)
+                ?? throw new NotSupportedException($"Unsupported field expression type: {expr.GetType().Name}"),
         };
     }
     /// <summary>
@@ -398,6 +484,49 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         _ => op
     };
 
+    /// <summary>
+    /// 比較演算子を否定します。
+    /// </summary>
+    /// <param name="op">否定する演算子</param>
+    /// <returns>否定した演算子</returns>
+    /// <exception cref="NotSupportedException">比較演算子ではない場合にスローされます</exception>
+    private static ExpressionType NegateOperator(ExpressionType op) => op switch {
+        ExpressionType.Equal => ExpressionType.NotEqual,
+        ExpressionType.NotEqual => ExpressionType.Equal,
+        ExpressionType.GreaterThan => ExpressionType.LessThanOrEqual,
+        ExpressionType.GreaterThanOrEqual => ExpressionType.LessThan,
+        ExpressionType.LessThan => ExpressionType.GreaterThanOrEqual,
+        ExpressionType.LessThanOrEqual => ExpressionType.GreaterThan,
+        _ => throw new NotSupportedException($"否定に対応していない演算子: {op}")
+    };
+
+    /// <summary>
+    /// 式がラムダ式の引数（モデル）を参照しているかを調べるクラス
+    /// </summary>
+    private sealed class ParameterFinder : ExpressionVisitor {
+        private bool _found;
+
+        /// <summary>
+        /// 式がラムダ式の引数を参照しているかを判定します。
+        /// </summary>
+        /// <param name="expression">調べる式</param>
+        /// <returns>参照している場合は true</returns>
+        public static bool Contains(Expression expression) {
+            var finder = new ParameterFinder();
+            finder.Visit(expression);
+            return finder._found;
+        }
+
+        /// <summary>
+        /// ラムダ式の引数を見つけたことを記録します。
+        /// </summary>
+        /// <param name="node">引数のノード</param>
+        /// <returns>引数のノード</returns>
+        protected override Expression VisitParameter(ParameterExpression node) {
+            this._found = true;
+            return node;
+        }
+    }
 }
 
 /// <summary>

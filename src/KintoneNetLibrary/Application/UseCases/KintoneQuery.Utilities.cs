@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Infrastructure.Helpers;
 
 namespace KintoneNetLibrary.Application.UseCases;
 
@@ -315,11 +316,8 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
         var type = typeof(TValue);
         ValidateSupportedType(type, allowStringAndBool: true);  // Equal系と同じチェック
 
-        if (fieldSelector.Body is not MemberExpression memberExpr) {
-            throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります");
-        }
-
-        var fieldName = memberExpr.Member.Name;
+        var fieldName = KintoneFieldExpression.ResolveFieldCode(fieldSelector.Body)
+            ?? throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります");
 
         var formattedValues = valueList.Select(v => FormatValue(v));
         var joinedValues = string.Join(", ", formattedValues);
@@ -339,16 +337,11 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <returns>フィールド名</returns>
     /// <exception cref="ArgumentNullException">keySelector が null の場合にスローされます。</exception>
     /// <exception cref="ArgumentException">keySelector が有効なフィールドを指定していない場合にスローされます。</exception>
-    /// <exception cref="NotSupportedException">フィールドセレクターが MemberExpression でない場合にスローされます。</exception>
     private static string GetFieldName<TValue>(Expression<Func<T, TValue>> keySelector) {
         ArgumentNullException.ThrowIfNull(keySelector);
 
-        MemberExpression? memberExpr = keySelector.Body switch {
-            MemberExpression m => m,
-            UnaryExpression u when u.NodeType == ExpressionType.Convert => u.Operand as MemberExpression,
-            _ => null
-        } ?? throw new ArgumentException("無効なフィールド指定です。", nameof(keySelector));
-        return memberExpr.Member.Name;
+        return KintoneFieldExpression.ResolveFieldCode(keySelector.Body)
+            ?? throw new ArgumentException("無効なフィールド指定です。", nameof(keySelector));
     }
     #endregion
 }

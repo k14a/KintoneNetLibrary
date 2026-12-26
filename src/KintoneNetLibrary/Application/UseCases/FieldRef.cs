@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using KintoneNetLibrary.Infrastructure.Helpers;
 
 namespace KintoneNetLibrary.Application.UseCases;
 
@@ -34,28 +35,9 @@ public class FieldRef<T> {
 #pragma warning restore CA1000
         ArgumentNullException.ThrowIfNull(fieldSelector);
 
-        var memberExpr = ExtractMemberExpression(fieldSelector.Body) ?? throw new ArgumentException("フィールドを指定してください。", nameof(fieldSelector));
-        return new FieldRef<T>(memberExpr.Member.Name);
-    }
-
-    /// <summary>
-    /// フィールド名を指定して FieldRef を作成します。
-    /// </summary>
-    /// <remarks>フィールド名は、Kintoneのフィールドコードとして使用されます。</remarks>
-    /// <param name="expr"></param>
-    /// <returns>FieldRef インスタンス</returns>
-    /// <exception cref="ArgumentNullException">フィールド名が null の場合にスローされます。</exception>
-    private static MemberExpression? ExtractMemberExpression(Expression expr) {
-        if (expr is MemberExpression memberExpr) {
-            return memberExpr;
-        }
-
-        // ボックス化などでUnaryExpressionの場合はオペランドを取得
-        if (expr is UnaryExpression unaryExpr && unaryExpr.NodeType == ExpressionType.Convert) {
-            return unaryExpr.Operand as MemberExpression;
-        }
-
-        return null;
+        var fieldCode = KintoneFieldExpression.ResolveFieldCode(fieldSelector.Body)
+            ?? throw new ArgumentException("フィールドを指定してください。", nameof(fieldSelector));
+        return new FieldRef<T>(fieldCode);
     }
 
     /// <summary>
