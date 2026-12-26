@@ -171,5 +171,28 @@ public class KintoneModelBaseJsonLoaderTests {
         Assert.Equal("行1", model.SubTable[0].SubFieldA);
         Assert.Equal("行2", model.SubTable[1].SubFieldA);
     }
+
+    /// <summary>
+    /// サブテーブルの行 Id が読み込まれることをテストする（#14）。
+    /// </summary>
+    [Fact]
+    public void LoadFromJsonDictionary_サブテーブルの行Idが読み込まれる() {
+        var fieldMap = ParseFieldMap("""
+            {
+                "SubTable": {
+                    "value": [
+                        { "id": "55", "value": { "SubFieldA": { "value": "a" } } },
+                        { "value": { "SubFieldA": { "value": "b" } } }
+                    ]
+                }
+            }
+            """);
+        var model = new DummyModelWithSubTable();
+
+        model.LoadFromJsonDictionary(fieldMap);
+
+        Assert.Equal(["55", ""], model.SubTable.Select(x => x.Id));
+        Assert.Equal(["a", "b"], model.SubTable.Select(x => x.SubFieldA));
+    }
     #endregion
 }

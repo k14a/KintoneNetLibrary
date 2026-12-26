@@ -108,7 +108,7 @@ public class KintoneDateTime : IKintoneFieldConverter {
         return type switch {
             KintoneFieldType.Date => this.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             KintoneFieldType.DateTime => forJson
-                ? this.Value.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
+                ? this.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
                 : this.Value.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
             _ => throw new InvalidOperationException("Unknown KintoneFieldType")
         };
@@ -141,6 +141,9 @@ public class KintoneDateTime : IKintoneFieldConverter {
     /// <summary>
     /// KintoneDateTimeをJSON形式に変換
     /// </summary>
+    /// <remarks>
+    /// 日時は UTC に変換して出力します。<see cref="DateTime.Kind"/> が <see cref="DateTimeKind.Unspecified"/> の値は、実行環境の現地時刻として扱います。
+    /// </remarks>
     /// <returns>JSON形式のオブジェクト</returns>
     /// <exception cref="InvalidOperationException">KintoneDateTimeに値が設定されていない場合</exception>
     /// <exception cref="ArgumentException">無効なKintoneFieldTypeの場合</exception>
@@ -151,6 +154,9 @@ public class KintoneDateTime : IKintoneFieldConverter {
     /// <summary>
     /// KintoneDateTimeをJSON形式に変換
     /// </summary>
+    /// <remarks>
+    /// 日時は UTC に変換して出力します。<see cref="DateTime.Kind"/> が <see cref="DateTimeKind.Unspecified"/> の値は、実行環境の現地時刻として扱います。
+    /// </remarks>
     /// <param name="overrideType">オーバーライドするKintoneフィールドタイプ</param>
     /// <returns>JSON形式のオブジェクト</returns>
     /// <exception cref="InvalidOperationException">KintoneDateTimeに値が設定されていない場合</exception>

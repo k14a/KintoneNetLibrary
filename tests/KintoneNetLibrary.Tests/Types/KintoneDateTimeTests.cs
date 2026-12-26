@@ -88,4 +88,41 @@ public class KintoneDateTimeTests {
 
         Assert.Equal(new DateTime(2025, 6, 6, 14, 30, 0), dt);
     }
+
+    /// <summary>
+    /// kintone から読み込んだ日時をそのまま送信した場合、同じ時刻になることをテストします（#13）。
+    /// </summary>
+    /// <remarks>UTC 以外のタイムゾーンで実行した場合に、時差のずれを検出できます。</remarks>
+    [Fact]
+    public void ToJsonAfterLoadingReturnsSameInstant() {
+        var kdt = new KintoneDateTime("2026-01-01T00:00:00Z", KintoneFieldType.DateTime);
+
+        Assert.Equal("2026-01-01T00:00:00Z", kdt.ToJson());
+        Assert.Equal("2026-01-01T00:00:00Z", kdt.ToJson(KintoneFieldType.DateTime));
+    }
+
+    /// <summary>
+    /// 送信時に、DateTimeKind に応じて UTC に変換されることをテストします。
+    /// </summary>
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public void ToJsonConvertsToUtcByKind(DateTimeKind kind) {
+        var value = new DateTime(2026, 1, 1, 12, 0, 0, kind);
+        var offset = kind == DateTimeKind.Utc ? TimeSpan.Zero : TimeZoneInfo.Local.GetUtcOffset(value);
+        var expected = (new DateTime(2026, 1, 1, 12, 0, 0) - offset).ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(expected, new KintoneDateTime(value).ToJson());
+    }
+
+    /// <summary>
+    /// 日付フィールドとして送信する場合、UTC に変換せず日付をそのまま使うことをテストします。
+    /// </summary>
+    [Fact]
+    public void ToJsonWithDateTypeKeepsLocalDate() {
+        var kdt = new KintoneDateTime(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local));
+
+        Assert.Equal("2026-01-01", kdt.ToJson(KintoneFieldType.Date));
+    }
 }
