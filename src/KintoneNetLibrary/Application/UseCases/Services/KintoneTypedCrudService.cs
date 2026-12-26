@@ -140,7 +140,7 @@ public class KintoneTypedCrudService<T>(
     /// <param name="kintoneQuery">型安全なクエリビルダー（オプション）</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト（オプション）</param>
     /// <returns>検索結果のKintoneモデルのリスト</returns>
-    /// <exception cref="KintoneException"></exception>
+    /// <exception cref="KintoneException">kintone がエラーを返した場合、またはレコードの取得や変換に失敗した場合にスローされます</exception>
     public async Task<IEnumerable<T>> FindAsync(IList<string>? ids = null, string? query = null, KintoneQuery<T>? kintoneQuery = null, IList<string>? fieldCodes = null) {
         try {
             if (this._logger != null) { _logInfo(this._logger, "FindAsync() - Start", null); }
@@ -148,8 +148,8 @@ public class KintoneTypedCrudService<T>(
             T model = new();
 
             if (ids != null && ids.Count > 0) {
-                // Idが1件なら単一取得
-                if (ids.Count == 1) {
+                // Idが1件なら単一取得（単一取得の API は取得フィールドを指定できないため、fieldCodes がある場合は複数取得を使う）
+                if (ids.Count == 1 && (fieldCodes == null || fieldCodes.Count == 0)) {
                     var json = await this._repository.FindByIdAsync(model, ids[0]);
                     if (string.IsNullOrEmpty(json)) { return []; }
 
@@ -169,7 +169,7 @@ public class KintoneTypedCrudService<T>(
                 return [];
 
             } else if (!string.IsNullOrEmpty(query)) {
-                var json = await this._repository.FindByQueryAsync(model, query);
+                var json = await this._repository.FindByQueryAsync(model, query, fieldCodes);
                 if (string.IsNullOrEmpty(json)) { return []; }
 
                 var records = KintoneResponseParser.ParseRecords<T>(json);
@@ -194,6 +194,11 @@ public class KintoneTypedCrudService<T>(
         } catch (JsonException ex) {
             if (this._logger != null) { _logError(this._logger, $"JSON deserialization failed in FindAsync<{typeof(T).Name}>", ex); }
             throw new KintoneException("Failed to parse Kintone JSON response.", ex);
+
+        } catch (KintoneException ex) {
+            // 呼び出し元が Error を参照できるよう、包み直さずに送出する
+            if (this._logger != null) { _logError(this._logger, $"Kintone error occurred in FindAsync<{typeof(T).Name}>", ex); }
+            throw;
 
         } catch (Exception ex) {
             if (this._logger != null) { _logError(this._logger, $"Unexpected error occurred in FindAsync<{typeof(T).Name}>", ex); }

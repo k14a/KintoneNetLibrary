@@ -24,6 +24,9 @@ public class KintoneTypedCrudServiceDeleteWithoutRecordIdTests {
             .ReturnsAsync("""{"records":[{"$id":{"value":"1"}},{"$id":{"value":"2"}},{"$id":{"value":"3"}}]}""");
         this._repository.Setup(r => r.FindByIdAsync(It.IsAny<BookModel>(), It.IsAny<string>()))
             .ReturnsAsync((BookModel _, string id) => """{"record":{"$id":{"value":"ID"}}}""".Replace("ID", id));
+        this._repository.Setup(r => r.FindByIdsAsync(It.IsAny<BookModel>(), It.IsAny<IList<string>>(), It.IsAny<IList<string>?>()))
+            .ReturnsAsync((BookModel _, IList<string> ids, IList<string>? _) =>
+                """{"records":[RECORDS]}""".Replace("RECORDS", string.Join(",", ids.Select(id => """{"$id":{"value":"ID"}}""".Replace("ID", id)))));
         this._repository.Setup(r => r.FindByQueryAsync(It.IsAny<BookModel>(), It.IsAny<string>(), It.IsAny<IList<string>?>()))
             .ReturnsAsync("""{"records":[{"$id":{"value":"3"}}]}""");
         this._repository.Setup(r => r.DeleteRecordsAsync(It.IsAny<IList<BookModel>>()))
