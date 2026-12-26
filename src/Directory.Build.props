@@ -3,5 +3,12 @@
   <PropertyGroup>
     <!-- パッケージとアセンブリのバージョンは、すべてこの値から決まる -->
     <Version>0.9.1</Version>
+    <!-- 省略可能な引数を持つオーバーロードの警告。既存の API が該当し、変更すると互換性を損なうため無効にする -->
+    <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
   </PropertyGroup>
+
+  <!-- 公開 API の一覧（各プロジェクトの PublicAPI.*.txt）と実装の差を検出する。利用側には影響しない -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

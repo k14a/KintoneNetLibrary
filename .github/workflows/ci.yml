@@ -21,8 +21,13 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore KintoneNetLibrary.sln
 
+      # 公開 API の一覧（PublicAPI.*.txt）と実装の差がある場合は失敗させる（手順は CONTRIBUTING.md を参照）
       - name: Build
-        run: dotnet build KintoneNetLibrary.sln --no-restore --configuration Release
+        run: >
+          dotnet build KintoneNetLibrary.sln
+          --no-restore
+          --configuration Release
+          "-warnaserror:RS0016;RS0017;RS0036;RS0037"
 
       # IntegrationTests は実環境への接続が必要なため除外する
       - name: Test

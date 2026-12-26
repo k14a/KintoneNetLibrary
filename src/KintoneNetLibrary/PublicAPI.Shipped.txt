@@ -1,0 +1,954 @@
+#nullable enable
+abstract KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ApplyAuthentication(System.Net.Http.HttpRequestMessage! request) -> void
+abstract KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ToKintoneAccount() -> KintoneNetLibrary.Domain.Entities.KintoneAccount!
+abstract KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Access.get -> KintoneNetLibrary.Domain.Entities.KintoneAccessBase!
+abstract KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Access.init -> void
+abstract KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.AppId.get -> int
+abstract KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.AppId.init -> void
+const KintoneNetLibrary.Domain.Common.KintoneConstants.CursorFetchLimit = 500 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.KintoneDeleteLimit = 100 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.KintoneFieldCodeMaxLength = 128 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.KintoneFindQueryMaxLength = 4000 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.KintoneGetRequestUrlMaxLength = 7000 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.KintoneLimit = 100 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.MaxConcurrentRequestCount = 4 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.MaxUploadFileCount = 20 -> int
+const KintoneNetLibrary.Domain.Common.KintoneConstants.MaxUploadFileSize = 104857600 -> long
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.Equals = "=" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.GreaterThan = ">" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.GreaterThanOrEqual = ">=" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.In = "in" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.LessThan = "<" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.LessThanOrEqual = "<=" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.Like = "like" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotEquals = "!=" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotIn = "not in" -> string!
+const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotLike = "not like" -> string!
+KintoneNetLibrary.Application.Factories.KintoneAppMetadataFactory
+KintoneNetLibrary.Application.Interfaces.IKintoneAccessFactory
+KintoneNetLibrary.Application.Interfaces.IKintoneAccessFactory.CreateApiTokenAccess(string! domain, string! apiToken, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> KintoneNetLibrary.Domain.Access.ApiTokenAccess!
+KintoneNetLibrary.Application.Interfaces.IKintoneAccessFactory.CreateBasicAuthAccess(string! domain, string! loginName, string! password, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> KintoneNetLibrary.Domain.Access.UserPasswordAccess!
+KintoneNetLibrary.Application.Interfaces.IKintoneApi
+KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi
+KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi.GetAppMetadataAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi.GetFieldsJsonAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi.GetLayoutJsonAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.CreateCursorAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.CreateCursorAsync(System.Collections.Generic.Dictionary<string!, object!>! body) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.CursorPageSize.get -> int
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.CursorPageSize.set -> void
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.DeleteCursorAsync(string! cursorId) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.DeleteCursorJsonAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.FetchCursorPageAsStreamAsync(string! cursorId) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.StreamCursorAsync(string! cursorId) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.StreamCursorPagesAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.StreamCursorStreamAsync(string! cursorId) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneCursorApi.StreamRecordsAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Collections.Generic.IAsyncEnumerable<System.Text.Json.JsonElement>!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.DownloadFileAsync(string! fileKey) -> System.Threading.Tasks.Task<byte[]!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.DownloadFileAsync(string! fileKey, System.IO.FileInfo! destination) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.DownloadFileStreamAsync(string! fileKey) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.UploadFileAsync(System.IO.FileInfo! file) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.UploadFileAsync(System.IO.Stream! stream, string? fileName) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneFileApi.UploadFileAsync(System.IO.Stream! stream, string? fileName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.DownloadFileAsync(string! fileKey) -> System.Threading.Tasks.Task<byte[]!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.DownloadFileAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.DownloadFilesAsync(T! model, System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>! files, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<System.IO.FileInfo!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.DownloadFileToPathAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string! savePath, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.MapUploadedFilesToModelAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.UploadFileAsync(string! filePath) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.UploadFileAsync(T! model, System.IO.FileInfo! file) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneFile!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.UploadFilesAsync(T! model) -> System.Threading.Tasks.Task<System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneModelFileService<T>.UploadFilesAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindAllAsync<T>(System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindByFieldAsync<T>(string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindByIdAsync<T>(string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindByIdsAsync<T>(System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindByKintoneQueryAsync<T>(KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>! query, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.FindByQueryAsync<T>(string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindAllAsStreamAsync(System.IO.Stream! output, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindAllAsync(System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByFieldAsStreamAsync(System.IO.Stream! output, string! field, string! value, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByFieldAsync(string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByIdAsStreamAsync(System.IO.Stream! output, string! id) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByIdAsync(string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByIdsAsStreamAsync(System.IO.Stream! output, System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByIdsAsync(System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByQueryAsStreamAsync(System.IO.Stream! output, string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordReadApi.RawFindByQueryAsync(string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.CreateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.DeleteAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.RawCreateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.RawDeleteAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.RawUpdateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneRecordWriteApi.UpdateAsync<T>(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.CreateAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.DeleteAsync(System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.DeleteAsync(System.Collections.Generic.IList<T!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.FindAsync(System.Collections.Generic.IList<string!>? ids = null, string? query = null, KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>? kintoneQuery = null, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.SaveAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.SaveWithRetryAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.Interfaces.IKintoneTypedCrudService<T>.UpdateAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.UseCases.FieldRef<T>
+KintoneNetLibrary.Application.UseCases.FieldRef<T>.FieldName.get -> string!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.And(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! predicate) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Ascending(string! field) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Between(string! field, object! from, object! to) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.BetweenExclusive(string! field, object! from, object! to) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Build() -> string!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Descending(string! field) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Equal<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.GreaterThan<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.GreaterThanOrEqual<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, params TValue[]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, System.Collections.Generic.IEnumerable<TValue>! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.IsNotNull(string! field) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.IsNotNull<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.IsNull(string! field) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.IsNull<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.KintoneQuery() -> void
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.LessThan<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.LessThanOrEqual<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Limit(int limit) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotBetween<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue from, TValue to) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotEqual<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, TValue value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotIn<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, params TValue[]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotIn<TValue>(System.Linq.Expressions.Expression<System.Func<T!, TValue>!>! fieldSelector, System.Collections.Generic.IEnumerable<TValue>! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Offset(int offset) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.OrderBy(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! keySelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.OrderByDescending(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! keySelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.SetQuery(string! query) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.ThenBy(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! keySelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.ThenByDescending(System.Linq.Expressions.Expression<System.Func<T!, object?>!>! keySelector) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.TimeZone.get -> System.TimeZoneInfo!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.TimeZone.set -> void
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.Where(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! predicate) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.WhereEquals(string! field, string! value) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.WhereIdEquals(string! id) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.WhereIdIn(System.Collections.Generic.IEnumerable<string!>! ids) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.WhereIdsEquals(System.Collections.Generic.IEnumerable<string!>! ids) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.KintoneQueryExpression(System.Linq.Expressions.Expression<System.Func<T, bool>!>! expression) -> void
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.Predicate.get -> System.Linq.Expressions.Expression<System.Func<T, bool>!>!
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.Predicate.set -> void
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.TimeZone.get -> System.TimeZoneInfo!
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.TimeZone.set -> void
+KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.ToQueryString() -> string!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.DownloadFileAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.DownloadFileAsync(T! model, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.DownloadFilesAsync(T! model, System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>! files, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<System.IO.FileInfo!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.DownloadFileToPathAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string! savePath, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.KintoneModelFileService(KintoneNetLibrary.Domain.Interfaces.IKintoneRepository! repository, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T!>!>? logger = null) -> void
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.MapUploadedFilesToModelAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.UploadFileAsync(T! model) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneFile!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.UploadFileAsync(T! model, System.IO.FileInfo! file) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneFile!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.UploadFilesAsync(T! model) -> System.Threading.Tasks.Task<System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneModelFileService<T>.UploadFilesAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.CreateAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.DeleteAsync(System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.DeleteAsync(System.Collections.Generic.IList<T!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.FindAsync(System.Collections.Generic.IList<string!>? ids = null, string? query = null, KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>? kintoneQuery = null, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.KintoneTypedCrudService(KintoneNetLibrary.Domain.Interfaces.IKintoneRepository! repository, Microsoft.Extensions.Options.IOptions<KintoneNetLibrary.Domain.Common.KintoneExecutionOptions!>? executionOptions, System.Text.Json.JsonSerializerOptions? jsonOptions = null, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T!>!>? logger = null) -> void
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.SaveAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.SaveWithRetryAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Application.UseCases.Services.KintoneTypedCrudService<T>.UpdateAsync(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Domain.Access.ApiTokenAccess
+KintoneNetLibrary.Domain.Access.ApiTokenAccess.ApiTokenAccess(string! domain, string! apiToken, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> void
+KintoneNetLibrary.Domain.Access.UserPasswordAccess
+KintoneNetLibrary.Domain.Access.UserPasswordAccess.UserPasswordAccess(string! domain, string! loginName, string! password, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> void
+KintoneNetLibrary.Domain.Common.DefaultJsonOptions
+KintoneNetLibrary.Domain.Common.KintoneConstants
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.EnableCreateToUpdateRetry.get -> bool
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.EnableCreateToUpdateRetry.set -> void
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.EnableSingleRetryOnError.get -> bool
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.EnableSingleRetryOnError.set -> void
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.KintoneExecutionOptions() -> void
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.MaxConcurrency.get -> int
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.MaxConcurrency.set -> void
+KintoneNetLibrary.Domain.Common.KintoneQueryValue
+KintoneNetLibrary.Domain.Converters.KintoneFieldTypeMapper
+KintoneNetLibrary.Domain.Entities.KintoneAccessBase
+KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ApplyBasicAuthentication(System.Net.Http.HttpRequestMessage! request) -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccessBase.AuthType.get -> KintoneNetLibrary.Domain.Enums.KintoneAuthType
+KintoneNetLibrary.Domain.Entities.KintoneAccessBase.AuthType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccessBase.KintoneAccessBase() -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount
+KintoneNetLibrary.Domain.Entities.KintoneAccount.ApiToken.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.ApiToken.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.BasicAuthPassword.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.BasicAuthPassword.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.BasicAuthUser.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.BasicAuthUser.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.Domain.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.Domain.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.GetLoginUrl() -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.GuestSpaceId.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneAccount.GuestSpaceId.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.HasApiTokenAuth.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneAccount.HasBasicAuth.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneAccount.HasPasswordAuth.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneAccount.KintoneAccount() -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.LoginName.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.LoginName.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAccount.Password.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneAccount.Password.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.AppId.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.AppId.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Fields.get -> System.Collections.Generic.IReadOnlyList<KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata!>!
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Fields.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.KintoneAppMetadata() -> void
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Layout.get -> KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata!
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Layout.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Revision.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneAppMetadata.Revision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.FieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.HasValue.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.KintoneDateOnly() -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.KintoneDateOnly(string? value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.KintoneDateOnly(System.DateOnly? value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.KintoneDateOnly(System.DateTime value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.RawValue.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.RawValue.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.ToJson() -> object?
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.Value.get -> System.DateOnly?
+KintoneNetLibrary.Domain.Entities.KintoneDateOnly.Value.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.DateOnly.get -> System.DateOnly
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.FieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.HasValue.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.KintoneDateTime() -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.KintoneDateTime(string? kintoneStringValue, KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.KintoneDateTime(System.DateOnly value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.KintoneDateTime(System.DateTime value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.RawValue.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.RawValue.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.TimeOnly.get -> System.TimeOnly
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.ToJson() -> object?
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.ToJson(KintoneNetLibrary.Domain.Enums.KintoneFieldType overrideType) -> object?
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.ToKintoneTimeOnly() -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.ToString(KintoneNetLibrary.Domain.Enums.KintoneFieldType type) -> string?
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.Value.get -> System.DateTime
+KintoneNetLibrary.Domain.Entities.KintoneDateTime.Value.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteException
+KintoneNetLibrary.Domain.Entities.KintoneDeleteException.Failures.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure!>!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteException.KintoneDeleteException(System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure!>! failures) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.ErrorMessage.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.ErrorMessage.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.Id.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.Id.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.KintoneDeleteFailure() -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.Reason.get -> KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.Reason.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure.ToJson(bool indented = false) -> string!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason.DeleteError = 1 -> KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason
+KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason.RecordNotFound = 0 -> KintoneNetLibrary.Domain.Entities.KintoneDeleteFailureReason
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Failed.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneDeleteFailure!>!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Failed.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.HasFailures.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.KintoneDeleteResult() -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Merge(KintoneNetLibrary.Domain.Entities.KintoneDeleteResult! other) -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Succeeded.get -> System.Collections.Generic.IList<string!>!
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Succeeded.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.ThrowIfAnyFailed() -> void
+KintoneNetLibrary.Domain.Entities.KintoneError
+KintoneNetLibrary.Domain.Entities.KintoneError.Code.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneError.Code.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.Details.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneErrorDetail!>!
+KintoneNetLibrary.Domain.Entities.KintoneError.Details.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.Errors.get -> object?
+KintoneNetLibrary.Domain.Entities.KintoneError.Errors.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.HasDetails.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneError.Id.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneError.Id.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.KintoneError() -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.KintoneError(string! message) -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.Message.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneError.Message.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.Summary.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneError.Summary.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneError.ToJson(bool indented = false) -> string!
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.Index.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.Index.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.KintoneErrorDetail() -> void
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.Messages.get -> System.Collections.Generic.IList<string!>!
+KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.Messages.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneException
+KintoneNetLibrary.Domain.Entities.KintoneException.Detail.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneException.Error.get -> KintoneNetLibrary.Domain.Entities.KintoneError?
+KintoneNetLibrary.Domain.Entities.KintoneException.Error.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneException.KintoneException() -> void
+KintoneNetLibrary.Domain.Entities.KintoneException.KintoneException(KintoneNetLibrary.Domain.Entities.KintoneError! error) -> void
+KintoneNetLibrary.Domain.Entities.KintoneException.KintoneException(KintoneNetLibrary.Domain.Entities.KintoneError! error, System.Exception! innerException) -> void
+KintoneNetLibrary.Domain.Entities.KintoneException.KintoneException(string! message) -> void
+KintoneNetLibrary.Domain.Entities.KintoneException.KintoneException(string! message, System.Exception! innerException) -> void
+KintoneNetLibrary.Domain.Entities.KintoneField
+KintoneNetLibrary.Domain.Entities.KintoneField.KintoneField() -> void
+KintoneNetLibrary.Domain.Entities.KintoneField.KintoneField(string! type, object! value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneField.Type.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneField.Type.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneField.Value.get -> object!
+KintoneNetLibrary.Domain.Entities.KintoneField.Value.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldCode.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldCode.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldLabel.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldLabel.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldTypeName.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.FieldTypeName.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.KintoneFieldMetadata() -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.Options.get -> System.Collections.Generic.IReadOnlyList<string!>?
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.Options.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.OriginalFieldType.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.OriginalFieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.Required.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.Required.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.SubFields.get -> System.Collections.Generic.IReadOnlyList<KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata!>?
+KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata.SubFields.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFile
+KintoneNetLibrary.Domain.Entities.KintoneFile.ContentType.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFile.ContentType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFile.FileKey.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFile.FileKey.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFile.KintoneFile() -> void
+KintoneNetLibrary.Domain.Entities.KintoneFile.Name.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneFile.Name.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneFile.Size.get -> long
+KintoneNetLibrary.Domain.Entities.KintoneFile.Size.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneGroup
+KintoneNetLibrary.Domain.Entities.KintoneGroup.KintoneGroup() -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndex
+KintoneNetLibrary.Domain.Entities.KintoneIndex.Id.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneIndex.Id.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndex.KintoneIndex() -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndex.Revision.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneIndex.Revision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndex.RevisionString.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneIndex.RevisionString.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndexes
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.Ids.get -> System.Collections.Generic.IList<string?>!
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.Ids.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.KintoneIndexes() -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.Revisions.get -> System.Collections.Generic.IList<string?>!
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.Revisions.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneIndexes.ToIndexList() -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneIndex!>!
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.ClearIfNull.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.ClearIfNull.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.FieldCode.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.FieldCode.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.FieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.InitialValue.get -> object?
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.InitialValue.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsDownload.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsDownload.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsKey.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsKey.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsRequired.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsRequired.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsSubTable.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsToJson.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsToJson.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsUpload.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.IsUpload.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.KintoneItemAttribute(string! fieldCode = "", KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType = KintoneNetLibrary.Domain.Enums.KintoneFieldType.Unknown, object? initialValue = null, bool isUpload = true, bool isDownload = true, bool isKey = false, bool isToJson = true) -> void
+KintoneNetLibrary.Domain.Entities.KintoneItemAttribute.ResolveFieldCode(System.Reflection.PropertyInfo! property) -> string!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock
+KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock.KintoneLayoutBlock() -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock.Type.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock.Type.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField.Code.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField.Code.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField.KintoneLayoutField() -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField.Type.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutField.Type.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup.Code.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup.Code.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup.KintoneLayoutGroup() -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup.Layout.get -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock!>!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutGroup.Layout.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata.KintoneLayoutMetadata() -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata.Layout.get -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneLayoutBlock!>!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata.Layout.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata.Revision.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata.Revision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutRow
+KintoneNetLibrary.Domain.Entities.KintoneLayoutRow.Fields.get -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneLayoutField!>!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutRow.Fields.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutRow.KintoneLayoutRow() -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable.Code.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable.Code.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable.Fields.get -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneLayoutField!>!
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable.Fields.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneLayoutSubTable.KintoneLayoutSubTable() -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.After.get -> KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata?
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.After.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.AfterRevision.get -> int?
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.AfterRevision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.Before.get -> KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata?
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.Before.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.BeforeRevision.get -> int?
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.BeforeRevision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.ChangedProperties.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.ChangedProperties.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.DiffType.get -> KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.DiffType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.KintoneMetadataDiff() -> void
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.SubTableDiffs.get -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff!>!
+KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff.SubTableDiffs.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Account.get -> KintoneNetLibrary.Domain.Entities.KintoneAccount!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreateAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.DeleteAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.GetToItemNameDic() -> System.Collections.Generic.IDictionary<string!, string!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.GetToPropertyDic() -> System.Collections.Generic.IDictionary<string!, string!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Id.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Id.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.IgnoreRevision.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.IgnoreRevision.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.KintoneModelBase() -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.LoadFromJsonDictionary(System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>! fieldMap) -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveWithRetryAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ShowUrl.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ToKintoneRecord() -> System.Collections.Generic.Dictionary<string!, object!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdateAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneModelHookBase
+KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.KintoneModelHookBase() -> void
+KintoneNetLibrary.Domain.Entities.KintoneModelValidator
+KintoneNetLibrary.Domain.Entities.KintoneOrganization
+KintoneNetLibrary.Domain.Entities.KintoneOrganization.KintoneOrganization() -> void
+KintoneNetLibrary.Domain.Entities.KintoneQueryOperators
+KintoneNetLibrary.Domain.Entities.KintoneRecord
+KintoneNetLibrary.Domain.Entities.KintoneRecord.Fields.get -> System.Collections.Generic.Dictionary<string!, KintoneNetLibrary.Domain.Entities.KintoneField!>!
+KintoneNetLibrary.Domain.Entities.KintoneRecord.Fields.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecord.KintoneRecord() -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecord.KintoneRecord(System.Collections.Generic.Dictionary<string!, KintoneNetLibrary.Domain.Entities.KintoneField!>! fields) -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.KintoneRecordResponse() -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Record.get -> T!
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Record.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Revision.get -> int?
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.RevisionRaw.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.RevisionRaw.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.AppId.get -> int
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.AppId.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Ids.get -> System.Collections.Generic.List<string!>?
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Ids.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.KintoneRecords() -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Records.get -> System.Collections.Generic.List<T>!
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Records.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Revisions.get -> System.Collections.Generic.List<int>?
+KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Revisions.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.KintoneRecordsResponse() -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.Records.get -> System.Collections.Generic.List<T>!
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.Records.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCount.get -> int?
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCountRaw.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCountRaw.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneSubTableBase
+KintoneNetLibrary.Domain.Entities.KintoneSubTableBase.Id.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneSubTableBase.Id.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneSubTableBase.KintoneSubTableBase() -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.FieldType.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.HasValue.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.KintoneTimeOnly() -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.KintoneTimeOnly(string? value, KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType) -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.KintoneTimeOnly(System.TimeOnly? value) -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.RawValue.get -> string?
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.RawValue.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.ToJson() -> object?
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.Value.get -> System.TimeOnly?
+KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.Value.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneTypeExtension
+KintoneNetLibrary.Domain.Entities.KintoneUser
+KintoneNetLibrary.Domain.Entities.KintoneUser.Code.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneUser.Code.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneUser.KintoneUser() -> void
+KintoneNetLibrary.Domain.Entities.KintoneUser.Name.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneUser.Name.set -> void
+KintoneNetLibrary.Domain.Entities.KintoneValueConverter
+KintoneNetLibrary.Domain.Entities.KintoneWriteException<T>
+KintoneNetLibrary.Domain.Entities.KintoneWriteException<T>.Failures.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneWriteException<T>.KintoneWriteException(System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T!>!>! failures) -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteException<T>.ToJson(bool indented = false) -> string!
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.Error.get -> KintoneNetLibrary.Domain.Entities.KintoneError?
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.Error.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.ErrorMessage.get -> string!
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.ErrorMessage.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.KintoneWriteFailure() -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.Record.get -> T
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.Record.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T>.ToJson(bool indented = false) -> string!
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.Failed.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.KintoneWriteFailure<T!>!>!
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.Failed.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.HasFailures.get -> bool
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.KintoneWriteResult() -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.Merge(KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>! other) -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.Succeeded.get -> System.Collections.Generic.IList<T!>!
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.Succeeded.init -> void
+KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T>.ThrowIfAnyFailed() -> void
+KintoneNetLibrary.Domain.Entities.NameConverter
+KintoneNetLibrary.Domain.Entities.NameConverter.ConvertDirection.get -> KintoneNetLibrary.Domain.Entities.NameConverter.Direction
+KintoneNetLibrary.Domain.Entities.NameConverter.ConvertDirection.set -> void
+KintoneNetLibrary.Domain.Entities.NameConverter.Direction
+KintoneNetLibrary.Domain.Entities.NameConverter.Direction.Both = 0 -> KintoneNetLibrary.Domain.Entities.NameConverter.Direction
+KintoneNetLibrary.Domain.Entities.NameConverter.Direction.Read = 1 -> KintoneNetLibrary.Domain.Entities.NameConverter.Direction
+KintoneNetLibrary.Domain.Entities.NameConverter.Direction.Send = 2 -> KintoneNetLibrary.Domain.Entities.NameConverter.Direction
+KintoneNetLibrary.Domain.Entities.NameConverter.ItemName.get -> string!
+KintoneNetLibrary.Domain.Entities.NameConverter.ItemName.set -> void
+KintoneNetLibrary.Domain.Entities.NameConverter.NameConverter() -> void
+KintoneNetLibrary.Domain.Entities.NameConverter.NameConverter(string! itemName, string! propertyName, KintoneNetLibrary.Domain.Entities.NameConverter.Direction direction = KintoneNetLibrary.Domain.Entities.NameConverter.Direction.Both) -> void
+KintoneNetLibrary.Domain.Entities.NameConverter.PropertyName.get -> string!
+KintoneNetLibrary.Domain.Entities.NameConverter.PropertyName.set -> void
+KintoneNetLibrary.Domain.Entities.PostedFile
+KintoneNetLibrary.Domain.Entities.PostedFile.FilePath.get -> string!
+KintoneNetLibrary.Domain.Entities.PostedFile.FilePath.set -> void
+KintoneNetLibrary.Domain.Entities.PostedFile.PostedFile(string! filePath) -> void
+KintoneNetLibrary.Domain.Enums.KintoneAuthType
+KintoneNetLibrary.Domain.Enums.KintoneAuthType.ApiToken = 0 -> KintoneNetLibrary.Domain.Enums.KintoneAuthType
+KintoneNetLibrary.Domain.Enums.KintoneAuthType.Basic = 2 -> KintoneNetLibrary.Domain.Enums.KintoneAuthType
+KintoneNetLibrary.Domain.Enums.KintoneAuthType.Login = 1 -> KintoneNetLibrary.Domain.Enums.KintoneAuthType
+KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Added = 0 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Changed = 2 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.ChangedOptions = 3 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Removed = 1 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Assignee = 27 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Calc = 3 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Category = 28 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.CheckBox = 10 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.CreatedBy = 23 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.CreatedTime = 21 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Creator = 33 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Date = 15 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.DateTime = 17 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.DropDown = 12 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.File = 14 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.GroupSelect = 20 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Link = 6 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.LinkEmail = 9 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.LinkTelephone = 8 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.LinkUrl = 7 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Lookup = 30 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Modifier = 34 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.MultiLineText = 4 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.MultiSelect = 13 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Number = 2 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.OrganizationSelect = 19 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.RadioButton = 11 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.RecordNumber = 25 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Revision = 32 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.RichText = 5 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.SingleLineText = 1 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Status = 26 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.StatusAssignee = 31 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.SubTable = 29 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Time = 16 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.Unknown = 0 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.UpdatedBy = 24 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.UpdatedTime = 22 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneFieldType.UserSelect = 18 -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes.Added = 0 -> KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes.Changed = 2 -> KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes.ChangedOptions = 3 -> KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes.Removed = 1 -> KintoneNetLibrary.Domain.Enums.KintoneMetadataDiffTypes
+KintoneNetLibrary.Domain.Interfaces.IDateTimeProvider
+KintoneNetLibrary.Domain.Interfaces.IDateTimeProvider.Now.get -> System.DateTime
+KintoneNetLibrary.Domain.Interfaces.IDateTimeProvider.UtcNow.get -> System.DateTime
+KintoneNetLibrary.Domain.Interfaces.IJsonSerializable
+KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory
+KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory.Create(KintoneNetLibrary.Domain.Entities.KintoneAccessBase! access, int appId, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> KintoneNetLibrary.Application.Interfaces.IKintoneApi!
+KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory.Create<T>(T! model) -> KintoneNetLibrary.Application.Interfaces.IKintoneApi!
+KintoneNetLibrary.Domain.Interfaces.IKintoneFieldConverter
+KintoneNetLibrary.Domain.Interfaces.IKintoneFieldConverter.ToJson() -> object?
+KintoneNetLibrary.Domain.Interfaces.IKintoneFieldParser
+KintoneNetLibrary.Domain.Interfaces.IKintoneFieldParser.Parse(System.Text.Json.JsonElement properties) -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneLayoutParser
+KintoneNetLibrary.Domain.Interfaces.IKintoneLayoutParser.Parse(System.Text.Json.JsonElement properties) -> KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.CreateAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.DeleteAsync<T>(System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.DeleteAsync<T>(System.Collections.Generic.IList<T!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.FindAsync<T>(System.Collections.Generic.IList<string!>? ids = null, string? query = null, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.SaveAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.SaveWithRetryAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService.UpdateAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.DownloadFileAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.DownloadFileAsync(T! model, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.DownloadFilesAsync(T! model, System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>! files, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<System.IO.FileInfo!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.DownloadFileToPathAsync(T! model, KintoneNetLibrary.Domain.Entities.KintoneFile! file, string! savePath, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.IO.FileInfo!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.MapUploadedFilesToModelAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.UploadFileAsync(T! model) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneFile!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.UploadFileAsync(T! model, System.IO.FileInfo! file) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneFile!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T>.UploadFilesAsync(T! model, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.CreateRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.DeleteRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.DownloadFileAsync<T>(T! model, string! fileKey) -> System.Threading.Tasks.Task<byte[]!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.FindAllAsync<T>(T! model, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.FindByFieldAsync<T>(T! model, string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.FindByIdAsync<T>(T! model, string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.FindByIdsAsync<T>(T! model, System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.FindByQueryAsync<T>(T! model, string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.UpdateRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Domain.Interfaces.IKintoneRepository.UploadFileAsync<T>(T! model, System.IO.FileInfo! file) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Extensions.IListExtensions
+KintoneNetLibrary.Extensions.ILoggerExtensions
+KintoneNetLibrary.Extensions.JsonSerializableExtensions
+KintoneNetLibrary.Extensions.KintoneDateTimeExtensions
+KintoneNetLibrary.Extensions.KintoneModelBaseExtensions
+KintoneNetLibrary.Extensions.KintoneModelFileExtensions
+KintoneNetLibrary.Extensions.KintoneTimeOnlyExtensions
+KintoneNetLibrary.Extensions.StringExtensions
+KintoneNetLibrary.Extensions.TimeOnlyExtensions
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.KintoneResponseListWrapper() -> void
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.Records.get -> System.Collections.Generic.List<T!>!
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.Records.set -> void
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.KintoneResponseWrapper() -> void
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.Record.get -> T!
+KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.Record.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CreateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CreateCursorAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CreateCursorAsync(System.Collections.Generic.Dictionary<string!, object!>! body) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CreateGetRecordsRequest(System.Uri! requestUri) -> System.Net.Http.HttpRequestMessage!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.CursorFetch() -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Done.get -> bool
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Done.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Records.get -> System.Collections.Generic.IList<TRecord>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Records.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorPageSize.get -> int
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorPageSize.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DeleteAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DeleteCursorAsync(string! cursorId) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DeleteCursorJsonAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DownloadFileAsync(string! fileKey) -> System.Threading.Tasks.Task<byte[]!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DownloadFileAsync(string! fileKey, System.IO.FileInfo! destination) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.DownloadFileStreamAsync(string! fileKey) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FetchCursorPageAsStreamAsync(string! cursorId) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindAllAsync<T>(System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindByFieldAsync<T>(string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindByIdAsync<T>(string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindByIdsAsync<T>(System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindByKintoneQueryAsync<T>(KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>! query, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.FindByQueryAsync<T>(string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.GetAppId<T>() -> int
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.GetBaseUri() -> System.Uri!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.InitHttpClient() -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.KintoneApi(KintoneNetLibrary.Domain.Entities.KintoneAccessBase! access, int appId, System.Net.Http.IHttpClientFactory! httpClientFactory, Microsoft.Extensions.Logging.ILogger? logger = null, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.MaxUploadFileCount.get -> int
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.MaxUploadFileCount.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.MaxUploadFileSize.get -> long
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.MaxUploadFileSize.set -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawCreateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawDeleteAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindAllAsStreamAsync(System.IO.Stream! output, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindAllAsync(System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByFieldAsStreamAsync(System.IO.Stream! output, string! field, string! value, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByFieldAsync(string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByIdAsStreamAsync(System.IO.Stream! output, string! id) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByIdAsync(string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByIdsAsStreamAsync(System.IO.Stream! output, System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByIdsAsync(System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByQueryAsStreamAsync(System.IO.Stream! output, string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawFindByQueryAsync(string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.RawUpdateAsync(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.SetHeaders(System.Net.Http.HttpRequestMessage! request) -> void
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.StreamCursorAsync(string! cursorId) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.StreamCursorPagesAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.StreamCursorStreamAsync(string! cursorId) -> System.Collections.Generic.IAsyncEnumerable<System.IO.Stream!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.StreamRecordsAsync(string! query, System.Collections.Generic.IList<string!>? fields = null, int? size = null) -> System.Collections.Generic.IAsyncEnumerable<System.Text.Json.JsonElement>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.UpdateAsync<T>(string! json) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.UploadFileAsync(System.IO.FileInfo! file) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.UploadFileAsync(System.IO.Stream! stream, string? fileName) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneApi.UploadFileAsync(System.IO.Stream! stream, string? fileName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi
+KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi.GetAppMetadataAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi.GetFieldsJsonAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi.GetLayoutJsonAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi.KintoneAppMetadataApi(System.Net.Http.IHttpClientFactory! httpClientFactory, KintoneNetLibrary.Domain.Interfaces.IKintoneFieldParser! fieldParser, KintoneNetLibrary.Domain.Interfaces.IKintoneLayoutParser! layoutParser, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Infrastructure.Api.KintoneAppMetadataApi!>? logger = null) -> void
+KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter
+KintoneNetLibrary.Infrastructure.Converters.KintoneErrorConverter
+KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions
+KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>
+KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.KintoneRecordConverter() -> void
+KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>
+KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.KintoneRecordConverterFactory() -> void
+KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter
+KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.TimeOnlyJsonConverter() -> void
+KintoneNetLibrary.Infrastructure.Factories.KintoneAccessFactory
+KintoneNetLibrary.Infrastructure.Factories.KintoneAccessFactory.CreateApiTokenAccess(string! domain, string! apiToken, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> KintoneNetLibrary.Domain.Access.ApiTokenAccess!
+KintoneNetLibrary.Infrastructure.Factories.KintoneAccessFactory.CreateBasicAuthAccess(string! domain, string! loginName, string! password, string! basicAuthUser = "", string! basicAuthPassword = "", int guestSpaceId = 0) -> KintoneNetLibrary.Domain.Access.UserPasswordAccess!
+KintoneNetLibrary.Infrastructure.Factories.KintoneAccessFactory.KintoneAccessFactory() -> void
+KintoneNetLibrary.Infrastructure.Factories.KintoneApiFactory
+KintoneNetLibrary.Infrastructure.Factories.KintoneApiFactory.Create(KintoneNetLibrary.Domain.Entities.KintoneAccessBase! access, int appId, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> KintoneNetLibrary.Application.Interfaces.IKintoneApi!
+KintoneNetLibrary.Infrastructure.Factories.KintoneApiFactory.Create<T>(T! model) -> KintoneNetLibrary.Application.Interfaces.IKintoneApi!
+KintoneNetLibrary.Infrastructure.Factories.KintoneApiFactory.KintoneApiFactory(System.Net.Http.IHttpClientFactory! httpClientFactory, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Infrastructure.Api.KintoneApi!>! logger) -> void
+KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor
+KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.KintoneExpressionVisitor() -> void
+KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.TimeZone.get -> System.TimeZoneInfo!
+KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.TimeZone.set -> void
+KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.ToQueryString(System.Linq.Expressions.Expression! expression) -> string!
+KintoneNetLibrary.Infrastructure.Helpers.KintoneFieldCodeHelper
+KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator
+KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder
+KintoneNetLibrary.Infrastructure.Helpers.KintoneResponseParser
+KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression
+KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.FieldName.get -> string!
+KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.KintoneSpecialFieldExpression(string! fieldName) -> void
+KintoneNetLibrary.Infrastructure.Helpers.MimeTypeWrapper
+KintoneNetLibrary.Infrastructure.Helpers.SystemDateTimeProvider
+KintoneNetLibrary.Infrastructure.Helpers.SystemDateTimeProvider.Now.get -> System.DateTime
+KintoneNetLibrary.Infrastructure.Helpers.SystemDateTimeProvider.SystemDateTimeProvider() -> void
+KintoneNetLibrary.Infrastructure.Helpers.SystemDateTimeProvider.UtcNow.get -> System.DateTime
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.CreateRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.DeleteRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.DownloadFileAsync<T>(T! model, string! fileKey) -> System.Threading.Tasks.Task<byte[]!>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.FindAllAsync<T>(T! model, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.FindByFieldAsync<T>(T! model, string! field, string! value) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.FindByIdAsync<T>(T! model, string! id) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.FindByIdsAsync<T>(T! model, System.Collections.Generic.IList<string!>! ids, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.FindByQueryAsync<T>(T! model, string! queryStr, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<string?>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.KintoneRepository(KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory! factory) -> void
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.SaveAsync<T>(System.Collections.Generic.IEnumerable<T!>! models) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneIndexes!>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.UpdateRecordsAsync<T>(System.Collections.Generic.IList<T!>! records) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Repositories.KintoneRepository.UploadFileAsync<T>(T! model, System.IO.FileInfo! file) -> System.Threading.Tasks.Task<string!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneFieldParser
+KintoneNetLibrary.Infrastructure.Services.KintoneFieldParser.KintoneFieldParser() -> void
+KintoneNetLibrary.Infrastructure.Services.KintoneFieldParser.Parse(System.Text.Json.JsonElement properties) -> System.Collections.Generic.List<KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneLayoutParser
+KintoneNetLibrary.Infrastructure.Services.KintoneLayoutParser.KintoneLayoutParser() -> void
+KintoneNetLibrary.Infrastructure.Services.KintoneLayoutParser.Parse(System.Text.Json.JsonElement properties) -> KintoneNetLibrary.Domain.Entities.KintoneLayoutMetadata!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.CreateAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.DeleteAsync<T>(System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.DeleteAsync<T>(System.Collections.Generic.IList<T!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.FindAsync<T>(string? query = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T!>!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.FindAsync<T>(System.Collections.Generic.IList<string!>? ids = null, string? query = null, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T!>!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.KintoneModelCrudService(System.IServiceProvider! provider) -> void
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.SaveAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.SaveWithRetryAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Infrastructure.Services.KintoneModelCrudService.UpdateAsync<T>(System.Collections.Generic.IList<T!>! records, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<T!>!>!
+KintoneNetLibrary.Utils.JsonOptionsUtil
+override KintoneNetLibrary.Application.UseCases.FieldRef<T>.ToString() -> string!
+override KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.ToString() -> string!
+override KintoneNetLibrary.Domain.Access.ApiTokenAccess.ApplyAuthentication(System.Net.Http.HttpRequestMessage! request) -> void
+override KintoneNetLibrary.Domain.Access.ApiTokenAccess.ToKintoneAccount() -> KintoneNetLibrary.Domain.Entities.KintoneAccount!
+override KintoneNetLibrary.Domain.Access.UserPasswordAccess.ApplyAuthentication(System.Net.Http.HttpRequestMessage! request) -> void
+override KintoneNetLibrary.Domain.Access.UserPasswordAccess.ToKintoneAccount() -> KintoneNetLibrary.Domain.Entities.KintoneAccount!
+override KintoneNetLibrary.Domain.Entities.KintoneDateOnly.ToString() -> string!
+override KintoneNetLibrary.Domain.Entities.KintoneDateTime.ToString() -> string?
+override KintoneNetLibrary.Domain.Entities.KintoneError.ToString() -> string!
+override KintoneNetLibrary.Domain.Entities.KintoneErrorDetail.ToString() -> string!
+override KintoneNetLibrary.Domain.Entities.KintoneException.Message.get -> string!
+override KintoneNetLibrary.Domain.Entities.KintoneException.ToString() -> string!
+override KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.ToString() -> string!
+override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T?
+override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, T! value, System.Text.Json.JsonSerializerOptions! options) -> void
+override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.CanConvert(System.Type! typeToConvert) -> bool
+override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter?
+override KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.TimeOnly
+override KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, System.TimeOnly value, System.Text.Json.JsonSerializerOptions! options) -> void
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitBinary(System.Linq.Expressions.BinaryExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitConstant(System.Linq.Expressions.ConstantExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitExtension(System.Linq.Expressions.Expression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitMember(System.Linq.Expressions.MemberExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitMethodCall(System.Linq.Expressions.MethodCallExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitNew(System.Linq.Expressions.NewExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitUnary(System.Linq.Expressions.UnaryExpression! node) -> System.Linq.Expressions.Expression!
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.NodeType.get -> System.Linq.Expressions.ExpressionType
+override KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.Type.get -> System.Type!
+static KintoneNetLibrary.Application.Factories.KintoneAppMetadataFactory.Create(string! fieldsJson, string! layoutJson, int appId) -> KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!
+static KintoneNetLibrary.Application.UseCases.FieldRef<T>.Create(System.Linq.Expressions.Expression<System.Func<T, object!>!>! fieldSelector) -> KintoneNetLibrary.Application.UseCases.FieldRef<T>!
+static KintoneNetLibrary.Domain.Common.KintoneQueryValue.Quote(string? value) -> string!
+static KintoneNetLibrary.Domain.Converters.KintoneFieldTypeMapper.IsSkipped(string! type) -> bool
+static KintoneNetLibrary.Domain.Converters.KintoneFieldTypeMapper.TryConvert(string! type, out KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneAccessBase.EncodeCredential(string! user, string! password) -> string!
+static KintoneNetLibrary.Domain.Entities.KintoneDateOnly.implicit operator KintoneNetLibrary.Domain.Entities.KintoneDateOnly!(System.DateOnly value) -> KintoneNetLibrary.Domain.Entities.KintoneDateOnly!
+static KintoneNetLibrary.Domain.Entities.KintoneDateOnly.implicit operator System.DateOnly?(KintoneNetLibrary.Domain.Entities.KintoneDateOnly! kd) -> System.DateOnly?
+static KintoneNetLibrary.Domain.Entities.KintoneDateOnly.Parse(string! raw) -> KintoneNetLibrary.Domain.Entities.KintoneDateOnly!
+static KintoneNetLibrary.Domain.Entities.KintoneDateOnly.TryParse(string! raw, out KintoneNetLibrary.Domain.Entities.KintoneDateOnly! result) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneDateTime.Combine(System.DateOnly date, KintoneNetLibrary.Domain.Entities.KintoneTimeOnly! time) -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+static KintoneNetLibrary.Domain.Entities.KintoneDateTime.implicit operator KintoneNetLibrary.Domain.Entities.KintoneDateTime!(System.DateTime value) -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+static KintoneNetLibrary.Domain.Entities.KintoneDateTime.implicit operator System.DateTime(KintoneNetLibrary.Domain.Entities.KintoneDateTime? kdt) -> System.DateTime
+static KintoneNetLibrary.Domain.Entities.KintoneDateTime.Parse(string! raw, KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType) -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+static KintoneNetLibrary.Domain.Entities.KintoneDateTime.TryParse(string! raw, KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType, out KintoneNetLibrary.Domain.Entities.KintoneDateTime! result) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneDeleteResult.Parse(string! json, System.Collections.Generic.IEnumerable<string?>! requestedIds) -> KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!
+static KintoneNetLibrary.Domain.Entities.KintoneIndexes.Parse(string! json) -> KintoneNetLibrary.Domain.Entities.KintoneIndexes!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreateBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreateSingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.DeleteBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.DeleteBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.DeleteSingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<string!>! ids, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.DeleteSingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool validateExistence = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneDeleteResult!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindAllAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindByIdAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, string! id) -> System.Threading.Tasks.Task<TSelf?>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindByIdsAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<string!>! ids) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindByKeyAsync<TKey>(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, TSelf! model, System.Linq.Expressions.Expression<System.Func<TSelf!, TKey>!>! keySelector) -> System.Threading.Tasks.Task<TSelf?>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindByKeysAsync<TKey>(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, System.Linq.Expressions.Expression<System.Func<TSelf!, TKey>!>! keySelector) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.FindByQueryAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, string! query) -> System.Threading.Tasks.Task<System.Collections.Generic.List<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveSingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveWithRetryBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SaveWithRetrySingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdateBulkAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdateSingleAsync(KintoneNetLibrary.Domain.Interfaces.IKintoneModelCrudService! service, System.Collections.Generic.IList<TSelf!>! models, bool enableSingleRetryOnError = false) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneWriteResult<TSelf!>!>!
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.TryValidateModelStructure<T>(T! model, out System.Collections.Generic.List<string!>! errors, System.Collections.Generic.IList<T!>? bulk = null) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.ValidateKeyIntegrity<T>(T! model) -> void
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.ValidateKeyValueUniqueness<T>(System.Collections.Generic.IList<T!>! models) -> void
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.ValidateLinkFields<T>(T! model) -> void
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.ValidateRequiredFields<T>(T! model) -> void
+static KintoneNetLibrary.Domain.Entities.KintoneModelValidator.ValidateStructuredFields<T>(T! model) -> void
+static KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.explicit operator KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!(System.TimeSpan ts) -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+static KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.implicit operator KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!(System.TimeOnly value) -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+static KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.implicit operator System.TimeOnly(KintoneNetLibrary.Domain.Entities.KintoneTimeOnly! kto) -> System.TimeOnly
+static KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.Parse(string! raw) -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+static KintoneNetLibrary.Domain.Entities.KintoneTimeOnly.TryParse(string! raw, out KintoneNetLibrary.Domain.Entities.KintoneTimeOnly! result) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.IsNullOrEmpty(this string? value) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.IsNullOrEmpty<T>(this System.Collections.Generic.List<T>? list) -> bool
+static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.ToKintoneDateString(this System.DateTime dateTime) -> string!
+static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.ToKintoneDateTimeString(this System.DateTime dateTime) -> string!
+static KintoneNetLibrary.Domain.Entities.KintoneValueConverter.ConvertToCSharp(System.Text.Json.JsonElement valueElement, KintoneNetLibrary.Domain.Enums.KintoneFieldType fieldType, System.Type! targetType, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> object?
+static KintoneNetLibrary.Domain.Entities.NameConverter.Create(string! itemName, string! propertyName, KintoneNetLibrary.Domain.Entities.NameConverter.Direction direction = KintoneNetLibrary.Domain.Entities.NameConverter.Direction.Both) -> KintoneNetLibrary.Domain.Entities.NameConverter!
+static KintoneNetLibrary.Extensions.IListExtensions.AddRange<T>(this System.Collections.Generic.IList<T>! target, System.Collections.Generic.IEnumerable<T>! source) -> void
+static KintoneNetLibrary.Extensions.IListExtensions.RemoveAll<T>(this System.Collections.Generic.IList<T>! list, System.Predicate<T>! match) -> int
+static KintoneNetLibrary.Extensions.ILoggerExtensions.LogErrorJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, System.Exception? ex = null, bool indented = false) -> void
+static KintoneNetLibrary.Extensions.ILoggerExtensions.LogInformationJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, bool indented = false) -> void
+static KintoneNetLibrary.Extensions.ILoggerExtensions.LogKintoneError(this Microsoft.Extensions.Logging.ILogger! logger, KintoneNetLibrary.Domain.Entities.KintoneError! error, Microsoft.Extensions.Logging.LogLevel level = Microsoft.Extensions.Logging.LogLevel.Error, bool indented = false) -> void
+static KintoneNetLibrary.Extensions.ILoggerExtensions.LogWarningJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, bool indented = false) -> void
+static KintoneNetLibrary.Extensions.JsonSerializableExtensions.ToJson(this KintoneNetLibrary.Domain.Interfaces.IJsonSerializable! obj, bool indented = false) -> string!
+static KintoneNetLibrary.Extensions.JsonSerializableExtensions.ToJsonSafe(this KintoneNetLibrary.Domain.Interfaces.IJsonSerializable! obj, bool indented = false) -> string!
+static KintoneNetLibrary.Extensions.KintoneDateTimeExtensions.ToKintoneDateTime(this string! dateTimeStr) -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+static KintoneNetLibrary.Extensions.KintoneDateTimeExtensions.ToKintoneString(this KintoneNetLibrary.Domain.Entities.KintoneDateTime! kdt) -> string!
+static KintoneNetLibrary.Extensions.KintoneDateTimeExtensions.ToKintoneString(this KintoneNetLibrary.Domain.Entities.KintoneDateTime! kdt, KintoneNetLibrary.Domain.Enums.KintoneFieldType type) -> string!
+static KintoneNetLibrary.Extensions.KintoneModelBaseExtensions.ToKintoneJson<T>(this T! model, bool escapeUnicode = true, bool indented = false) -> string!
+static KintoneNetLibrary.Extensions.KintoneModelBaseExtensions.ToKintoneJsonArray<T>(this System.Collections.Generic.IEnumerable<T!>! models, bool escapeUnicode = true, bool indented = false) -> string!
+static KintoneNetLibrary.Extensions.KintoneModelFileExtensions.DownloadFilesAsync<T>(this T! model, KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T!>! fileService, string? targetDirectory = null, bool overwrite = true, bool throwIfExists = false) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<System.IO.FileInfo!>!>!
+static KintoneNetLibrary.Extensions.KintoneModelFileExtensions.UploadFilesAsync<T>(this T! model, KintoneNetLibrary.Domain.Interfaces.IKintoneModelFileService<T!>! fileService, System.Collections.Generic.IEnumerable<System.IO.FileInfo!>! files) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<KintoneNetLibrary.Domain.Entities.KintoneFile!>!>!
+static KintoneNetLibrary.Extensions.KintoneTimeOnlyExtensions.ToDateTime(this KintoneNetLibrary.Domain.Entities.KintoneTimeOnly! kto, System.DateOnly baseDate) -> System.DateTime
+static KintoneNetLibrary.Extensions.KintoneTimeOnlyExtensions.ToKintoneString(this KintoneNetLibrary.Domain.Entities.KintoneTimeOnly! kto) -> string!
+static KintoneNetLibrary.Extensions.KintoneTimeOnlyExtensions.ToKintoneTimeOnly(this string! timeStr) -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+static KintoneNetLibrary.Extensions.KintoneTimeOnlyExtensions.ToKintoneTimeOnly(this System.TimeSpan span) -> KintoneNetLibrary.Domain.Entities.KintoneTimeOnly!
+static KintoneNetLibrary.Extensions.StringExtensions.IsAscii(this string! s) -> bool
+static KintoneNetLibrary.Extensions.StringExtensions.ToCamelCase(this string! text) -> string!
+static KintoneNetLibrary.Extensions.StringExtensions.ToPascalCase(this string! text) -> string!
+static KintoneNetLibrary.Extensions.StringExtensions.ToRoman(this string! text) -> string!
+static KintoneNetLibrary.Extensions.StringExtensions.ToSnakeCase(this string! text) -> string!
+static KintoneNetLibrary.Extensions.TimeOnlyExtensions.TruncateToMinute(this System.TimeOnly time) -> System.TimeOnly
+static KintoneNetLibrary.Extensions.TimeOnlyExtensions.TruncateToSecond(this System.TimeOnly time) -> System.TimeOnly
+static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.FromDictionary<T>(System.Collections.Generic.Dictionary<string!, object!>! dict) -> T
+static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.FromJson<T>(string! json) -> T
+static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.ToDictionary<T>(T obj) -> System.Collections.Generic.Dictionary<string!, object!>!
+static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.ToJson<T>(T obj) -> string!
+static KintoneNetLibrary.Infrastructure.Converters.KintoneErrorConverter.Parse(string! json) -> KintoneNetLibrary.Domain.Entities.KintoneError!
+static KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions.Create(System.Text.Json.JsonSerializerOptions? baseOptions = null) -> System.Text.Json.JsonSerializerOptions!
+static KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions.Default.get -> System.Text.Json.JsonSerializerOptions!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneFieldCodeHelper.GetKintoneFieldCodes(this System.Type! type) -> string![]!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator.ValidateFieldCodes<T>(string! query, bool throwOnError = true, System.Action<string!>? onWarn = null) -> void
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator.ValidateLikeClause(string? query, System.Action<string!>? onWarn) -> void
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildCountQuery(string? query) -> string!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildCreateJson<T>(System.Collections.Generic.IEnumerable<T!>! records) -> string!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildDeleteJson<T>(System.Collections.Generic.IEnumerable<T!>! models) -> string!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildFindRequestUri(System.Uri! baseUri, string! path, int appId, string? query = null, System.Collections.Generic.IList<string!>? fieldCodes = null) -> System.Uri!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildGetRecordsBody(string! uriQuery) -> string!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildRequestUri(System.Uri! baseUri, string! path, int appId, string? query = null, System.Collections.Generic.IList<string!>? fieldCodes = null, System.Collections.Generic.IDictionary<string!, string!>? additionalParams = null) -> System.Uri!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneRequestBuilder.BuildUpdateJson<T>(System.Collections.Generic.IList<T!>! models) -> string!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneResponseParser.ParseCreatedRecords<T>(System.Collections.Generic.IList<T!>! originalRecords, string! responseJson) -> System.Collections.Generic.IList<T!>!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneResponseParser.ParseRecord<T>(string? json) -> T!
+static KintoneNetLibrary.Infrastructure.Helpers.KintoneResponseParser.ParseRecords<T>(string? json) -> System.Collections.Generic.IList<T!>!
+static KintoneNetLibrary.Infrastructure.Helpers.MimeTypeWrapper.IsAcceptableContentType(string? contentType) -> bool
+static KintoneNetLibrary.Utils.JsonOptionsUtil.Clone(System.Text.Json.JsonSerializerOptions! source, bool writeIndented = false) -> System.Text.Json.JsonSerializerOptions!
+static readonly KintoneNetLibrary.Domain.Common.DefaultJsonOptions.Default -> System.Text.Json.JsonSerializerOptions!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ApiToken.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ApiToken.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.BasicAuthPassword.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.BasicAuthPassword.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.BasicAuthUser.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.BasicAuthUser.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.Domain.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.Domain.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ExtractAppId() -> int
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.ExtractGuestAppId() -> int
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.GuestSpaceId.get -> int
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.GuestSpaceId.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.LoginName.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.LoginName.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.Password.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneAccessBase.Password.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Assignee.get -> KintoneNetLibrary.Domain.Entities.KintoneUser!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Assignee.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ConvertDictionary.get -> System.Collections.Generic.IList<KintoneNetLibrary.Domain.Entities.NameConverter!>!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ConvertDictionary.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreatedBy.get -> KintoneNetLibrary.Domain.Entities.KintoneUser!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreatedBy.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreatedTime.get -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.CreatedTime.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.GetUpdateKeyValue() -> string?
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.HasUpdateKey() -> bool
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.HasUpdateKeyOrId() -> bool
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RecordId.get -> string?
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RecordId.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RefreshIdFromKeyAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Revision.get -> int
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Revision.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunAfterCreateHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunAfterDeleteHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunAfterUpdateHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunBeforeCreateHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunBeforeDeleteHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.RunBeforeUpdateHookAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SendRevision.get -> bool
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.SendRevision.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Status.get -> string!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.Status.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ToKintoneUpdateRecord() -> System.Collections.Generic.IDictionary<string!, object!>!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdatedBy.get -> KintoneNetLibrary.Domain.Entities.KintoneUser!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdatedBy.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdatedTime.get -> KintoneNetLibrary.Domain.Entities.KintoneDateTime!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.UpdatedTime.set -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelBase<TSelf>.ValidateBeforeSave() -> void
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnAfterCreateAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnAfterDeleteAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnAfterUpdateAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnBeforeCreateAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnBeforeDeleteAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneModelHookBase.OnBeforeUpdateAsync() -> System.Threading.Tasks.Task!
+virtual KintoneNetLibrary.Domain.Entities.KintoneSubTableBase.LoadFromJsonDictionary(System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>! fieldMap) -> void

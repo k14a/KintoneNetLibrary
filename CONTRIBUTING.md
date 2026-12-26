@@ -51,6 +51,21 @@ Pull Request（PR）は歓迎します。PR を作成する際は、以下の点
 - 例外は必要な場合にのみ使用し、明確なメッセージを含めてください。
 - テストコードが必要な変更の場合は、単体テストを追加してください。
 
+### 3.4 公開 API の変更
+
+意図しない破壊的変更を防ぐため、公開 API の一覧を各プロジェクトの `PublicAPI.Shipped.txt` と `PublicAPI.Unshipped.txt` で管理しています。
+公開メンバーを追加・変更・削除すると、ローカルのビルドでは警告（`RS0016` / `RS0017`）になり、CI では失敗します。意図した変更の場合は、一覧も更新してください。
+
+- 追加: IDE のクイック修正、または次のコマンドで `PublicAPI.Unshipped.txt` に追記する
+
+  ```bash
+  dotnet format analyzers src/KintoneNetLibrary/KintoneNetLibrary.csproj --diagnostics RS0016 --severity warn
+  ```
+
+- 変更・削除: `PublicAPI.Unshipped.txt` に、`PublicAPI.Shipped.txt` の該当行の先頭に `*REMOVED*` を付けた行を追加する。破壊的変更になるため、`CHANGELOG.md` にも記載する
+
+リリース時に、`PublicAPI.Unshipped.txt` の内容を `PublicAPI.Shipped.txt` に反映します。
+
 ---
 
 ## 4. テスト
