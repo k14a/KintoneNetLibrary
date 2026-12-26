@@ -38,8 +38,7 @@ public class KintoneAppMetadataApi(IHttpClientFactory httpClientFactory, IKinton
     /// <param name="query">クエリ文字列（オプション）</param>
     /// <returns>構築されたURI</returns>
     private static Uri BuildRequestUri(string domain, string path, string? query = null) {
-        var baseUri = new Uri($"https://{domain.TrimEnd('/')}/k/v1/");
-        var builder = new UriBuilder(new Uri(baseUri, path));
+        var builder = new UriBuilder(new Uri(KintoneApiEndpoints.BuildBaseUri(domain), path));
 
         if (!string.IsNullOrEmpty(query)) { builder.Query = query; }
 

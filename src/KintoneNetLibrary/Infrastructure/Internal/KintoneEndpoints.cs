@@ -48,6 +48,10 @@ internal static class KintoneApiEndpoints {
     /// カーソル操作に関するエンドポイント
     /// </summary>
     public const string Cursor = "records/cursor.json";
+    /// <summary>
+    /// ファイルのアップロード・ダウンロードエンドポイント
+    /// </summary>
+    public const string File = "file.json";
 
     /// <summary>
     /// アプリのフィールド情報取得に関するエンドポイント
@@ -58,4 +62,17 @@ internal static class KintoneApiEndpoints {
     /// アプリのレイアウト情報取得に関するエンドポイント
     /// </summary>
     public const string GetAppLayout = "app/form/layout.json";
+
+    /// <summary>
+    /// API の URL の共通部分（https://{ドメイン}/k/v1/）を作成します
+    /// </summary>
+    /// <param name="domain">Kintoneのドメイン</param>
+    /// <param name="guestSpaceId">ゲストスペースId（0 以下の場合は通常のスペース）</param>
+    /// <returns>API の URL の共通部分</returns>
+    /// <exception cref="InvalidOperationException">ドメインが設定されていない場合にスローされます</exception>
+    public static Uri BuildBaseUri(string domain, int guestSpaceId = 0) {
+        if (string.IsNullOrWhiteSpace(domain)) { throw new InvalidOperationException("Domain is not set."); }
+        var guestPath = guestSpaceId > 0 ? $"guest/{guestSpaceId}/" : string.Empty;
+        return new Uri($"https://{domain.TrimEnd('/')}/k/{guestPath}v1/");
+    }
 }

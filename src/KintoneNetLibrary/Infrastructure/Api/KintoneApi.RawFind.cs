@@ -1,12 +1,11 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
-using KintoneNetLibrary.Infrastructure.Converters;
 using KintoneNetLibrary.Infrastructure.Helpers;
 using KintoneNetLibrary.Infrastructure.Internal;
-using Microsoft.Extensions.Logging;
 using static KintoneNetLibrary.Domain.Common.KintoneConstants;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
@@ -26,22 +25,9 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<string?> RawFindByIdAsync(string id) {
         if (string.IsNullOrWhiteSpace(id)) { throw new ArgumentNullException(nameof(id)); }
 
-        var requestUri = this.BuildRequestUri(KintoneApiEndpoints.GetSingleRecord, $"app={this._appId}&id={id}");
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
-
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-        if (this._logger != null) {
-            _logTraceException(this._logger, json, null);
-        }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
-
-        return json;
+        return await this.SendForJsonAsync(
+            this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.GetSingleRecord, $"app={this._appId}&id={id}"),
+            (logger, json) => _logTraceException(logger, json, null));
     }
 
     /// <summary>
@@ -55,27 +41,8 @@ public partial class KintoneApi : IKintoneApi {
     public async Task RawFindByIdAsStreamAsync(
         Stream output,
         string id) {
-        if (string.IsNullOrWhiteSpace(id)) {
-            throw new ArgumentNullException(nameof(id));
-        }
-
-        var requestUri = this.BuildRequestUri(KintoneApiEndpoints.GetSingleRecord, $"app={this._appId}&id={id}");
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
-
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-        if (this._logger != null) {
-            _logTraceException(this._logger, json, null);
-        }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
-
-        var bytes = Encoding.UTF8.GetBytes(json);
-        await output.WriteAsync(bytes);
+        var json = await this.RawFindByIdAsync(id);
+        await output.WriteAsync(Encoding.UTF8.GetBytes(json!));
     }
 
     /// <summary>
@@ -133,27 +100,8 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>取得したレコードのJSON文字列</returns>
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     private async Task<string> RawFindByIdChunkAsync(IList<string> ids, IList<string>? fieldCodes) {
-        var idList = string.Join(",", ids.Select(KintoneQueryValue.Quote));
-        var query = $"id in ({idList})";
-
-        var requestUri = KintoneRequestBuilder.BuildFindRequestUri(
-            this.GetBaseUri(),
-            KintoneApiEndpoints.GetRecords,
-            this._appId,
-            query,
-            fieldCodes
-        );
-
-        using var request = this.CreateGetRecordsRequest(requestUri);
-
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
-
-        return json;
+        var query = string.Join(" or ", ids.Select(id => $"$id={KintoneQueryValue.Quote(id)}"));
+        return await this.FetchRecordsAsync(query, fieldCodes);
     }
 
     /// <summary>
@@ -167,36 +115,19 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     private Task RawWriteRecordsByIdChunksAsync(Stream output, IList<string> ids, IList<string>? fieldCodes) {
-        return WriteMergedRecordsAsync(output, ids.Chunk(KintoneLimit), chunk => this.RawFindByIdChunkAsync(chunk, fieldCodes));
+        return this.WriteRecordsAsync(output, this.StreamRecordsByIdChunksAsync(ids, fieldCodes));
     }
 
     /// <summary>
-    /// チャンクごとに取得したレコードの records を結合し、{"records":[...]} 形式で書き込みます
+    /// Idリストを <see cref="KintoneLimit"/> 件ずつに分割して取得し、応答を順に返します
     /// </summary>
-    /// <param name="output">結合したレコードのJSON文字列を書き込むストリーム</param>
-    /// <param name="chunks">取得単位に分割したIdリスト</param>
-    /// <param name="fetchChunk">1 チャンク分のレコードを取得し、JSON文字列を返す関数</param>
-    private static async Task WriteMergedRecordsAsync(Stream output, IEnumerable<string[]> chunks, Func<string[], Task<string>> fetchChunk) {
-        using var writer = new Utf8JsonWriter(output);
-
-        writer.WriteStartObject();
-        writer.WritePropertyName("records");
-        writer.WriteStartArray();
-
-        foreach (var chunk in chunks) {
-            var json = await fetchChunk(chunk);
-
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("records", out var records) && records.ValueKind == JsonValueKind.Array) {
-                foreach (var record in records.EnumerateArray()) {
-                    record.WriteTo(writer);
-                }
-            }
+    /// <param name="ids">取得するレコードのIdリスト</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <returns>分割して取得した応答のストリーム</returns>
+    private async IAsyncEnumerable<Stream> StreamRecordsByIdChunksAsync(IList<string> ids, IList<string>? fieldCodes) {
+        foreach (var chunk in ids.Chunk(KintoneLimit)) {
+            yield return new MemoryStream(Encoding.UTF8.GetBytes(await this.RawFindByIdChunkAsync(chunk, fieldCodes)));
         }
-
-        writer.WriteEndArray();
-        writer.WriteEndObject();
-        await writer.FlushAsync();
     }
 
     /// <summary>
@@ -205,7 +136,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <returns>取得したレコードのJSON文字列</returns>
     public async Task<string?> RawFindAllAsync(IList<string>? fieldCodes = null) {
-        return await this.RawFindBaseJsonAsync(string.Empty, fieldCodes: fieldCodes);
+        return await this.FindRecordsAsync(string.Empty, fieldCodes);
     }
 
     /// <summary>
@@ -214,7 +145,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="output">取得したレコードのJSON文字列を書き込むストリーム</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     public async Task RawFindAllAsStreamAsync(Stream output, IList<string>? fieldCodes = null) {
-        await this.RawFindBaseJsonAsStreamAsync(output, string.Empty, fieldCodes);
+        await this.FindRecordsAsStreamAsync(output, string.Empty, fieldCodes);
     }
 
     /// <summary>
@@ -227,7 +158,7 @@ public partial class KintoneApi : IKintoneApi {
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
 
         var query = $"{field} = {KintoneQueryValue.Quote(value)}";
-        return await this.RawFindBaseJsonAsync(query);
+        return await this.FindRecordsAsync(query);
     }
 
     /// <summary>
@@ -242,7 +173,7 @@ public partial class KintoneApi : IKintoneApi {
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
 
         var query = $"{field} = {KintoneQueryValue.Quote(value)}";
-        await this.RawFindBaseJsonAsStreamAsync(output, query, fieldCodes);
+        await this.FindRecordsAsStreamAsync(output, query, fieldCodes);
     }
 
     /// <summary>
@@ -253,10 +184,10 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>取得したレコードのJSON文字列</returns>
     public async Task<string?> RawFindByQueryAsync(string queryStr, IList<string>? fieldCodes = null) {
         // LIKE 句のバリデーションは Raw でも同じ
-        KintoneQueryValidator.ValidateLikeClause(queryStr, msg => { if (this._logger != null) { _logWarningException(this._logger, msg, null); } });
+        this.ValidateLikeClause(queryStr);
 
         try {
-            return await this.RawFindBaseJsonAsync(queryStr, fieldCodes: fieldCodes);
+            return await this.FindRecordsAsync(queryStr, fieldCodes);
         } catch (OutOfMemoryException oom) {
             throw new KintoneException(
                 "大量データを string として取得したため、メモリ不足 (OutOfMemoryException) が発生しました。" +
@@ -274,147 +205,100 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <returns></returns>
     public async Task RawFindByQueryAsStreamAsync(Stream output, string queryStr, IList<string>? fieldCodes = null) {
-        KintoneQueryValidator.ValidateLikeClause(queryStr, msg => { if (this._logger != null) { _logWarningException(this._logger, msg, null); } });
+        this.ValidateLikeClause(queryStr);
 
-        await this.RawFindBaseJsonAsStreamAsync(output, queryStr, fieldCodes: fieldCodes);
+        await this.FindRecordsAsStreamAsync(output, queryStr, fieldCodes);
     }
 
     /// <summary>
-    /// 基本のレコード取得（Raw）
+    /// クエリに一致するレコードをすべて取得し、JSON文字列で返します（FindXxx / RawFindXxx の共通処理）
+    /// </summary>
+    /// <param name="query">検索するクエリ文字列（空の場合は条件なし）</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <returns>取得したレコードのJSON文字列</returns>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task<string> FindRecordsAsync(string query, IList<string>? fieldCodes = null) {
+        if (!await this.RequiresCursorAsync(query, fieldCodes)) {
+            return await this.FetchRecordsAsync(query, fieldCodes);
+        }
+
+        using var ms = new MemoryStream();
+        await this.WriteRecordsByCursorAsync(ms, query, fieldCodes);
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    /// <summary>
+    /// クエリに一致するレコードをすべて取得し、ストリームに書き込みます
+    /// </summary>
+    /// <param name="output">取得したレコードのJSON文字列を書き込むストリーム</param>
+    /// <param name="query">検索するクエリ文字列（空の場合は条件なし）</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task FindRecordsAsStreamAsync(Stream output, string query, IList<string>? fieldCodes = null) {
+        if (await this.RequiresCursorAsync(query, fieldCodes)) {
+            await this.WriteRecordsByCursorAsync(output, query, fieldCodes);
+            return;
+        }
+
+        var json = await this.FetchRecordsAsync(query, fieldCodes);
+        await output.WriteAsync(Encoding.UTF8.GetBytes(json));
+    }
+
+    /// <summary>
+    /// クエリに一致する件数が <see cref="KintoneLimit"/> を超え、カーソルでの取得が必要かどうかを確認します
     /// </summary>
     /// <param name="query">検索するクエリ文字列</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
-    /// <param name="forceCursor">カーソルを強制的に使用するかどうか</param>
+    /// <returns>カーソルでの取得が必要な場合は true</returns>
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task<bool> RequiresCursorAsync(string query, IList<string>? fieldCodes) {
+        // クエリに limit 1 を付け、totalCount だけを得る
+        var json = await this.FetchRecordsAsync(
+            KintoneRequestBuilder.BuildCountQuery(query),
+            fieldCodes,
+            new Dictionary<string, string> { { "totalCount", "true" } });
+
+        var result = JsonSerializer.Deserialize<RecordCountResponse>(json, this._jsonOptions) ?? new RecordCountResponse();
+        return result.TotalCount > KintoneLimit;
+    }
+
+    /// <summary>
+    /// records.json を 1 回呼び出してレコードを取得します
+    /// </summary>
+    /// <param name="query">検索するクエリ文字列</param>
+    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
+    /// <param name="additionalParams">追加のパラメーター</param>
     /// <returns>取得したレコードのJSON文字列</returns>
-    /// <exception cref="KintoneException"></exception>
-    private async Task<string?> RawFindBaseJsonAsync(
-        string query,
-        IList<string>? fieldCodes = null,
-        bool forceCursor = false) {
-        if (!forceCursor) {
-            // 件数取得（クエリに limit 1 を付け、totalCount だけを得る）
-            var countUri = KintoneRequestBuilder.BuildRequestUri(
-                this.GetBaseUri(),
-                KintoneApiEndpoints.GetRecords,
-                this._appId,
-                KintoneRequestBuilder.BuildCountQuery(query),
-                fieldCodes,
-                new Dictionary<string, string> {
-                    { "totalCount", "true" },
-                });
-
-            using var countReq = this.CreateGetRecordsRequest(countUri);
-
-            using var countResp = await this._httpClient.SendAsync(countReq);
-            var countJson = await countResp.Content.ReadAsStringAsync();
-
-            if (!countResp.IsSuccessStatusCode) {
-                throw new KintoneException(KintoneErrorConverter.Parse(countJson));
-            }
-
-            var countResult = JsonSerializer.Deserialize<RecordCountResponse>(countJson, this._jsonOptions)
-                ?? new RecordCountResponse();
-
-            if (countResult.TotalCount > KintoneLimit) {
-                using var ms = new MemoryStream();
-                await this.RawCursorFetchAllJsonAsStreamAsync(ms, query, fieldCodes);
-                return Encoding.UTF8.GetString(ms.ToArray());
-            }
-        }
-
-        // 通常取得
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task<string> FetchRecordsAsync(string query, IList<string>? fieldCodes, IDictionary<string, string>? additionalParams = null) {
         var requestUri = KintoneRequestBuilder.BuildRequestUri(
             this.GetBaseUri(),
             KintoneApiEndpoints.GetRecords,
             this._appId,
             query,
-            fieldCodes);
+            fieldCodes,
+            additionalParams);
 
-        using var request = this.CreateGetRecordsRequest(requestUri);
-
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
-
-        return json;
+        return await this.SendForJsonAsync(this.CreateGetRecordsRequest(requestUri));
     }
 
     /// <summary>
-    /// 基本のレコード取得（Raw）
+    /// カーソルで全レコードを取得し、{"records":[...]} 形式で書き込みます
     /// </summary>
     /// <param name="output">取得したレコードのJSON文字列を書き込むストリーム</param>
     /// <param name="query">検索するクエリ文字列</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
-    /// <param name="forceCursor">カーソルを強制的に使用するかどうか</param>
-    /// <exception cref="KintoneException">Kintone API の呼び出し中にエラーが発生した場合にスローされます</exception>
-    private async Task RawFindBaseJsonAsStreamAsync(Stream output, string query, IList<string>? fieldCodes = null, bool forceCursor = false) {
-        if (!forceCursor) {
-            // 件数取得（クエリに limit 1 を付け、totalCount だけを得る）
-            var countUri = KintoneRequestBuilder.BuildRequestUri(
-                this.GetBaseUri(),
-                KintoneApiEndpoints.GetRecords,
-                this._appId,
-                KintoneRequestBuilder.BuildCountQuery(query),
-                fieldCodes,
-                new Dictionary<string, string> {
-                    { "totalCount", "true" },
-                }
-            );
-
-            using var countReq = this.CreateGetRecordsRequest(countUri);
-
-            using var countResp = await this._httpClient.SendAsync(countReq);
-            var countJson = await countResp.Content.ReadAsStringAsync();
-
-            if (!countResp.IsSuccessStatusCode) {
-                throw new KintoneException(KintoneErrorConverter.Parse(countJson));
-            }
-
-            var countResult = JsonSerializer.Deserialize<RecordCountResponse>(countJson, this._jsonOptions)
-                ?? new RecordCountResponse();
-
-            // 大規模データ → カーソルでストリーミング
-            if (countResult.TotalCount > KintoneLimit) {
-                await this.RawCursorFetchAllJsonAsStreamAsync(output, query, fieldCodes);
-                return;
-            }
-        }
-
-        // 小規模データ → 通常 API の JSON をそのまま書き込む
-        var requestUri = KintoneRequestBuilder.BuildRequestUri(this.GetBaseUri(), KintoneApiEndpoints.GetRecords, this._appId, query, fieldCodes);
-
-        using var request = this.CreateGetRecordsRequest(requestUri);
-
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
-
-        // 小規模データはそのまま Stream に書く
-        var bytes = Encoding.UTF8.GetBytes(json);
-        await output.WriteAsync(bytes);
-    }
-
-    /// <summary>
-    /// カーソルで全レコード取得（Raw）
-    /// </summary>
-    /// <param name="output">取得したレコードのJSON文字列を書き込むストリーム</param>
-    /// <param name="query">検索するクエリ文字列</param>
-    /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
-    /// <returns>取得したレコードのJSON文字列を書き込むストリーム</returns>
-    private async Task RawCursorFetchAllJsonAsStreamAsync(Stream output, string query, IList<string>? fieldCodes = null) {
+    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    private async Task WriteRecordsByCursorAsync(Stream output, string query, IList<string>? fieldCodes) {
         var cursorRequest = new Dictionary<string, object> {
             ["app"] = this._appId,
             ["size"] = this.CursorPageSize,
         };
 
-        if (fieldCodes != null) {
-            cursorRequest["fields"] = fieldCodes;
+        // フィールドの指定がない場合は省略し、100 件以下の取得と同じく全フィールドを取得する
+        // （属性のフィールドコードだけに絞ると、作成者やステータスなどのシステムフィールドが含まれないため）
+        if (KintoneRequestBuilder.EnsureMinimumFields(fieldCodes) is { } effectiveFields) {
+            cursorRequest["fields"] = effectiveFields;
         }
 
         if (!string.IsNullOrEmpty(query)) {
@@ -423,16 +307,28 @@ public partial class KintoneApi : IKintoneApi {
 
         var cursor = await this.CreateCursorAsync(cursorRequest);
 
-        using var writer = new Utf8JsonWriter(output);
+        // 1 ページ（最大 500 件）ずつ読み込んで書き込む。途中で失敗した場合のカーソルの削除は StreamCursorAsync で行う
+        await this.WriteRecordsAsync(output, this.StreamCursorAsync(cursor));
+    }
+
+    /// <summary>
+    /// 分割して取得した応答の records を結合し、{"records":[...]} 形式で書き込みます
+    /// </summary>
+    /// <param name="output">結合したレコードのJSON文字列を書き込むストリーム</param>
+    /// <param name="pages">records を含む応答のストリーム</param>
+    private async Task WriteRecordsAsync(Stream output, IAsyncEnumerable<Stream> pages) {
+        using var writer = new Utf8JsonWriter(output, new JsonWriterOptions {
+            Encoder = this._jsonOptions.Encoder,
+            Indented = this._jsonOptions.WriteIndented,
+        });
 
         writer.WriteStartObject();
         writer.WritePropertyName("records");
         writer.WriteStartArray();
 
-        // 1 ページ（最大 500 件）ずつ読み込んで書き込む。途中で失敗した場合のカーソルの削除は StreamCursorAsync で行う
-        await foreach (var page in this.StreamCursorAsync(cursor)) {
+        await foreach (var page in pages) {
             using var doc = await JsonDocument.ParseAsync(page);
-            if (!doc.RootElement.TryGetProperty("records", out var records)) { continue; }
+            if (!doc.RootElement.TryGetProperty("records", out var records) || records.ValueKind != JsonValueKind.Array) { continue; }
 
             foreach (var record in records.EnumerateArray()) {
                 record.WriteTo(writer);
@@ -443,6 +339,30 @@ public partial class KintoneApi : IKintoneApi {
         writer.WriteEndArray();
         writer.WriteEndObject();
         await writer.FlushAsync();
+    }
+
+    /// <summary>
+    /// クエリの like 句を検証し、問題がある場合は警告を記録します
+    /// </summary>
+    /// <param name="query">検証するクエリ文字列</param>
+    private void ValidateLikeClause(string query) {
+        KintoneQueryValidator.ValidateLikeClause(query, msg => { if (this._logger != null) { _logWarningException(this._logger, msg, null); } });
+    }
+
+    /// <summary>
+    /// レコード件数レスポンス
+    /// </summary>
+    private sealed class RecordCountResponse {
+        /// <summary>
+        /// 総件数
+        /// </summary>
+        [JsonPropertyName("totalCount")]
+        public string TotalCountRaw { get; set; } = string.Empty;
+        /// <summary>
+        /// 総件数（整数型）
+        /// </summary>
+        [JsonIgnore()]
+        public int TotalCount => Convert.ToInt32(this.TotalCountRaw);
     }
 
     /// <summary>
@@ -466,39 +386,10 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="size">1ページあたりの取得件数</param>
     /// <returns>取得したレコードのJSON文字列を書き込むストリーム</returns>
     public async IAsyncEnumerable<Stream> StreamCursorPagesAsync(string query, IList<string>? fields = null, int? size = null) {
-        // カーソル作成
         var cursorId = await this.CreateCursorAsync(query, fields, size);
 
-        try {
-            while (true) {
-                // 1ページ分の JSON をストリームで取得
-                var rawStream = await this.FetchCursorPageAsStreamAsync(cursorId);
-
-                var ms = new MemoryStream();
-                await rawStream.CopyToAsync(ms);
-                ms.Position = 0;
-
-                // next（または done）を判定するために一度だけパース
-                using var doc = await JsonDocument.ParseAsync(ms);
-                bool hasNext =
-                    (doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean()) ||
-                    (doc.RootElement.TryGetProperty("done", out var doneProp) && !doneProp.GetBoolean());
-
-                // 呼び出し側に返すために stream を巻き戻す
-                ms.Position = 0;
-
-                yield return ms;
-
-                if (!hasNext) { break; }
-            }
-
-        } finally {
-            // カーソル削除
-            try {
-                await this.DeleteCursorAsync(cursorId);
-            } catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01")) {
-                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
-            }
+        await foreach (var page in this.StreamCursorAsync(cursorId)) {
+            yield return page;
         }
     }
 

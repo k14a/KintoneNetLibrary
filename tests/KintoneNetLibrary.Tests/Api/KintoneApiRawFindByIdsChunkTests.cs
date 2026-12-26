@@ -114,6 +114,21 @@ public class KintoneApiRawFindByIdsChunkTests {
         Assert.Equal(2, requests.Count);
         AssertMergedRecords(json!, ids);
     }
+
+    /// <summary>
+    /// RawFindByIdsAsync と FindByIdsAsync が、レコードIdのフィールド $id を条件にした同じクエリを送信することを検証します。
+    /// </summary>
+    [Fact]
+    public async Task RawFindByIdsAsyncSendsSameQueryAsTyped() {
+        var (api, requests) = CreateApi();
+
+        await api.RawFindByIdsAsync(["1", "2"]);
+        await api.FindByIdsAsync<KeyedSampleModel>(["1", "2"]);
+
+        Assert.Equal(2, requests.Count);
+        Assert.Contains("query=$id=\"1\" or $id=\"2\"", requests[0], StringComparison.Ordinal);
+        Assert.Equal(requests[1], requests[0]);
+    }
     #endregion
 
     #region <<Private method(s)>>
@@ -152,7 +167,7 @@ public class KintoneApiRawFindByIdsChunkTests {
     /// <param name="requests">受信したリクエストのクエリ文字列のリスト</param>
     private static void AssertChunkedRequests(List<string> requests) {
         Assert.Equal(3, requests.Count);
-        Assert.All(requests, q => Assert.True(q.Split(',').Length <= KintoneConstants.KintoneLimit));
+        Assert.All(requests, q => Assert.True(Regex.Count(q, "\"\\d+\"") <= KintoneConstants.KintoneLimit));
     }
 
     /// <summary>

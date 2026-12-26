@@ -1,8 +1,6 @@
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Entities;
-using KintoneNetLibrary.Infrastructure.Converters;
 using KintoneNetLibrary.Infrastructure.Internal;
-using Microsoft.Extensions.Logging;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
 
@@ -31,17 +29,9 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentException("更新対象JSONが空です", nameof(json));
         }
 
-        using var request = this.CreateJsonRequest(HttpMethod.Put, KintoneApiEndpoints.UpdateRecords, json);
-        using var response = await this._httpClient.SendAsync(request);
-        var responseJson = await response.Content.ReadAsStringAsync();
-
-        if (this._logger != null) { _logTraceException(this._logger, $"Received response: {responseJson}", null); }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
-        }
-
-        return responseJson;
+        return await this.SendForJsonAsync(
+            this.CreateJsonRequest(HttpMethod.Put, KintoneApiEndpoints.UpdateRecords, json),
+            (logger, response) => _logDebugException(logger, $"Received response: {response}", null));
     }
 
     /// <summary>

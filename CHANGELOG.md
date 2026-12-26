@@ -56,6 +56,8 @@
 - `KintoneQuery` の `Ascending(string)` / `Descending(string)` で指定した並び順が、クエリに出力されていなかった不具合を修正（#23）。フィールドが空の場合は `ArgumentException` にする
 - `KintoneQuery` の `Where` で、配列の `Contains` が C# 14 以降で正しいクエリにならない不具合を修正
 - ファイルのアップロードとダウンロードが相対 URL を使っていたため、README の DI 登録（`BaseAddress` を設定しない `HttpClient`）では例外になる不具合を修正（#17）。他の API と同じく、`Access` の `Domain` から組み立てた URL を使う
+- `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` で、レコード Id のフィールド `$id` ではなく `id` を条件に指定していた不具合を修正（#28）。`FindByIdsAsync` と同じクエリを送信する
+- `RawFindXxx` でフィールドを指定して 101 件以上を取得した場合に、100 件以下の場合と違って `$id` / `$revision` が含まれなかった不具合を修正（#28）
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
 - `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
 - 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
