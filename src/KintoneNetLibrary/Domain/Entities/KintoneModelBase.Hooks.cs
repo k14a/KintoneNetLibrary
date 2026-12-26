@@ -37,6 +37,9 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
     /// <summary>
     /// 登録・更新前に呼び出されるカスタムバリデーション
     /// </summary>
+    /// <remarks>
+    /// OnBeforeCreateAsync / OnBeforeUpdateAsync の後に呼び出されます。例外を送出すると、kintone へ送信せずに処理を中止します（作成の失敗後に更新として再試行する場合は、再試行の送信だけを中止します）。
+    /// </remarks>
     public virtual void ValidateBeforeSave() { }
 
 }
