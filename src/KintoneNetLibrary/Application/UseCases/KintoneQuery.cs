@@ -49,7 +49,9 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
 
         // 条件の構築
         if (this._conditions.Count > 0) {
-            var conditionPart = string.Join(" and ", this._conditions);
+            var conditionPart = this._conditions.Count == 1
+                ? this._conditions[0]
+                : string.Join(" and ", this._conditions.Select(WrapOrCondition));
 
             // "offset" を単語として含むかをチェック
             if (Regex.IsMatch(conditionPart, @"\boffset\b", RegexOptions.IgnoreCase)) {

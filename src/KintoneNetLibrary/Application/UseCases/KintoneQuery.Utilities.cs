@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 
@@ -129,6 +130,20 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
             var conditions = string.Join(" or ", values.Select(v => $"{field}={KintoneQueryValue.Quote(v)}"));
             this.AddRawCondition(conditions);
         }
+    }
+
+    /// <summary>
+    /// OR を含む条件を括弧で囲みます。
+    /// </summary>
+    /// <remarks>
+    /// 他の条件と and で結合した場合に、優先順位が変わらないようにするために使用します。
+    /// </remarks>
+    /// <param name="condition">クエリの条件文字列</param>
+    /// <returns>OR を含む場合は括弧で囲んだ条件、含まない場合は元の条件</returns>
+    private static string WrapOrCondition(string condition) {
+        // 文字列値の中の or を誤検出しないよう、引用符で囲まれた値を除いてから判定する
+        var withoutLiterals = Regex.Replace(condition, @"""(?:\\.|[^""\\])*""", "\"\"", RegexOptions.Singleline);
+        return Regex.IsMatch(withoutLiterals, @"\bor\b", RegexOptions.IgnoreCase) ? $"({condition})" : condition;
     }
 
     /// <summary>
