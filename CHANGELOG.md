@@ -56,6 +56,8 @@
 - 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
 - `FindAsync` で、文字列の `query` または 1 件の Id と一緒に指定した `fieldCodes` が無視されていた不具合を修正（#19）
 - 日付フィールドを `KintoneDateTime` で定義すると、値があるレコードの読み込みで例外になっていた不具合を修正（#24）
+- **KintoneNetLibrary.Backup** の `RestoreMode.Merge` で、通常のバックアップから 1 件も復元されなかった不具合を修正（#25）。リストア先に存在しないレコードだけを作成する
+- **KintoneNetLibrary.Backup** の `RestoreMode.Upsert` で、リストア先に存在しないレコードも更新しようとしていた不具合を修正（#25）。存在しない場合は作成する
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
