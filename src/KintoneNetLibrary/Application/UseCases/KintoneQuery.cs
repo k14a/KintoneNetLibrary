@@ -17,7 +17,6 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     #region <<Private values>>
     private readonly List<string> _conditions = [];
     private readonly List<string> _orderBys = [];
-    private string? _orderBy;
     private int? _limit;
     #endregion
 

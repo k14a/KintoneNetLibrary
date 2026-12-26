@@ -82,7 +82,9 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <returns>KintoneQuery インスタンス</returns>
     /// <exception cref="ArgumentException">field が null または空白の場合にスローされます。</exception>
     public KintoneQuery<T> Ascending(string field) {
-        this._orderBy = $"{field} asc";
+        ArgumentException.ThrowIfNullOrWhiteSpace(field);
+        this._orderBys.Clear();
+        this._orderBys.Add($"{field} asc");
         return this;
     }
 
@@ -97,7 +99,9 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <returns>KintoneQuery インスタンス</returns>
     /// <exception cref="ArgumentException">field が null または空白の場合にスローされます。</exception>
     public KintoneQuery<T> Descending(string field) {
-        this._orderBy = $"{field} desc";
+        ArgumentException.ThrowIfNullOrWhiteSpace(field);
+        this._orderBys.Clear();
+        this._orderBys.Add($"{field} desc");
         return this;
     }
     #endregion
