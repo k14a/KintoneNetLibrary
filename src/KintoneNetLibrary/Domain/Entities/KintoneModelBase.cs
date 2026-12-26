@@ -79,14 +79,14 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
     public virtual string Status { get; set; } = string.Empty;
 
     /// <summary>
-    /// レコードのステータス変更日時
-    /// <remarks>KintoneDateTimeクラスを使用して、日時情報を取得できます。</remarks>
+    /// レコードの作業者
+    /// <remarks>kintone の作業者は複数の場合があります。このプロパティには先頭の作業者だけが入ります。</remarks>
     /// </summary>
     public virtual KintoneUser Assignee { get; set; } = new();
 
     /// <summary>
-    /// レコードのステータス変更日時
-    /// <remarks>KintoneDateTimeクラスを使用して、日時情報を取得できます。</remarks>
+    /// レコードのリビジョン番号
+    /// <remarks>読み込み前は -1 です。</remarks>
     /// </summary>
     public virtual int Revision { get; set; } = -1;
 

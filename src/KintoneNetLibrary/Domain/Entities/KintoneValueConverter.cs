@@ -8,6 +8,11 @@ namespace KintoneNetLibrary.Domain.Entities;
 /// </summary>
 public static class KintoneValueConverter {
     /// <summary>
+    /// ユーザー・グループ・組織の code / name を読み込むためのオプション（kintone のキーは小文字）
+    /// </summary>
+    private static readonly JsonSerializerOptions _codeNameOptions = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>
     /// Kintoneのフィールド値をC#の型に変換します。
     /// </summary>
     /// <param name="valueElement">Kintoneのフィールド値を表すJsonElement</param>
@@ -78,9 +83,13 @@ public static class KintoneValueConverter {
             (Type t, JsonValueKind.String) when t == typeof(decimal?) => decimal.TryParse(str, out var d) ? d : null,
             (Type t, JsonValueKind.Number) when t == typeof(decimal) => valueElement.TryGetDecimal(out var d) ? d : 0m,
             (Type t, JsonValueKind.Number) when t == typeof(decimal?) => valueElement.TryGetDecimal(out var d) ? d : null,
-            (Type t, JsonValueKind.Object) when t == typeof(KintoneUser) => JsonSerializer.Deserialize<KintoneUser>(valueElement.GetRawText()),
-            (Type t, JsonValueKind.Object) when t == typeof(KintoneGroup) => JsonSerializer.Deserialize<KintoneGroup>(valueElement.GetRawText()),
-            (Type t, JsonValueKind.Object) when t == typeof(KintoneOrganization) => JsonSerializer.Deserialize<KintoneOrganization>(valueElement.GetRawText()),
+            (Type t, JsonValueKind.Object) when t == typeof(KintoneUser) => JsonSerializer.Deserialize<KintoneUser>(valueElement.GetRawText(), _codeNameOptions),
+            // 作業者のように配列で返るフィールドを単一のユーザーで受け取る場合は、先頭のユーザーを使う
+            (Type t, JsonValueKind.Array) when t == typeof(KintoneUser) => valueElement.EnumerateArray()
+                .Select(u => JsonSerializer.Deserialize<KintoneUser>(u.GetRawText(), _codeNameOptions))
+                .FirstOrDefault(),
+            (Type t, JsonValueKind.Object) when t == typeof(KintoneGroup) => JsonSerializer.Deserialize<KintoneGroup>(valueElement.GetRawText(), _codeNameOptions),
+            (Type t, JsonValueKind.Object) when t == typeof(KintoneOrganization) => JsonSerializer.Deserialize<KintoneOrganization>(valueElement.GetRawText(), _codeNameOptions),
             (Type t, JsonValueKind.Array) when IsStringListType(t) => valueElement.EnumerateArray().Select(e => e.GetString()!).ToList(),
             (Type t, JsonValueKind.Array) when typeof(IList<KintoneFile>).IsAssignableFrom(t) =>
                 valueElement.EnumerateArray()
