@@ -1,7 +1,5 @@
-﻿using System.Text;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Net.Http.Json;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
 using Microsoft.Extensions.Logging;
@@ -23,17 +21,8 @@ public partial class KintoneApi : IKintoneApi
     /// <exception cref="KintoneException">カーソル作成に失敗した場合にスローされます</exception>
     public async Task<string> CreateCursorAsync(Dictionary<string, object> body)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{this.GetBaseUri()}{KintoneApiEndpoints.Cursor}");
-        this.SetHeaders(request);
-        request.Content = JsonContent.Create(body, options: this._jsonOptions);
-
-        using var resp = await this._httpClient.SendAsync(request);
-        var json = await resp.Content.ReadAsStringAsync();
-
-        if (!resp.IsSuccessStatusCode)
-        {
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
+        var json = await this.SendForJsonAsync(
+            this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.Cursor, JsonSerializer.Serialize(body, this._jsonOptions)));
 
         var created = JsonSerializer.Deserialize<CursorCreated>(json, this._jsonOptions);
         return created?.Id ?? throw new KintoneException("Cursor Id が取得できませんでした。");
@@ -67,35 +56,6 @@ public partial class KintoneApi : IKintoneApi
     }
 
     /// <summary>
-    /// カーソルを取得します。
-    /// </summary>
-    /// <param name="cursorId">取得するカーソルのId</param>
-    /// <returns>取得したカーソルのJSON文字列</returns>
-    /// <exception cref="KintoneException">カーソル取得に失敗した場合にスローされます</exception>
-    private async Task<string> FetchCursorAsync(string cursorId)
-    {
-        var endpoint = $"records/cursor.json?id={cursorId}";
-        var requestUri = $"{this.GetBaseUri()}{endpoint}";
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
-
-        var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
-
-        if (this._logger != null) { _logDebugException(this._logger, $"FetchCursorRawJson received: {json}", null); }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = KintoneErrorConverter.Parse(json);
-            if (this._logger != null) { _logErrorException(this._logger, $"FetchCursorRawJson failed: {error.Message}", null); }
-            throw new KintoneException(error);
-        }
-
-        return json;
-    }
-
-    /// <summary>
     /// カーソルをストリームで取得します。
     /// </summary>
     /// <param name="cursorId">取得するカーソルのId</param>
@@ -113,11 +73,7 @@ public partial class KintoneApi : IKintoneApi
     /// <exception cref="KintoneException">カーソル取得に失敗した場合にスローされます</exception>
     private async Task<Stream> FetchCursorStreamAsync(string cursorId)
     {
-        var endpoint = $"records/cursor.json?id={cursorId}";
-        var requestUri = $"{this.GetBaseUri()}{endpoint}";
-
-        var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-        this.SetHeaders(request);
+        var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.Cursor, $"id={cursorId}");
 
         var response = await this._httpClient.SendAsync(
             request,
@@ -141,14 +97,8 @@ public partial class KintoneApi : IKintoneApi
     /// <exception cref="KintoneException">カーソル削除に失敗した場合にスローされます</exception>
     public async Task<string> DeleteCursorJsonAsync(string json)
     {
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"{this.GetBaseUri()}{KintoneApiEndpoints.Cursor}")
-        {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
-        };
-
-        this.SetHeaders(request);
-
-        var response = await this._httpClient.SendAsync(request);
+        using var request = this.CreateJsonRequest(HttpMethod.Delete, KintoneApiEndpoints.Cursor, json);
+        using var response = await this._httpClient.SendAsync(request);
         var responseJson = await response.Content.ReadAsStringAsync();
 
         if (!response.IsSuccessStatusCode)
@@ -202,10 +152,9 @@ public partial class KintoneApi : IKintoneApi
         }
         finally
         {
-            var deleteRequestJson = JsonSerializer.Serialize(new { id = cursorId }, this._jsonOptions);
             try
             {
-                await this.DeleteCursorJsonAsync(deleteRequestJson);
+                await this.DeleteCursorAsync(cursorId);
             }
             catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01"))
             {
@@ -232,7 +181,9 @@ public partial class KintoneApi : IKintoneApi
         bool hasNext;
         using (var doc = await JsonDocument.ParseAsync(page))
         {
-            hasNext = doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean();
+            hasNext =
+                (doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean()) ||
+                (doc.RootElement.TryGetProperty("done", out var doneProp) && !doneProp.GetBoolean());
         }
 
         page.Position = 0;

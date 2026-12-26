@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
-using KintoneNetLibrary.Infrastructure.Helpers;
+using KintoneNetLibrary.Infrastructure.Internal;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
 
@@ -98,8 +98,7 @@ public partial class KintoneApi : IKintoneApi {
         fileCnt.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         content.Add(fileCnt, "file", safeFileName);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, this.BuildRequestUri("file.json"));
-        this.SetHeaders(request);
+        using var request = this.CreateRequest(HttpMethod.Post, KintoneApiEndpoints.File);
         request.Content = content;
 
         using var resp = await this._httpClient.SendAsync(request, cancellationToken);
@@ -155,11 +154,8 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentException("fileKey must not be empty.");
         }
 
-        var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
+        using var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.File, $"fileKey={Uri.EscapeDataString(fileKey)}");
         try {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            this.SetHeaders(request);
-
             using var resp = await this._httpClient.SendAsync(request);
             if (!resp.IsSuccessStatusCode) {
                 throw new KintoneException(KintoneErrorConverter.Parse(await resp.Content.ReadAsStringAsync()));
@@ -187,10 +183,8 @@ public partial class KintoneApi : IKintoneApi {
         if (fileKey == string.Empty) {
             throw new ArgumentException("fileKey must not be empty.");
         }
-        var uri = this.BuildRequestUri("file.json", $"fileKey={Uri.EscapeDataString(fileKey)}");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        this.SetHeaders(request);
+        using var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.File, $"fileKey={Uri.EscapeDataString(fileKey)}");
 
         var resp = await this._httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
 

@@ -1,6 +1,4 @@
 ﻿using KintoneNetLibrary.Domain.Entities;
-using KintoneNetLibrary.Infrastructure.Converters;
-using Microsoft.Extensions.Logging;
 using KintoneNetLibrary.Infrastructure.Internal;
 using KintoneNetLibrary.Application.Interfaces;
 
@@ -23,17 +21,9 @@ public partial class KintoneApi : IKintoneApi {
             throw new ArgumentException("JSONデータが空です", nameof(json));
         }
 
-        using var request = this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.AddRecords, json);
-        using var response = await this._httpClient.SendAsync(request);
-        var responseJson = await response.Content.ReadAsStringAsync();
-
-        if (this._logger != null) { _logDebugException(this._logger, $"Received response from Kintone: {responseJson}", null); }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
-        }
-
-        return responseJson;
+        return await this.SendForJsonAsync(
+            this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.AddRecords, json),
+            (logger, response) => _logDebugException(logger, $"Received response from Kintone: {response}", null));
     }
 
     /// <summary>
@@ -45,21 +35,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="ArgumentException">JSONデータが空の場合にスローされます</exception>
     /// <exception cref="KintoneException">Kintone APIからのエラーが発生した場合にスローされます</exception>
     public async Task<string> UpdateAsync<T>(string json) where T : KintoneModelBase<T>, new() {
-        if (string.IsNullOrWhiteSpace(json)) {
-            throw new ArgumentException("更新対象JSONが空です", nameof(json));
-        }
-
-        using var request = this.CreateJsonRequest(HttpMethod.Put, KintoneApiEndpoints.UpdateRecords, json);
-        using var response = await this._httpClient.SendAsync(request);
-        var responseJson = await response.Content.ReadAsStringAsync();
-
-        if (this._logger != null) { _logDebugException(this._logger, $"Received response: {responseJson}", null); }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
-        }
-
-        return responseJson;
+        return await this.RawUpdateAsync(json);
     }
 
     /// <summary>
@@ -70,16 +46,8 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="ArgumentException">JSONデータが空の場合にスローされます</exception>
     /// <exception cref="KintoneException">Kintone APIからのエラーが発生した場合にスローされます</exception>
     public async Task<string> DeleteAsync(string json) {
-        using var request = this.CreateJsonRequest(HttpMethod.Delete, KintoneApiEndpoints.DeleteRecords, json);
-        using var response = await this._httpClient.SendAsync(request);
-        var responseJson = await response.Content.ReadAsStringAsync();
-
-        if (this._logger != null) { _logDebugException(this._logger, $"Delete response: {responseJson}", null); }
-
-        if (!response.IsSuccessStatusCode) {
-            throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
-        }
-
-        return responseJson;
+        return await this.SendForJsonAsync(
+            this.CreateJsonRequest(HttpMethod.Delete, KintoneApiEndpoints.DeleteRecords, json),
+            (logger, response) => _logDebugException(logger, $"Delete response: {response}", null));
     }
 }
