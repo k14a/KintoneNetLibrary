@@ -6,6 +6,7 @@ using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
 using KintoneNetLibrary.Infrastructure.Helpers;
+using KintoneNetLibrary.Infrastructure.Internal;
 using KintoneNetLibrary.Application.Interfaces;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
@@ -123,6 +124,19 @@ public partial class KintoneApi : IKintoneApi {
     }
 
     /// <summary>
+    /// 認証情報を付けてリクエストを作成します
+    /// </summary>
+    /// <param name="method">HTTPメソッド</param>
+    /// <param name="path">APIのパス</param>
+    /// <param name="query">クエリ文字列</param>
+    /// <returns>作成したリクエスト</returns>
+    private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? query = null) {
+        var request = new HttpRequestMessage(method, this.BuildRequestUri(path, query));
+        this.SetHeaders(request);
+        return request;
+    }
+
+    /// <summary>
     /// JSON を本文とするリクエストを、認証情報を付けて作成します
     /// </summary>
     /// <param name="method">HTTPメソッド</param>
@@ -130,35 +144,33 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="json">本文のJSON</param>
     /// <returns>作成したリクエスト</returns>
     private HttpRequestMessage CreateJsonRequest(HttpMethod method, string path, string json) {
-        var request = new HttpRequestMessage(method, this.BuildRequestUri(path)) {
-            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
-        };
-        this.SetHeaders(request);
+        var request = this.CreateRequest(method, path);
+        request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         return request;
     }
 
     /// <summary>
-    /// GETリクエストを送信し、レスポンスのJSONを返します
+    /// リクエストを送信し、レスポンスのJSONを返します。送信したリクエストは破棄します
     /// </summary>
-    /// <param name="uri">リクエスト先のURI</param>
+    /// <param name="request">送信するリクエスト</param>
+    /// <param name="onReceived">レスポンスを受信したときに、成功・失敗にかかわらず呼び出す処理（ログの記録用）</param>
     /// <returns>レスポンスのJSON文字列</returns>
-    /// <exception cref="KintoneException">APIリクエストが失敗した場合にスローされます</exception>
-    private async Task<string> SendGetAsync(Uri uri) {
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        this.SetHeaders(request);
+    /// <exception cref="KintoneException">Kintone APIからのエラーが発生した場合にスローされます</exception>
+    private async Task<string> SendForJsonAsync(HttpRequestMessage request, Action<ILogger, string>? onReceived = null) {
+        using (request) {
+            using var response = await this._httpClient.SendAsync(request);
+            var json = await response.Content.ReadAsStringAsync();
 
-        using var response = await this._httpClient.SendAsync(request);
-        var json = await response.Content.ReadAsStringAsync();
+            if (this._logger != null) { onReceived?.Invoke(this._logger, json); }
 
-        if (!response.IsSuccessStatusCode) {
-            if(this._logger != null) {
-                _logErrorException(this._logger, $"API request failed. StatusCode: {response.StatusCode}, Response: {json}", null);
+            if (!response.IsSuccessStatusCode) {
+                throw new KintoneException(KintoneErrorConverter.Parse(json));
             }
-            throw new KintoneException(KintoneErrorConverter.Parse(json));
-        }
 
-        return json;
+            return json;
+        }
     }
+
     #region <<Protected methods>>
     /// <summary>
     /// HttpClientの初期化
@@ -178,9 +190,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>構築されたBaseUri</returns>
     /// <exception cref="InvalidOperationException">ドメインが設定されていない場合にスローされます</exception>
     protected Uri GetBaseUri() {
-        if (string.IsNullOrWhiteSpace(this._access.Domain)) { throw new InvalidOperationException("Domain is not set."); }
-        var guestPath = this._access.GuestSpaceId > 0 ? $"guest/{this._access.GuestSpaceId}/" : string.Empty;
-        return new Uri($"https://{this._access.Domain.TrimEnd('/')}/k/{guestPath}v1/");
+        return KintoneApiEndpoints.BuildBaseUri(this._access.Domain, this._access.GuestSpaceId);
     }
     /// <summary>
     /// AppIdを取得します
