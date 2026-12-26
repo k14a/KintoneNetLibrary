@@ -1,0 +1,220 @@
+#nullable enable
+abstract KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.CommentPrefix.get -> string!
+abstract KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.FileExtension.get -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpCodeEmitter
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpCodeEmitter.CSharpCodeEmitter(KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapperFactory! mapperFactory, KintoneNetLibrary.CodeGen.Application.Interfaces.IXmlCommentBuilder! xml, KintoneNetLibrary.CodeGen.Application.Interfaces.ISubTableEmitter! subTableEmitter, KintoneNetLibrary.CodeGen.Application.Interfaces.IHelperClassEmitter! helperEmitter, KintoneNetLibrary.Domain.Interfaces.IDateTimeProvider? clock = null, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Application.Emitters.CSharpCodeEmitter!>? logger = null) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpCodeEmitter.Emit(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema! schema, KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions! options, KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter! nameConverter) -> KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpCodeEmitter.Language.get -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpHelperClassEmitter
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpHelperClassEmitter.CSharpHelperClassEmitter(Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Application.Emitters.CSharpHelperClassEmitter!>! logger) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpHelperClassEmitter.EmitHelperClasses(KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions! options) -> System.Collections.Generic.IEnumerable<KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass!>!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpNameConverter
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpNameConverter.CSharpNameConverter() -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpNameConverter.LoadNameTable(KintoneNetLibrary.CodeGen.Domain.Models.NameTable! table) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpNameConverter.ToClassName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpNameConverter.ToPropertyName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpSubTableEmitter
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpSubTableEmitter.CSharpSubTableEmitter(KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapperFactory! mapperFactory, KintoneNetLibrary.CodeGen.Application.Interfaces.IXmlCommentBuilder! xml, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Application.Emitters.CSharpSubTableEmitter!>! logger) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpSubTableEmitter.EmitSubTable(string! name, KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema! subTable, KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions! options, KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter! nameConverter) -> KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpTypeMapper
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpTypeMapper.CSharpTypeMapper() -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpTypeMapper.Map(KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata! field) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpTypeMapper.MapType(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field, bool useKintoneNetLibrary, string! subTableClassName = "") -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpXmlCommentBuilder
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpXmlCommentBuilder.BuildForField(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpXmlCommentBuilder.BuildForSubTable(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema! subTable) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.CSharpXmlCommentBuilder.CSharpXmlCommentBuilder(Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Application.Emitters.CSharpXmlCommentBuilder!>! logger) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonCodeEmitter
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonCodeEmitter.Emit(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema! schema, KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions! options, KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter! nameConverter) -> KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult!
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonCodeEmitter.Language.get -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonCodeEmitter.PythonCodeEmitter(KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapperFactory! mapperFactory, KintoneNetLibrary.Domain.Interfaces.IDateTimeProvider? clock = null, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Application.Emitters.PythonCodeEmitter!>? logger = null) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonNameConverter
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonNameConverter.LoadNameTable(KintoneNetLibrary.CodeGen.Domain.Models.NameTable! table) -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonNameConverter.PythonNameConverter() -> void
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonNameConverter.ToClassName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonNameConverter.ToPropertyName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonTypeMapper
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonTypeMapper.Map(KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata! field) -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonTypeMapper.MapType(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field, bool useTypeHint, string! subTableClassName = "") -> string!
+KintoneNetLibrary.CodeGen.Application.Emitters.PythonTypeMapper.PythonTypeMapper() -> void
+KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter
+KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter.Emit(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema! schema, KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions! options, KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter! nameConverter) -> KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter.Language.get -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitterFactory
+KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitterFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang) -> KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter!
+KintoneNetLibrary.CodeGen.Application.Interfaces.IHelperClassEmitter
+KintoneNetLibrary.CodeGen.Application.Interfaces.IHelperClassEmitter.EmitHelperClasses(KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions! options) -> System.Collections.Generic.IEnumerable<KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass!>!
+KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataConverter
+KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataConverter.Convert(KintoneNetLibrary.Domain.Entities.KintoneAppMetadata! metadata) -> KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema!
+KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataLoader
+KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataLoader.LoadAsync(string! fieldsJsonPath, string! layoutJsonPath) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter.ToClassName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter.ToPropertyName(string! label, string! code, bool tableTemplate = false) -> string!
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverterFactory
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverterFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang, KintoneNetLibrary.CodeGen.Domain.Models.NameTable? nameTable = null) -> KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter!
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameTableApplicable
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameTableApplicable.LoadNameTable(KintoneNetLibrary.CodeGen.Domain.Models.NameTable! table) -> void
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameTableGenerator
+KintoneNetLibrary.CodeGen.Application.Interfaces.INameTableGenerator.Generate(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema! schema) -> KintoneNetLibrary.CodeGen.Domain.Models.NameTable!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider.CompareAsync(KintoneNetLibrary.Domain.Entities.KintoneAppMetadata! backupSchema, string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff!>!>!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider.GetMetadataAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider.GetSchemaAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema!>!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISubTableEmitter
+KintoneNetLibrary.CodeGen.Application.Interfaces.ISubTableEmitter.EmitSubTable(string! name, KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema! subTable, KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions! options, KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter! nameConverter) -> KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapper
+KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapper.Map(KintoneNetLibrary.Domain.Entities.KintoneFieldMetadata! field) -> string!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapper.MapType(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field, bool useLibrary, string! subTableClassName = "") -> string!
+KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapperFactory
+KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapperFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang) -> KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapper!
+KintoneNetLibrary.CodeGen.Application.Interfaces.IXmlCommentBuilder
+KintoneNetLibrary.CodeGen.Application.Interfaces.IXmlCommentBuilder.BuildForField(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field) -> string!
+KintoneNetLibrary.CodeGen.Application.Interfaces.IXmlCommentBuilder.BuildForSubTable(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema! subTable) -> string!
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages.CSharp = 0 -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages.Go = 3 -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages.Java = 4 -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages.Python = 1 -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages.TypeScript = 2 -> KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.FieldNameMapping() -> void
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.FieldType.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Label.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Label.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Property.get -> string?
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Property.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.SubTable.get -> string?
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.SubTable.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Type.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping.Type.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass.ClassName.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass.ClassName.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass.Code.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass.Code.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass.GeneratedHelperClass() -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.GeneratedModelResult() -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.HelperClasses.get -> System.Collections.Generic.List<KintoneNetLibrary.CodeGen.Domain.Models.GeneratedHelperClass!>!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.HelperClasses.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.MainModelCode.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.MainModelCode.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.Revision.get -> int
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.Revision.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.SubTableModels.get -> System.Collections.Generic.List<KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel!>!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedModelResult.SubTableModels.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel.ClassName.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel.ClassName.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel.Code.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel.Code.set -> void
+KintoneNetLibrary.CodeGen.Domain.Models.GeneratedSubTableModel.GeneratedSubTableModel() -> void
+KintoneNetLibrary.CodeGen.Domain.Models.NameTable
+KintoneNetLibrary.CodeGen.Domain.Models.NameTable.Merge(KintoneNetLibrary.CodeGen.Domain.Models.NameTable! other) -> void
+KintoneNetLibrary.CodeGen.Domain.Models.NameTable.NameTable() -> void
+KintoneNetLibrary.CodeGen.Domain.Models.NameTable.Set(string! fieldCode, KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping! mapping) -> void
+KintoneNetLibrary.CodeGen.Domain.Models.NameTable.TryGet(string! fieldCode) -> KintoneNetLibrary.CodeGen.Domain.Models.FieldNameMapping?
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.CodeEmitterOptions() -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.GenerateEnums.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.GenerateEnums.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.HeaderComment.get -> string?
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.HeaderComment.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.MainClassName.get -> string?
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.MainClassName.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.SplitHelperFiles.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.SplitHelperFiles.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.SplitSubTableFiles.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.SplitSubTableFiles.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.CSharpEmitterOptions() -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.Namespace.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.Namespace.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.NullableEnabled.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.NullableEnabled.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UseKintoneNetLibrary.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UseKintoneNetLibrary.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UsePartial.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UsePartial.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UseRecord.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.UseRecord.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.ModuleName.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.ModuleName.set -> void
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.PythonEmitterOptions() -> void
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.UseTypeHint.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.UseTypeHint.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.AppId.get -> int
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.AppId.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.AppName.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.AppName.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.Fields.get -> System.Collections.Generic.List<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema!>!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.Fields.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.KintoneAppSchema() -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.Revision.get -> int
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.Revision.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.SubTables.get -> System.Collections.Generic.List<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema!>!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema.SubTables.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.DecimalPlaces.get -> int?
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.DecimalPlaces.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.FieldCode.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.FieldCode.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.FieldType.get -> KintoneNetLibrary.Domain.Enums.KintoneFieldType
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.FieldType.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.IsSubTable.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.KintoneFieldSchema() -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Label.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Label.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Options.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Options.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Required.get -> bool
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema.Required.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.FieldCode.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.FieldCode.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.Fields.get -> System.Collections.Generic.List<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema!>!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.Fields.set -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.KintoneSubTableSchema() -> void
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.Label.get -> string!
+KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneSubTableSchema.Label.set -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.CodeEmitterFactory
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.CodeEmitterFactory.CodeEmitterFactory(System.Collections.Generic.IEnumerable<KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter!>! emitters) -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.CodeEmitterFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang) -> KintoneNetLibrary.CodeGen.Application.Interfaces.ICodeEmitter!
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.NameConverterFactory
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.NameConverterFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang, KintoneNetLibrary.CodeGen.Domain.Models.NameTable? nameTable = null) -> KintoneNetLibrary.CodeGen.Application.Interfaces.INameConverter!
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.NameConverterFactory.NameConverterFactory(System.IServiceProvider! provider) -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.TypeMapperFactory
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.TypeMapperFactory.Create(KintoneNetLibrary.CodeGen.Domain.Enums.GenerateLanguages lang) -> KintoneNetLibrary.CodeGen.Application.Interfaces.ITypeMapper!
+KintoneNetLibrary.CodeGen.Infrastructure.Factories.TypeMapperFactory.TypeMapperFactory() -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider
+KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider.CompareAsync(KintoneNetLibrary.Domain.Entities.KintoneAppMetadata! backupSchema, string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff!>!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider.GetMetadataAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider.GetSchemaAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider.LocalJsonSchemaProvider(string! fieldsJsonPath, KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataLoader! metadataLoader, KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataConverter! converter, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Infrastructure.Services.LocalJsonSchemaProvider!>! logger) -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataConverter
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataConverter.Convert(KintoneNetLibrary.Domain.Entities.KintoneAppMetadata! metadata) -> KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataConverter.MetadataConverter() -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataLoader
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataLoader.LoadAsync(string! fieldsJsonPath, string! layoutJsonPath) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.MetadataLoader.MetadataLoader(KintoneNetLibrary.Domain.Interfaces.IKintoneFieldParser! fieldParser, KintoneNetLibrary.Domain.Interfaces.IKintoneLayoutParser! layoutParser) -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.NameTableGenerator
+KintoneNetLibrary.CodeGen.Infrastructure.Services.NameTableGenerator.Generate(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema! schema) -> KintoneNetLibrary.CodeGen.Domain.Models.NameTable!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.NameTableGenerator.NameTableGenerator() -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider.CompareAsync(KintoneNetLibrary.Domain.Entities.KintoneAppMetadata! backupSchema, string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<KintoneNetLibrary.Domain.Entities.KintoneMetadataDiff!>!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider.GetMetadataAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider.GetSchemaAsync(string! domain, string! apiToken, int appId) -> System.Threading.Tasks.Task<KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneAppSchema!>!
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider.SchemaProvider(KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi! metadataApi, KintoneNetLibrary.CodeGen.Application.Interfaces.IMetadataConverter! converter, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.CodeGen.Infrastructure.Services.SchemaProvider!>! logger) -> void
+KintoneNetLibrary.CodeGen.Infrastructure.Services.SystemFieldService
+override KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.CommentPrefix.get -> string!
+override KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.EnsureDefaults(int appId) -> void
+override KintoneNetLibrary.CodeGen.Domain.Options.CSharpEmitterOptions.FileExtension.get -> string!
+override KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.CommentPrefix.get -> string!
+override KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.EnsureDefaults(int appId) -> void
+override KintoneNetLibrary.CodeGen.Domain.Options.PythonEmitterOptions.FileExtension.get -> string!
+static KintoneNetLibrary.CodeGen.Infrastructure.Services.SystemFieldService.IsSystemField(KintoneNetLibrary.CodeGen.Domain.Schemas.KintoneFieldSchema! field) -> bool
+virtual KintoneNetLibrary.CodeGen.Domain.Options.CodeEmitterOptions.EnsureDefaults(int appId) -> void
