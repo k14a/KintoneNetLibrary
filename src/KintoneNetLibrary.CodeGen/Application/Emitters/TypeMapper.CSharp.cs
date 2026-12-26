@@ -93,8 +93,8 @@ public class CSharpTypeMapper : ITypeMapper {
             KintoneFieldType.DropDown => "string",
 
             KintoneFieldType.UserSelect => "List<KintoneUser>",
-            KintoneFieldType.OrganizationSelect => "List<string>",
-            KintoneFieldType.GroupSelect => "List<string>",
+            KintoneFieldType.OrganizationSelect => "List<KintoneOrganization>",
+            KintoneFieldType.GroupSelect => "List<KintoneGroup>",
 
             KintoneFieldType.File => "List<KintoneFile>",
 

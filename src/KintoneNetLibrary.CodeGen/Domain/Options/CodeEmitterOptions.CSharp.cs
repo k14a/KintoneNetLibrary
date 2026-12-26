@@ -12,6 +12,7 @@ public class CSharpEmitterOptions : CodeEmitterOptions {
     /// <summary>
     /// record を使用するか（false の場合は class）
     /// </summary>
+    /// <remarks>メインモデルだけに適用する。<see cref="UseKintoneNetLibrary"/> が true の場合は、基底クラスを継承するため常に class を生成する。</remarks>
     public bool UseRecord { get; set; } = false;
 
     /// <summary>
@@ -27,6 +28,7 @@ public class CSharpEmitterOptions : CodeEmitterOptions {
     /// <summary>
     /// KintoneNetLibrary を使用するか（false の場合 pure モード）
     /// </summary>
+    /// <remarks>true の場合、接続情報（Access）とアプリ ID（AppId）は生成しないため、partial class などで利用側が実装する。</remarks>
     public bool UseKintoneNetLibrary { get; set; } = true;
 
     /// <summary>

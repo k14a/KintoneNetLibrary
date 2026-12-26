@@ -45,7 +45,8 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
         sb.AppendLine();
 
         // class name
-        var rawName = $"SubTable{this._converter!.ToClassName(name, string.Empty, tableTemplate: false)}";
+        // C# のキーワードを避けるために付く先頭の "@" は、接頭辞を付けると不要になるため取り除く
+        var rawName = $"SubTable{this._converter!.ToClassName(name, string.Empty, tableTemplate: false).TrimStart('@')}";
         rawName = this.MakeUniqueClassName(rawName);
         var className = rawName;
 
@@ -92,9 +93,11 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
     /// <param name="options">エミッターオプション</param>
     private void EmitUsingSection(StringBuilder sb, CSharpEmitterOptions options) {
         sb.AppendLine("using System;");
+        sb.AppendLine("using System.Collections.Generic;");
         if (options.UseKintoneNetLibrary) {
             sb.AppendLine("using KintoneNetLibrary.Domain.Entities;");
             sb.AppendLine("using KintoneNetLibrary.Domain.Access;");
+            sb.AppendLine("using KintoneNetLibrary.Domain.Enums;");
         }
         sb.AppendLine();
     }

@@ -199,7 +199,8 @@ public static class KintoneModelValidator {
                         throw new InvalidOperationException($"ユーザー・組織・グループ選択型フィールド '{prop.Name}' の値が null です。空でも IList<KintoneUser> として初期化してください。");
                     }
 
-                    if (value is not IList<KintoneUser>) {
+                    // List<KintoneGroup> と List<KintoneOrganization> も許容する
+                    if (value is not IEnumerable<KintoneUser>) {
                         throw new InvalidOperationException($"フィールド '{prop.Name}' は IList<KintoneUser> 型として定義してください。現在の型: {value.GetType().FullName}");
                     }
                     break;
@@ -284,7 +285,7 @@ public static class KintoneModelValidator {
             // SubTable 内の構造化フィールドも再帰的にチェック
             switch (attr.FieldType) {
                 case KintoneFieldType.File:
-                    if (prop.PropertyType != typeof(IList<KintoneFile>)) {
+                    if (!typeof(IList<KintoneFile>).IsAssignableFrom(prop.PropertyType)) {
                         throw new InvalidOperationException(
                             $"サブテーブル行 '{rowType.Name}' の File フィールド '{prop.Name}' は IList<KintoneFile> 型である必要があります。");
                     }
@@ -293,28 +294,28 @@ public static class KintoneModelValidator {
                 case KintoneFieldType.CheckBox:
                 case KintoneFieldType.MultiSelect:
                 case KintoneFieldType.Category:
-                    if (prop.PropertyType != typeof(IList<string>)) {
+                    if (!typeof(IList<string>).IsAssignableFrom(prop.PropertyType)) {
                         throw new InvalidOperationException(
                             $"サブテーブル行 '{rowType.Name}' の複数選択フィールド '{prop.Name}' は IList<string> 型である必要があります。");
                     }
                     break;
 
                 case KintoneFieldType.UserSelect:
-                    if (prop.PropertyType != typeof(IList<KintoneUser>)) {
+                    if (!typeof(IList<KintoneUser>).IsAssignableFrom(prop.PropertyType)) {
                         throw new InvalidOperationException(
                             $"サブテーブル行 '{rowType.Name}' のユーザー選択フィールド '{prop.Name}' は IList<KintoneUser> 型である必要があります。");
                     }
                     break;
 
                 case KintoneFieldType.OrganizationSelect:
-                    if (prop.PropertyType != typeof(IList<KintoneOrganization>)) {
+                    if (!typeof(IList<KintoneOrganization>).IsAssignableFrom(prop.PropertyType)) {
                         throw new InvalidOperationException(
                             $"サブテーブル行 '{rowType.Name}' の組織選択フィールド '{prop.Name}' は IList<KintoneOrganization> 型である必要があります。");
                     }
                     break;
 
                 case KintoneFieldType.GroupSelect:
-                    if (prop.PropertyType != typeof(IList<KintoneGroup>)) {
+                    if (!typeof(IList<KintoneGroup>).IsAssignableFrom(prop.PropertyType)) {
                         throw new InvalidOperationException(
                             $"サブテーブル行 '{rowType.Name}' のグループ選択フィールド '{prop.Name}' は IList<KintoneGroup> 型である必要があります。");
                     }
