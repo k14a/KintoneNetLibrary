@@ -42,7 +42,7 @@ public interface IKintoneModelCrudService {
     /// レコードを検索します
     /// </summary>
     /// <typeparam name="T">Kintoneモデルの型</typeparam>
-    /// <param name="ids">検索するレコードのIdリスト</param>
+    /// <param name="ids">検索するレコードのIdリスト。null の場合は Id で絞り込みません。空のリストで、クエリも指定しない場合は、空の結果を返します</param>
     /// <param name="query">検索クエリ</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <returns>検索結果を含むレコードのリスト</returns>

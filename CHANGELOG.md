@@ -22,6 +22,9 @@
 
 ### Changed
 
+- `FindAsync` / `FindByIdsAsync` に空の Id リストだけを渡した場合、全件取得ではなく空の結果を返すように変更（null の場合は従来どおり全件取得）
+- `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
+- **破壊的変更**: `KintoneDateTime` の日時を UTC に変換して送信するように変更。`DateTimeKind.Unspecified` の値は実行環境の現地時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること。UTC の時刻を渡す場合は `DateTimeKind.Utc` を指定すること
 - **破壊的変更**: `KintoneQuery`（`Where` / `In` / `Equal` / `WhereEquals` / `WhereIdsEquals` など）、`RawFindByFieldAsync`、`RawFindByIdsAsync` で、文字列の値に含まれる `"` と `\` を `\` でエスケープするように変更。これまで利用側でエスケープしてから値を渡していた場合は、二重にエスケープされるため、利用側のエスケープ処理を削除すること
 - `SaveAsync` / `SaveWithRetryAsync` の保存前の既存レコード取得を、更新キーの値 100 件以下かつ URL エンコード後 4000 文字以下（`KintoneConstants.KintoneFindQueryMaxLength`）ごとに分割し、取得するフィールドを `$id` / `$revision` / 更新キーに絞るように変更
 - `FindByIdsAsync` / `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` で 101 件以上を取得する場合、100 件ずつ GET で取得して結合するように変更（`FindByIdsAsync` はカーソル API を使わなくなり、`fieldCodes` が反映されるようになった）
@@ -33,6 +36,11 @@
 
 ### Fixed
 
+- `RecordId` が未設定のモデルだけを `DeleteAsync` に渡すと、アプリの全レコードが削除対象になっていた不具合を修正（#12）
+- 日時フィールドを読み込んでそのまま更新すると、実行環境の時差の分だけ日時がずれていた不具合を修正（#13）
+- 日付フィールドを `KintoneDateTime` で定義した場合に、日時の形式で送信していた不具合を修正（日付だけを送信する）
+- サブテーブルの行 Id が読み込み時に失われ、更新時に空文字列で送信されていた不具合を修正（#14）。新しい行と新規作成では行 Id を送信しない
+- `KintoneQuery` で OR を含む条件を AND と組み合わせた場合に、括弧が付かず条件の意味が変わっていた不具合を修正（#15）
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正

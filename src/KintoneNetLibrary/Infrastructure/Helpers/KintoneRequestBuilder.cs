@@ -29,7 +29,7 @@ public static class KintoneRequestBuilder {
 
         var body = new {
             app = appId,
-            records = list.Select(r => r.ToKintoneRecord())
+            records = list.Select(r => r.BuildKintoneRecord(includeSubTableRowIds: false))
         };
 
         return JsonSerializer.Serialize(body, _jsonOptions);

@@ -3,6 +3,7 @@ using KintoneNetLibrary.Domain.Access;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Domain.Enums;
+using KintoneNetLibrary.Infrastructure.Helpers;
 using Xunit;
 
 namespace KintoneNetLibrary.Tests.Entities;
@@ -32,6 +33,9 @@ public class KintoneModelBaseRecordBuilderTests {
 
         [KintoneItem(fieldCode: "SubTableNotUploadable", fieldType: KintoneFieldType.SubTable, IsUpload = false)]
         public IEnumerable<DummySubTableItem>? SubTableNotUploadable { get; set; }
+
+        [KintoneItem(fieldCode: "DateField", fieldType: KintoneFieldType.Date)]
+        public KintoneDateTime DateField { get; set; } = new();
     }
 
     /// <summary>
@@ -145,7 +149,45 @@ public class KintoneModelBaseRecordBuilderTests {
 
         var json = SerializeField(model, "SubTableUploadable");
 
-        Assert.Equal("{\"value\":[{\"id\":\"\",\"value\":{\"Text\":{\"value\":\"dummy\"}}}]}", json);
+        Assert.Equal("{\"value\":[{\"value\":{\"Text\":{\"value\":\"dummy\"}}}]}", json);
+    }
+
+    /// <summary>
+    /// 行 Id を持つサブテーブルの行は、行 Id 付きで送信される（#14）。
+    /// </summary>
+    [Fact]
+    public void ToKintoneRecordWhenSubTableRowHasIdSendsId() {
+        var model = new DummyModel {
+            SubTableUploadable = [new DummySubTableItem { Id = "55", Text = "dummy" }]
+        };
+
+        var json = SerializeField(model, "SubTableUploadable");
+
+        Assert.Equal("{\"value\":[{\"id\":\"55\",\"value\":{\"Text\":{\"value\":\"dummy\"}}}]}", json);
+    }
+
+    /// <summary>
+    /// 更新では行 Id を送信し、新規作成では別のレコードの行 Id を送信しない（#14）。
+    /// </summary>
+    [Fact]
+    public void BuildJsonSendsSubTableRowIdOnlyOnUpdate() {
+        var model = new DummyModel {
+            RecordId = "1",
+            SubTableUploadable = [new DummySubTableItem { Id = "55", Text = "dummy" }]
+        };
+
+        Assert.Contains("\"id\":\"55\"", KintoneRequestBuilder.BuildUpdateJson([model]));
+        Assert.DoesNotContain("\"id\"", KintoneRequestBuilder.BuildCreateJson([model]));
+    }
+
+    /// <summary>
+    /// 日付フィールドに KintoneDateTime を使った場合、時刻や時差の変換を含めず日付だけを送信する。
+    /// </summary>
+    [Fact]
+    public void ToKintoneRecordWhenDateFieldIsKintoneDateTimeSendsDateOnly() {
+        var model = new DummyModel { DateField = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local) };
+
+        Assert.Equal("{\"value\":\"2026-01-01\"}", SerializeField(model, "DateField"));
     }
     #endregion
 }

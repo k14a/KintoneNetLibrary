@@ -40,6 +40,18 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     }
 
     /// <summary>
+    /// 論理演算の片側の式を処理します。AND の中にある OR は、優先順位が変わらないよう括弧で囲みます。
+    /// </summary>
+    /// <param name="operand">処理する式</param>
+    /// <param name="parentType">親の論理演算の種類</param>
+    private void VisitLogicalOperand(Expression operand, ExpressionType parentType) {
+        var needsParentheses = parentType == ExpressionType.AndAlso && operand.NodeType == ExpressionType.OrElse;
+        if (needsParentheses) { this._queryBuilder.Append('('); }
+        this.Visit(operand);
+        if (needsParentheses) { this._queryBuilder.Append(')'); }
+    }
+
+    /// <summary>
     /// バイナリ式を処理します。
     /// </summary>
     /// <param name="node">バイナリ式のノード</param>
@@ -48,9 +60,9 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     protected override Expression VisitBinary(BinaryExpression node) {
         // 論理演算（AND/OR）なら再帰的に処理
         if (node.NodeType == ExpressionType.AndAlso || node.NodeType == ExpressionType.OrElse) {
-            this.Visit(node.Left);
+            this.VisitLogicalOperand(node.Left, node.NodeType);
             this._queryBuilder.Append(node.NodeType == ExpressionType.AndAlso ? " and " : " or ");
-            this.Visit(node.Right);
+            this.VisitLogicalOperand(node.Right, node.NodeType);
             return node;
         }
 

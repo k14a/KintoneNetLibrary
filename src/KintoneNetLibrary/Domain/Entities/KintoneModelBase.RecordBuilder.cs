@@ -14,6 +14,15 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
     /// </summary>
     /// <returns>フィールドコードをキー、value形式の辞書</returns>
     public Dictionary<string, object> ToKintoneRecord() {
+        return this.BuildKintoneRecord(includeSubTableRowIds: true);
+    }
+
+    /// <summary>
+    /// Kintoneに送信するためのJSONレコード形式に変換する
+    /// </summary>
+    /// <param name="includeSubTableRowIds">サブテーブルの行 Id を含めるかどうか。新規作成では、読み込み元のレコードの行 Id を送らないよう false を指定する</param>
+    /// <returns>フィールドコードをキー、value形式の辞書</returns>
+    internal Dictionary<string, object> BuildKintoneRecord(bool includeSubTableRowIds) {
         var record = new Dictionary<string, object>();
 
         foreach (var prop in this.GetType().GetProperties()) {
@@ -53,10 +62,13 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
                             valueDict[itemAttr.ResolveFieldCode(itemProp)] = new { value = fieldValue };
                         }
 
-                        return new {
-                            id = item.Id ?? "",  // Idがnullなら空文字列
-                            value = valueDict
-                        };
+                        // 新しい行は行 Id を省略する
+                        var row = new Dictionary<string, object>();
+                        if (includeSubTableRowIds && !string.IsNullOrEmpty(item.Id)) {
+                            row["id"] = item.Id;
+                        }
+                        row["value"] = valueDict;
+                        return row;
                     }).ToList();
 
                     record[fieldCode] = new { value = subTableArray };
@@ -76,7 +88,10 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
 
             var fieldValueObj = prop.GetValue(this);
             object? fieldValueFinal;
-            if (fieldValueObj is IKintoneFieldConverter conv) {
+            if (fieldValueObj is KintoneDateTime dateValue && attr.FieldType == KintoneFieldType.Date) {
+                // 日付フィールドでは、UTC への変換で日付が変わらないよう日付だけを送信する
+                fieldValueFinal = dateValue.ToJson(KintoneFieldType.Date);
+            } else if (fieldValueObj is IKintoneFieldConverter conv) {
                 fieldValueFinal = conv.ToJson();
             } else {
                 fieldValueFinal = fieldValueObj;

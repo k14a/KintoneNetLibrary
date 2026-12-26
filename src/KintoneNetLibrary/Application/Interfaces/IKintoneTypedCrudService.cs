@@ -17,7 +17,7 @@ public interface IKintoneTypedCrudService<T> where T : KintoneModelBase<T>, new(
     /// <summary>
     /// Kintoneモデルのレコードを検索します。
     /// </summary>
-    /// <param name="ids">検索するレコードのIdリスト（オプション）</param>
+    /// <param name="ids">検索するレコードのIdリスト（オプション）。null の場合は Id で絞り込みません。空のリストで、他の条件も指定しない場合は、空の結果を返します</param>
     /// <param name="query">検索クエリ（オプション）</param>
     /// <param name="kintoneQuery">Kintoneクエリオブジェクト（オプション）</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト（オプション）</param>

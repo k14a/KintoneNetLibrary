@@ -60,6 +60,12 @@ public abstract partial class KintoneModelBase<TSelf> : KintoneModelHookBase whe
                     }
 
                     subItem.LoadFromJsonDictionary(rowDict);
+
+                    // 更新時に既存の行として送信できるよう、行 Id を保持する
+                    if (row.TryGetProperty("id", out var rowId) && rowId.ValueKind == JsonValueKind.String) {
+                        subItem.Id = rowId.GetString()!;
+                    }
+
                     listInstance.Add(subItem);
                 }
 

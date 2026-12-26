@@ -135,7 +135,7 @@ public class KintoneTypedCrudService<T>(
     /// <summary>
     /// Kintoneモデルのレコードを検索します。
     /// </summary>
-    /// <param name="ids">検索対象のレコードIdのリスト（オプション）</param>
+    /// <param name="ids">検索対象のレコードIdのリスト（オプション）。null の場合は Id で絞り込みません。空のリストで、他の条件も指定しない場合は、空の結果を返します</param>
     /// <param name="query">検索クエリ文字列（オプション）</param>
     /// <param name="kintoneQuery">型安全なクエリビルダー（オプション）</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト（オプション）</param>
@@ -163,6 +163,10 @@ public class KintoneTypedCrudService<T>(
                     var records = KintoneResponseParser.ParseRecords<T>(json);
                     return records ?? [];
                 }
+
+            } else if (ids != null && string.IsNullOrEmpty(query) && kintoneQuery == null) {
+                // 空の Id リストは「対象なし」を表す。全件取得にすると、意図しないレコードまで対象になるため空を返す
+                return [];
 
             } else if (!string.IsNullOrEmpty(query)) {
                 var json = await this._repository.FindByQueryAsync(model, query);
@@ -310,11 +314,20 @@ public class KintoneTypedCrudService<T>(
                 await model.RunBeforeDeleteHookAsync();
             }
 
-            var target = validateExistence ? await this.PrepareValidatedTargets(models) : models;
-
             var result = new KintoneDeleteResult();
+
+            // RecordId がないモデルは削除対象を特定できないため、API を呼ばずに失敗として扱う
+            var candidates = models.Where(m => !string.IsNullOrWhiteSpace(m.RecordId)).ToList();
+            result.Failed.AddRange(Enumerable.Range(0, models.Count - candidates.Count).Select(_ => new KintoneDeleteFailure {
+                ErrorMessage = "RecordId is not set.",
+                Reason = KintoneDeleteFailureReason.RecordNotFound
+            }));
+            if (candidates.Count == 0) { return result; }
+
+            var target = validateExistence ? await this.PrepareValidatedTargets(candidates) : candidates;
+
             if (validateExistence) {
-                var failures = KintoneTypedCrudService<T>.CollectNotFoundFailures(models, target);
+                var failures = KintoneTypedCrudService<T>.CollectNotFoundFailures(candidates, target);
                 result.Failed.AddRange(failures);
             }
 
