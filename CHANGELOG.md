@@ -41,6 +41,10 @@
 - 日付フィールドを `KintoneDateTime` で定義した場合に、日時の形式で送信していた不具合を修正（日付だけを送信する）
 - サブテーブルの行 Id が読み込み時に失われ、更新時に空文字列で送信されていた不具合を修正（#14）。新しい行と新規作成では行 Id を送信しない
 - `KintoneQuery` で OR を含む条件を AND と組み合わせた場合に、括弧が付かず条件の意味が変わっていた不具合を修正（#15）
+- `KintoneQuery` でフィールドを式で指定した場合（`Where` / `In` / `IsNull` / `OrderBy` など）と `FieldRef` で、`FieldCode` ではなくプロパティ名を出力していた不具合を修正（#16）
+- `KintoneQuery` の `Where` で、否定（`!`）が無視され、逆の条件になっていた不具合を修正（#29）。`!list.Contains(x.Field)` は `not in`、比較の否定は逆の演算子で出力し、変換できない否定は `NotSupportedException` にする
+- `KintoneQuery` の `Where` で、変数に付けた単項演算子（`-value` など）が無視されていた不具合を修正
+- `KintoneQuery` の `Where` で、配列の `Contains` が C# 14 以降で正しいクエリにならない不具合を修正
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
