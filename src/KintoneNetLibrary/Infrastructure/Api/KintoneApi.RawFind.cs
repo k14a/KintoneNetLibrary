@@ -429,178 +429,20 @@ public partial class KintoneApi : IKintoneApi {
         writer.WritePropertyName("records");
         writer.WriteStartArray();
 
-        while (true) {
-            using var stream = await this.FetchCursorStreamAsync(cursor);
+        // 1 ページ（最大 500 件）ずつ読み込んで書き込む。途中で失敗した場合のカーソルの削除は StreamCursorAsync で行う
+        await foreach (var page in this.StreamCursorAsync(cursor)) {
+            using var doc = await JsonDocument.ParseAsync(page);
+            if (!doc.RootElement.TryGetProperty("records", out var records)) { continue; }
 
-            var hasNext = this.ReadRecordsAndNextFromCursorStream(stream, record => {
+            foreach (var record in records.EnumerateArray()) {
                 record.WriteTo(writer);
-            });
-
-            if (!hasNext) { break; }
+            }
+            await writer.FlushAsync();
         }
 
         writer.WriteEndArray();
         writer.WriteEndObject();
-        writer.Flush();
-    }
-
-    /// <summary>
-    /// カーソルストリームからレコードと next を読み取る
-    /// </summary>
-    /// <param name="stream">カーソルストリーム</param>
-    /// <param name="onRecord">レコードを処理するデリゲート</param>
-    /// <returns>次のレコードが存在するかどうか</returns>
-    private bool ReadRecordsAndNextFromCursorStream(Stream stream, Action<JsonElement> onRecord) {
-        bool hasNext = false;
-
-        byte[] buffer = new byte[64 * 1024];
-        byte[] leftover = Array.Empty<byte>();
-
-        int bytesRead;
-        bool insideRecords = false;
-
-        JsonReaderState state = default;
-
-        try {
-            while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0) {
-                // leftover + buffer を結合
-                var data = new byte[leftover.Length + bytesRead];
-                Buffer.BlockCopy(leftover, 0, data, 0, leftover.Length);
-                Buffer.BlockCopy(buffer, 0, data, leftover.Length, bytesRead);
-
-                // ★ state を維持する
-                var reader = new Utf8JsonReader(data, isFinalBlock: false, state);
-
-                while (reader.Read()) {
-                    if (reader.TokenType == JsonTokenType.PropertyName) {
-                        if (reader.ValueTextEquals("next")) {
-                            reader.Read();
-                            hasNext = reader.GetBoolean();
-                        } else if (reader.ValueTextEquals("records")) {
-                            reader.Read(); // StartArray
-                            insideRecords = true;
-                        }
-                        continue;
-                    }
-
-                    if (insideRecords && reader.TokenType == JsonTokenType.StartObject) {
-                        // ★ チャンクをまたいでも壊れない JSON オブジェクト読み取り
-                        using var doc = ReadOneJsonObject(ref reader, stream, ref state, ref leftover);
-                        onRecord(doc.RootElement.Clone());
-                    }
-                }
-
-                // ★ 次チャンクに渡す leftover を更新
-                leftover = data.AsSpan((int)reader.BytesConsumed).ToArray();
-
-                // ★ state を保存
-                state = reader.CurrentState;
-            }
-
-            return hasNext;
-        } catch (Exception ex) {
-            if(this._logger != null) {
-                _logErrorException(this._logger, "Error while reading records from cursor stream.", ex);
-            }
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Utf8JsonReader を使って、チャンクをまたいで 1 つの JSON オブジェクトを読み取る
-    /// </summary>
-    /// <param name="reader">現在の Utf8JsonReader</param>
-    /// <param name="stream">カーソルストリーム</param>
-    /// <param name="state">現在の JsonReaderState</param>
-    /// <param name="leftover">前のチャンクからの残りのデータ</param>
-    /// <returns></returns>
-    /// <exception cref="JsonException"></exception>
-    private static JsonDocument ReadOneJsonObject(
-        ref Utf8JsonReader reader,
-        Stream stream,
-        ref JsonReaderState state,
-        ref byte[] leftover) {
-        using var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-
-        int depth = 0;
-
-        // StartObject はすでに reader.TokenType == StartObject
-        writer.WriteStartObject();
-        depth++;
-
-        while (true) {
-            // 現在のチャンクを読み進める
-            while (reader.Read()) {
-                switch (reader.TokenType) {
-                    case JsonTokenType.StartObject:
-                        writer.WriteStartObject();
-                        depth++;
-                        break;
-
-                    case JsonTokenType.EndObject:
-                        writer.WriteEndObject();
-                        depth--;
-                        if (depth == 0) {
-                            writer.Flush();
-                            ms.Position = 0;
-                            return JsonDocument.Parse(ms);
-                        }
-                        break;
-
-                    case JsonTokenType.StartArray:
-                        writer.WriteStartArray();
-                        break;
-
-                    case JsonTokenType.EndArray:
-                        writer.WriteEndArray();
-                        break;
-
-                    case JsonTokenType.PropertyName:
-                        writer.WritePropertyName(reader.GetString()!);
-                        break;
-
-                    case JsonTokenType.String:
-                        writer.WriteStringValue(reader.GetString());
-                        break;
-
-                    case JsonTokenType.Number:
-                        writer.WriteNumberValue(reader.GetDouble());
-                        break;
-
-                    case JsonTokenType.True:
-                    case JsonTokenType.False:
-                        writer.WriteBooleanValue(reader.GetBoolean());
-                        break;
-
-                    case JsonTokenType.Null:
-                        writer.WriteNullValue();
-                        break;
-                }
-            }
-
-            // 現在のチャンクを読み切ったので次のチャンクを読む
-            byte[] buffer = new byte[64 * 1024];
-            int bytesRead = stream.Read(buffer, 0, buffer.Length);
-
-            if (bytesRead == 0) {
-                throw new JsonException("Incomplete JSON object in stream.");
-            }
-
-            // leftover と結合して次の Utf8JsonReader に渡す
-            var data = new byte[leftover.Length + bytesRead];
-            Buffer.BlockCopy(leftover, 0, data, 0, leftover.Length);
-            Buffer.BlockCopy(buffer, 0, data, leftover.Length, bytesRead);
-
-            // 新しい reader を作成（state を維持）
-            reader = new Utf8JsonReader(data, isFinalBlock: false, state);
-
-            // 次チャンクに備えて leftover を更新
-            leftover = data.AsSpan((int)reader.BytesConsumed).ToArray();
-
-            // state を更新
-            state = reader.CurrentState;
-        }
+        await writer.FlushAsync();
     }
 
     /// <summary>

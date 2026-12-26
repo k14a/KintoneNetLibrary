@@ -69,6 +69,7 @@
 - `FieldCode` を省略したプロパティが、レコードの読み込みで値が設定されず、書き込みでは空のフィールドコードで送信されていた不具合を修正（プロパティ名をフィールドコードとして扱う）
 - README の対応ランタイムとサンプルコードを、現在の実装に合わせて修正（#27）。対応ランタイムは .NET 10 以降とする
 - 更新キーを持つレコードと持たないレコードを混ぜて `SaveAsync` / `SaveWithRetryAsync` で保存すると、更新キーを持たず `RecordId` を持つレコードが新規作成されていた不具合を修正（`RecordId` で更新する）
+- `RawFindAllAsync` / `RawFindByQueryAsync` / `RawFindByFieldAsync` と、それぞれの `AsStreamAsync` で 101 件以上のレコードを取得すると、応答の大きさや届き方によって例外になっていた不具合を修正。取得の途中で失敗した場合に、カーソルが削除されずに残る不具合も修正
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
 - CodeGen の C# 出力で、必要な `using` がない、サブテーブルの行クラス名がメインモデルと一致しないなどの理由で、生成したモデルをコンパイルできなかった不具合を修正（#26）。`UseRecord` は `record` を出力し、`KintoneModelBase` を継承する場合は `class` にする
