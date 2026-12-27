@@ -1,18 +1,6 @@
 using System.CommandLine;
+using KBackup.Cli;
 using KBackup.Cli.Commands;
-using KBackup.Core;
-using KBackup.Core.Interfaces;
-using KBackup.Infrastructure;
-using KintoneNetLibrary.Application.Interfaces;
-using KintoneNetLibrary.Backup.Application.Interfaces;
-using KintoneNetLibrary.Backup.Infrastructure.Services;
-using KintoneNetLibrary.CodeGen.Application.Interfaces;
-using KintoneNetLibrary.CodeGen.Infrastructure.Services;
-using KintoneNetLibrary.Domain.Interfaces;
-
-using KintoneNetLibrary.Infrastructure.Api;
-using KintoneNetLibrary.Infrastructure.Factories;
-using KintoneNetLibrary.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -27,26 +15,9 @@ builder.Services.AddLogging(config => {
 });
 
 // -----------------------------
-// DI: KintoneNetLibrary 系
+// DI: kbackup / KintoneNetLibrary
 // -----------------------------
-builder.Services.AddTransient<IBackupService, BackupService>();
-builder.Services.AddTransient<IRestoreService, RestoreService>();
-builder.Services.AddHttpClient();
-builder.Services.AddTransient<ISchemaProvider, SchemaProvider>();
-builder.Services.AddTransient<IKintoneFieldParser, KintoneFieldParser>();
-builder.Services.AddTransient<IMetadataConverter, MetadataConverter>();
-builder.Services.AddTransient<IKintoneApiFactory, KintoneApiFactory>();
-builder.Services.AddTransient<IKintoneAccessFactory, KintoneAccessFactory>();
-builder.Services.AddTransient<IKintoneAppMetadataApi, KintoneAppMetadataApi>();
-
-// -----------------------------
-// DI: kbackup Core / Infrastructure
-// -----------------------------
-builder.Services.AddSingleton<IBackupUseCase, BackupUseCase>();
-builder.Services.AddSingleton<IRestoreUseCase, RestoreUseCase>();
-builder.Services.AddSingleton<KintoneRepository>();
-builder.Services.AddSingleton<IBackupKintoneRepository>(p => p.GetRequiredService<KintoneRepository>());
-builder.Services.AddSingleton<IRestoreKintoneRepository>(p => p.GetRequiredService<KintoneRepository>());
+builder.Services.AddKBackup();
 
 var host = builder.Build();
 
