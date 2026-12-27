@@ -77,4 +77,15 @@ public class OptionsResolverTests {
         Assert.False(options.ValidateOnly);
         Assert.Equal(100, options.BatchSize);
     }
+
+    /// <summary>
+    /// --restore-files false の指定が、リストアの要求まで伝わる
+    /// </summary>
+    [Fact]
+    public void Restore_RestoreFilesFalse_IsPassedToRequest() {
+        var options = RestoreOptionsResolver.Resolve(ParseRestore("--backup-dir", ".", "--restore-files", "false"), config: null);
+
+        Assert.False(options.RestoreFiles);
+        Assert.False(RestoreRequestFactory.Create(options).RestoreFiles);
+    }
 }

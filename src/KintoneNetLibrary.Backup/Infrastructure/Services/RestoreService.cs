@@ -268,10 +268,14 @@ public sealed class RestoreService(
 
             var isUpdate = this.Options.Mode == RestoreMode.Upsert && IsExisting(node, existingIds);
 
-            foreach (var field in node) {
+            foreach (var field in node.ToList()) {
                 if (field.Value is not JsonObject fieldObj || fieldObj["value"] is not JsonArray values) { continue; }
 
                 switch (fieldObj["type"]?.ToString()) {
+                    case "FILE" when isUpdate && !this.Options.RestoreFiles:
+                        // 省略したフィールドは kintone で変更されないため、リストア先の添付ファイルが残る
+                        node.Remove(field.Key);
+                        break;
                     case "FILE":
                         await this.ReplaceFieldFileKeysAsync(values, recordId, field.Key, result);
                         break;
@@ -323,7 +327,7 @@ public sealed class RestoreService(
     /// <remarks>
     /// 以前のバックアップは、テーブル内の添付ファイルを保存していません。バックアップ元の fileKey は登録に使えないため、
     /// レコードを新規作成する場合は、保存されていない添付ファイルを除きます。
-    /// 既存のレコードを更新する場合は、リストア先の添付ファイルを消さないように、fileKey を変更しません。
+    /// 既存のレコードを更新する場合は、リストア先の添付ファイルを残すため、添付ファイルのフィールドを送信しません。
     /// </remarks>
     /// <param name="row">テーブルの行</param>
     /// <param name="recordId">バックアップ元のレコード Id</param>
@@ -332,34 +336,40 @@ public sealed class RestoreService(
     private async Task ReplaceTableRowFileKeysAsync(JsonObject row, string recordId, bool isUpdate, RestoreResult result) {
         if (row["value"] is not JsonObject fields) { return; }
 
-        foreach (var field in fields) {
+        foreach (var field in fields.ToList()) {
             if (field.Value is not JsonObject fieldObj
                 || fieldObj["type"]?.ToString() != "FILE"
-                || fieldObj["value"] is not JsonArray files
-                || files.Count == 0) { continue; }
+                || fieldObj["value"] is not JsonArray files) { continue; }
 
             if (!this.Options.RestoreFiles) {
-                if (!isUpdate) { files.Clear(); }
+                if (isUpdate) {
+                    fields.Remove(field.Key);
+                } else {
+                    files.Clear();
+                }
                 continue;
             }
+
+            if (files.Count == 0) { continue; }
 
             var directory = AttachmentPath.GetTableRowDirectory(
                 this.Options.BackupRootPath.FullName, recordId, field.Key, row["id"]!.ToString());
             var localNames = GetLocalNames(files);
 
-            // 途中で要素を除いても、ファイル名との対応がずれないように、後ろから処理する
-            for (var i = files.Count - 1; i >= 0; i--) {
-                var file = files[i]!.AsObject();
-                var localFile = new FileInfo(Path.Combine(directory, localNames[i]));
-
-                if (localFile.Exists) {
-                    await this.UploadAndReplaceFileKeyAsync(file, localFile);
-                    continue;
+            if (!Directory.Exists(directory)) {
+                var action = isUpdate ? "リストア先の添付ファイルを変更せずに更新します" : "添付ファイルを除いて登録します";
+                var names = string.Join("、", files.Select(file => file!["name"]!.ToString()));
+                this.AddWarning(result, $"テーブル内の添付ファイルが保存されていないため、{action}: レコード {recordId}、フィールド {field.Key}、ファイル {names}");
+                if (isUpdate) {
+                    fields.Remove(field.Key);
+                } else {
+                    files.Clear();
                 }
+                continue;
+            }
 
-                var action = isUpdate ? "元の fileKey のまま送信します" : "この添付ファイルを除いて登録します";
-                this.AddWarning(result, $"テーブル内の添付ファイルが保存されていないため、{action}: レコード {recordId}、フィールド {field.Key}、ファイル {file["name"]}");
-                if (!isUpdate) { files.RemoveAt(i); }
+            for (var i = 0; i < files.Count; i++) {
+                await this.UploadAndReplaceFileKeyAsync(files[i]!.AsObject(), new FileInfo(Path.Combine(directory, localNames[i])));
             }
         }
     }
@@ -398,7 +408,7 @@ public sealed class RestoreService(
         var details = string.Join(" / ", missing.Take(maxCount)) + (missing.Count > maxCount ? " / ほか" : "");
         throw new FileNotFoundException(
             $"バックアップにない添付ファイルが {missing.Count} 件あるため、レコードを変更せずにリストアを中止しました。"
-            + $"RestoreFiles を false にすると、添付ファイルを空にしてリストアします: {details}");
+            + $"RestoreFiles を false にすると、添付ファイルを除いてリストアします: {details}");
     }
 
     /// <summary>
@@ -650,7 +660,8 @@ public sealed class RestoreService(
                 updateRecord.Remove("$id");
                 updateRecord.Remove("$revision");
 
-                this.RemoveRecordIdFields(updateRecord);
+                // 行 Id を省略すると行が作り直され、送信しない添付ファイルが消えるため、行 Id は残す
+                this.RemoveRecordIdFields(updateRecord, keepRowIds: true);
                 this.RemoveReadonlyFields(updateRecord);
 
                 var wrapper = new JsonObject {
@@ -676,10 +687,11 @@ public sealed class RestoreService(
     }
 
     /// <summary>
-    /// レコード内の $id フィールドを削除します
+    /// レコード内の $id フィールドと、テーブルの行 Id を削除します
     /// </summary>
     /// <param name="obj">レコードデータのオブジェクト</param>
-    private void RemoveRecordIdFields(JsonObject obj) {
+    /// <param name="keepRowIds">テーブルの行 Id を残す場合は true</param>
+    private void RemoveRecordIdFields(JsonObject obj, bool keepRowIds = false) {
         // $id を削除
         obj.Remove("$id");
 
@@ -692,7 +704,7 @@ public sealed class RestoreService(
                     if (rows != null) {
                         foreach (var row in rows) {
                             var rowObj = row!.AsObject();
-                            rowObj.Remove("id"); // ★ 行 Id 削除
+                            if (!keepRowIds) { rowObj.Remove("id"); }
                             this.RemoveRecordIdFields(rowObj["value"]!.AsObject());
                         }
                     }
