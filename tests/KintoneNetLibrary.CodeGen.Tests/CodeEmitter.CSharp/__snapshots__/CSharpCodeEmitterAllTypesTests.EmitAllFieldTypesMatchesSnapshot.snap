@@ -20,7 +20,7 @@ public partial class AllTypesModel
     public string Text { get; set; } = string.Empty;
 
     /// <summary>数量</summary>
-    public int? Number { get; set; }
+    public decimal? Number { get; set; }
 
     /// <summary>日付</summary>
     public DateOnly? Date { get; set; }

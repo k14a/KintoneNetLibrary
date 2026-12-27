@@ -80,7 +80,8 @@ public class CSharpTypeMapper : ITypeMapper {
             KintoneFieldType.MultiLineText => required ? "string" : "string?",
             KintoneFieldType.RichText => required ? "string" : "string?",
 
-            KintoneFieldType.Number => field.DecimalPlaces > 0 ? "decimal?" : "int?",
+            // kintone の数値フィールドには整数と小数の区別がないため、常に decimal? にする
+            KintoneFieldType.Number => "decimal?",
 
             KintoneFieldType.Calc => "string",
 
@@ -124,7 +125,8 @@ public class CSharpTypeMapper : ITypeMapper {
             KintoneFieldType.MultiLineText => "string",
             KintoneFieldType.RichText => "string",
 
-            KintoneFieldType.Number => field.DecimalPlaces > 0 ? "decimal?" : "int?",
+            // kintone の数値フィールドには整数と小数の区別がないため、常に decimal? にする
+            KintoneFieldType.Number => "decimal?",
 
             KintoneFieldType.Calc => "string",
 

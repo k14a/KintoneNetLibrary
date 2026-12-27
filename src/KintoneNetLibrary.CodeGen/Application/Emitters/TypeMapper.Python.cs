@@ -34,8 +34,8 @@ public class PythonTypeMapper : ITypeMapper {
             KintoneFieldType.MultiLineText => "str",
             KintoneFieldType.RichText => "str",
 
-            // 数値
-            KintoneFieldType.Number => "int | None",
+            // 数値（kintone の数値フィールドには整数と小数の区別がないため、常に Decimal にする）
+            KintoneFieldType.Number => "Decimal | None",
 
             // 日付・日時
             KintoneFieldType.Date => "datetime.date | None",

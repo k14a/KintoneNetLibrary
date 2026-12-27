@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using KintoneNetLibrary.Domain.Enums;
 
@@ -79,8 +80,8 @@ public static class KintoneValueConverter {
             (Type t, JsonValueKind.String) when t == typeof(int?) => int.TryParse(str, out var i) ? i : null,
             (Type t, JsonValueKind.Number) when t == typeof(int) => valueElement.TryGetInt32(out var i) ? i : 0,
             (Type t, JsonValueKind.Number) when t == typeof(int?) => valueElement.TryGetInt32(out var i) ? i : null,
-            (Type t, JsonValueKind.String) when t == typeof(decimal) => decimal.TryParse(str, out var d) ? d : 0m,
-            (Type t, JsonValueKind.String) when t == typeof(decimal?) => decimal.TryParse(str, out var d) ? d : null,
+            (Type t, JsonValueKind.String) when t == typeof(decimal) => TryParseDecimal(str, out var d) ? d : 0m,
+            (Type t, JsonValueKind.String) when t == typeof(decimal?) => TryParseDecimal(str, out var d) ? d : null,
             (Type t, JsonValueKind.Number) when t == typeof(decimal) => valueElement.TryGetDecimal(out var d) ? d : 0m,
             (Type t, JsonValueKind.Number) when t == typeof(decimal?) => valueElement.TryGetDecimal(out var d) ? d : null,
             (Type t, JsonValueKind.Object) when t == typeof(KintoneUser) => JsonSerializer.Deserialize<KintoneUser>(valueElement.GetRawText(), _codeNameOptions),
@@ -124,6 +125,16 @@ public static class KintoneValueConverter {
                     }).ToList(),
             _ => throw new NotSupportedException($"JSON の {valueElement.ValueKind} を {targetType.Name} に変換することはできません。")
         };
+    }
+
+    /// <summary>
+    /// kintone の数値の文字列を、実行環境のカルチャに関係なく decimal に変換します。
+    /// </summary>
+    /// <param name="str">変換する文字列</param>
+    /// <param name="value">変換後の値</param>
+    /// <returns>変換できた場合は true</returns>
+    private static bool TryParseDecimal(string? str, out decimal value) {
+        return decimal.TryParse(str, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>

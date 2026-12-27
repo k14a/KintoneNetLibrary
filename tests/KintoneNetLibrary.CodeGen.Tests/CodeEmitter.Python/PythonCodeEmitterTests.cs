@@ -156,6 +156,36 @@ public class PythonCodeEmitterTests {
     }
 
     /// <summary>
+    /// 数値と日付のフィールドがサブテーブルだけにある場合も、必要な import を出力することをテストする。
+    /// </summary>
+    [Fact]
+    public void Emit_PythonModel_ImportsTypesUsedOnlyInSubTable() {
+        var emitter = new PythonCodeEmitter(new FakeTypeMapperFactory(), new FakeClock(), new FakeLogger());
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            AppName = "受注管理",
+            Revision = 3,
+            Fields = [],
+            SubTables = [
+                new KintoneSubTableSchema {
+                    FieldCode = "items",
+                    Label = "明細",
+                    Fields = [
+                        new() { FieldCode = "qty", Label = "数量", FieldType = KintoneFieldType.Number },
+                        new() { FieldCode = "due", Label = "納期", FieldType = KintoneFieldType.Date }
+                    ]
+                }
+            ]
+        };
+
+        var code = emitter.Emit(schema, new PythonEmitterOptions { ModuleName = "order_model", UseTypeHint = true }, new PythonNameConverter()).MainModelCode;
+
+        Assert.Contains("from decimal import Decimal", code);
+        Assert.Contains("import datetime", code);
+        Assert.Contains("qty: Decimal | None", code);
+    }
+
+    /// <summary>
     /// 選択肢の並び順が、実行環境のカルチャに左右されず文字コード順になることをテストする。
     /// </summary>
     /// <param name="cultureName">実行時のカルチャ名</param>

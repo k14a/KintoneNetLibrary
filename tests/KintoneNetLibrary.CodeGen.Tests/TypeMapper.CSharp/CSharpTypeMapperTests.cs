@@ -96,15 +96,16 @@ public class CSharpTypeMapperTests {
     }
 
     /// <summary>
-    /// MapType メソッドが、Number フィールドに対して、DecimalPlaces の値に基づいて "decimal?" または "int?" を返すことを検証するテスト。
+    /// MapType メソッドが、Number フィールドに対して、DecimalPlaces の値に関係なく "decimal?" を返すことを検証するテスト。
     /// </summary>
-    [Fact]
-    public void MapType_LibraryMode_Number_UsesDecimalOrInt() {
-        var decimalField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 2 };
-        var intField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 0 };
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void MapType_LibraryMode_Number_IsAlwaysDecimal(int? decimalPlaces) {
+        var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = decimalPlaces };
 
-        Assert.Equal("decimal?", this._mapper.MapType(decimalField, true));
-        Assert.Equal("int?", this._mapper.MapType(intField, true));
+        Assert.Equal("decimal?", this._mapper.MapType(field, true));
     }
 
     // -----------------------------
@@ -130,14 +131,15 @@ public class CSharpTypeMapperTests {
     }
 
     /// <summary>
-    /// MapType メソッドが、Number フィールドに対して、DecimalPlaces の値に基づいて "decimal?" または "int?" を返すことを検証するテスト。
+    /// MapType メソッドが、Number フィールドに対して、DecimalPlaces の値に関係なく "decimal?" を返すことを検証するテスト。
     /// </summary>
-    [Fact]
-    public void MapType_PureMode_Number_UsesDecimalOrInt() {
-        var decimalField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 3 };
-        var intField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 0 };
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void MapType_PureMode_Number_IsAlwaysDecimal(int? decimalPlaces) {
+        var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = decimalPlaces };
 
-        Assert.Equal("decimal?", this._mapper.MapType(decimalField, false));
-        Assert.Equal("int?", this._mapper.MapType(intField, false));
+        Assert.Equal("decimal?", this._mapper.MapType(field, false));
     }
 }

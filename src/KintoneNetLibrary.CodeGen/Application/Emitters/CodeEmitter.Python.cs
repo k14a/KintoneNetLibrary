@@ -133,8 +133,13 @@ public class PythonCodeEmitter(
     /// <param name="sb">文字列ビルダー</param>
     /// <param name="schema">Kintone アプリスキーマ</param>
     private void EmitImports(StringBuilder sb, KintoneAppSchema schema) {
+        var fieldTypes = schema.Fields.Concat(schema.SubTables.SelectMany(s => s.Fields)).Select(f => f.FieldType).ToHashSet();
+
         sb.AppendLine("from dataclasses import dataclass");
-        if (schema.Fields.Any(f => f.FieldType == KintoneFieldType.Date || f.FieldType == KintoneFieldType.DateTime || f.FieldType == KintoneFieldType.Time)) {
+        if (fieldTypes.Contains(KintoneFieldType.Number)) {
+            sb.AppendLine("from decimal import Decimal");
+        }
+        if (fieldTypes.Overlaps([KintoneFieldType.Date, KintoneFieldType.DateTime, KintoneFieldType.Time])) {
             sb.AppendLine("import datetime");
         }
         sb.AppendLine();
