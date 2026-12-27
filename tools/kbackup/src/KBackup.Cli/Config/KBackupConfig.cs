@@ -23,7 +23,7 @@ public sealed class KBackupConfig {
     /// <summary>
     /// バックアップファイルの出力先ディレクトリ。例: "C:\\backups"。デフォルトはカレントディレクトリ。
     /// </summary>
-    public string OutputDirectory { get; set; } = string.Empty;
+    public string OutputDirectory { get; set; } = ".";
     /// <summary>
     /// ファイルもバックアップするかどうか。デフォルトは <c>true</c>。
     /// </summary>
@@ -49,9 +49,9 @@ public sealed class KBackupConfig {
     /// </summary>
     public string Query { get; set; } = string.Empty;
     /// <summary>
-    /// 分割サイズ。デフォルトは1000。
+    /// 分割サイズ。デフォルトは500（kintone のカーソルで一度に取得できる上限）。
     /// </summary>
-    public int SplitSize { get; set; } = 1000;
+    public int SplitSize { get; set; } = KintoneConstants.CursorFetchLimit;
     #endregion
     #region <<for RestoreRequest>>
     /// <summary>

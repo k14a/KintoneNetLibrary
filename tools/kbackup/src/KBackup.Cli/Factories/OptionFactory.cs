@@ -118,22 +118,22 @@ public static class OptionFactory {
         };
 
     /// <summary>
-    /// バックアップファイルを分割して保存する際のレコード数を指定するオプション。デフォルトはCursorFetchLimit（1000）。このオプションを使用すると、指定したレコード数ごとにバックアップファイルが分割されるようになる。例えば、Splitを1000に設定すると、1000レコードごとに新しいバックアップファイルが作成される。最大値は5000で、それ以上の値を指定すると例外がスローされる。
+    /// バックアップファイルを分割して保存する際のレコード数を指定するオプション。デフォルトはCursorFetchLimit（500）。このオプションを使用すると、指定したレコード数ごとにバックアップファイルが分割されるようになる。例えば、Splitを100に設定すると、100レコードごとに新しいバックアップファイルが作成される。最大値は500で、それを超える値を指定すると例外がスローされる。
     /// </summary>
     public static readonly Option<int> SplitSize =
         new("--split") {
-            Description = $"Number of records per split file. If not specified, all records are saved in a single file. Default is {CursorFetchLimit}. Maximum is 5000.",
+            Description = $"Number of records per split file. Default and maximum are {CursorFetchLimit}.",
             DefaultValueFactory = _ => CursorFetchLimit
         };
     #endregion
 
     #region <<for RestoreCommand>>
     /// <summary>
-    /// 復元するバックアップのルートディレクトリを指定するオプション。必須。例: "backup/AppID000001/20260101_123456"。このディレクトリの下に、復元に必要なファイル（records.json、field_schema.json、files/など）が存在している必要がある。
+    /// 復元するバックアップのルートディレクトリを指定するオプション。必須。例: "backup/AppId000001/20260101_123456"。このディレクトリの下に、復元に必要なファイル（records.json、field_schema.json、files/など）が存在している必要がある。
     /// </summary>
     public static readonly Option<string?> BackupDir =
         new("--backup-dir") {
-            Description = "Root directory of the backup (e.g., backup/AppID000001/20260101_123456)"
+            Description = "Root directory of the backup (e.g., backup/AppId000001/20260101_123456)"
         };
 
     /// <summary>
