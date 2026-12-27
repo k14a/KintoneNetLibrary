@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- 単体テストの対象フレームワーク。.NET 11 の SDK がない環境でも実行できるよう、既定は .NET 10 だけにする。CI では環境変数で .NET 11 を追加する -->
+    <UnitTestTargetFrameworks Condition="'$(UnitTestTargetFrameworks)' == ''">net10.0</UnitTestTargetFrameworks>
+    <!-- 対象フレームワークごとのテストは同じスナップショットを読み書きするため、並列に実行しない -->
+    <TestTfmsInParallel>false</TestTfmsInParallel>
+  </PropertyGroup>
+</Project>
