@@ -24,6 +24,8 @@ public static class KintoneTestHelper {
     /// </summary>
     /// <returns></returns>
     public static KintoneApi CreateApi() {
+        TestAppGuard.EnsureReady();
+
         var cfg = TestEnv.Settings;
         var cli = new HttpClient {
             BaseAddress = new Uri($"https://{cfg.Domain}/k/v1/")
@@ -100,6 +102,8 @@ public static class KintoneTestHelper {
     /// <typeparam name="T">KintoneModelBase を継承したモデルの型</typeparam>
     /// <returns>作成された KintoneTypedCrudService インスタンス</returns>
     public static KintoneTypedCrudService<T> CreateCrudService<T>() where T : KintoneModelBase<T>, new() {
+        TestAppGuard.EnsureReady();
+
         var config = TestEnv.Settings;
         var options = new KintoneExecutionOptions { MaxConcurrency = 2 };
 

@@ -117,6 +117,16 @@ public class BookModel : KintoneModelBase<BookModel> {
     /// </summary>
     [KintoneItem(fieldCode: "DivisionSelect", KintoneFieldType.OrganizationSelect)]
     public IEnumerable<KintoneUser> DivisionSelect { get; set; } = [];
+
+    /// <summary>
+    /// テストの失敗時に表示する文字列を取得します
+    /// </summary>
+    /// <remarks>
+    /// xUnit は、ToString を定義していない型のすべてのプロパティを出力します。
+    /// Access と Account の API トークンが出力されないよう、必要な値だけを返します。
+    /// </remarks>
+    /// <returns>レコードを区別するための値</returns>
+    public override string ToString() => $"BookModel {{ Id = {this.RecordId}, Uuid = {this.Uuid}, Title = {this.Title} }}";
 }
 public class BookModelDetail : KintoneSubTableBase {
     /// <summary>
