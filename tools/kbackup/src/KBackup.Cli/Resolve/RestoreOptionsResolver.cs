@@ -2,7 +2,6 @@ using System.CommandLine;
 using KBackup.Cli.Config;
 using KBackup.Cli.Factories;
 using KBackup.Cli.Options;
-using KintoneNetLibrary.Domain.Common;
 
 namespace KBackup.Cli.Resolve;
 
@@ -20,20 +19,20 @@ public static class RestoreOptionsResolver {
         return new RestoreOptions {
             // BaseKintoneRequest
             SubDomain = OptionResolver.Resolve(result, OptionFactory.SubDomain, config?.SubDomain),
-            AppId = OptionResolver.Resolve(result, OptionFactory.AppId, config?.AppId ?? 0),
+            AppId = OptionResolver.Resolve(result, OptionFactory.AppId, config?.AppId),
             ApiToken = OptionResolver.Resolve(result, OptionFactory.ApiToken, config?.ApiToken),
 
             // RestoreRequest
             BackupDir = OptionResolver.Resolve(result, OptionFactory.BackupDir, config?.BackupDirectory),
-            Mode = OptionResolver.Resolve(result, OptionFactory.Mode, config?.Mode ?? Core.Enums.RestoreMode.Upsert),
-            RestoreFiles = OptionResolver.Resolve(result, OptionFactory.RestoreFiles, config?.RestoreFiles ?? false),
-            Force = OptionResolver.Resolve(result, OptionFactory.Force, config?.Force ?? false),
-            DryRun = OptionResolver.Resolve(result, OptionFactory.DryRun, config?.DryRun ?? false),
-            ValidateOnly = OptionResolver.Resolve(result, OptionFactory.ValidateOnly, config?.ValidateOnly ?? false),
-            BatchSize = OptionResolver.Resolve(result, OptionFactory.BatchSize, config?.BatchSize ?? KintoneConstants.KintoneLimit),
+            Mode = OptionResolver.Resolve(result, OptionFactory.Mode, config?.Mode),
+            RestoreFiles = OptionResolver.Resolve(result, OptionFactory.RestoreFiles, config?.RestoreFiles),
+            Force = OptionResolver.Resolve(result, OptionFactory.Force, config?.Force),
+            DryRun = OptionResolver.Resolve(result, OptionFactory.DryRun, config?.DryRun),
+            ValidateOnly = OptionResolver.Resolve(result, OptionFactory.ValidateOnly, config?.ValidateOnly),
+            BatchSize = OptionResolver.Resolve(result, OptionFactory.BatchSize, config?.BatchSize),
             // Output settings
-            ColorMode = OptionResolver.Resolve(result, OptionFactory.ColorMode, config?.ColorMode ?? Core.Enums.ColorMode.Auto),
-            JsonOutput = OptionResolver.Resolve(result, OptionFactory.JsonOutput, config?.JsonOutput ?? false)
+            ColorMode = OptionResolver.Resolve(result, OptionFactory.ColorMode, config?.ColorMode),
+            JsonOutput = OptionResolver.Resolve(result, OptionFactory.JsonOutput, config?.JsonOutput)
         };
     }
 }

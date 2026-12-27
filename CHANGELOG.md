@@ -53,6 +53,10 @@
 ### Fixed
 
 - **kbackup** がバックアップとリストアの開始時に例外で止まる不具合を修正
+- **kbackup** を設定ファイルなしで使うと、`--download-files` / `--include-field-schema` / `--restore-files` / `--escape` の既定値（`true`）が効かず、添付ファイルとフィールド定義が保存されない不具合を修正。フィールド定義（`fields.json`）のないバックアップはリストアできないため、該当する場合は取り直すこと
+- **KintoneNetLibrary.Backup** の `BackupOptions.SplitSize` と **kbackup** の `--split` の既定値が 1000 で、kintone のカーソルの上限（500 件）を超えていた不具合を修正。既定値を 500 にし、**kbackup** では 501 以上を指定するとエラーにする
+- **kbackup** の設定ファイルで `OutputDirectory` を省略すると、例外になる不具合を修正（カレントディレクトリに保存する）
+- **kmodel** の `diff` が、`raw` で保存したメタデータを読み込めず例外になる不具合を修正
 - `KintoneQuery` の `In` / `NotIn` と `Where` の `Contains` で、kintone が `in` に対応していない日付・時刻・日時のフィールドにも `in` を出力していた不具合を修正（#29）。`=` と `or`（否定は `!=` と `and`）で出力する
 - `KintoneQuery` の `Between` / `NotBetween` で、日付フィールドに日時の形式を出力していた不具合を修正（#29）
 - `KintoneQuery` の `Where` で、リストの中の null を `null` と出力していた不具合を修正（#29）。空の値（`""`）として出力する

@@ -46,7 +46,7 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- backup \
 | `--app-id` | ✓ | アプリ ID |
 | `--api-token` | | API トークン |
 | `--out-dir` | | バックアップ先の親ディレクトリ（デフォルト: `.`） |
-| `--split` | | ファイルあたりのレコード数（デフォルト: 1000、最大: 5000） |
+| `--split` | | ファイルあたりのレコード数（デフォルト: 500、最大: 500） |
 | `--query` | | レコードを絞り込むクエリ式 |
 | `--download-files` | | 添付ファイルをダウンロードするか（デフォルト: `true`） |
 | `--include-field-schema` | | フィールドスキーマを含めるか（デフォルト: `true`） |
@@ -59,7 +59,7 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- restore \
   --sub-domain example \
   --app-id 123 \
   --api-token YOUR_API_TOKEN \
-  --backup-dir backup/AppID000123/20260101_123456
+  --backup-dir backup/AppId000123/20260101_123456
 ```
 
 | オプション | 必須 | 説明 |
@@ -84,20 +84,19 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- restore \
 
 ## 5. Output（生成されるファイル）
 
-バックアップ実行後、次のファイルとディレクトリが生成されます。
-
-- `fields.json`
-- `records/` ディレクトリ（500件ごとに分割されたレコードファイル）
-
-出力ディレクトリの構造例:
+バックアップを実行すると、`--out-dir` の下にアプリと日時（UTC）ごとのディレクトリを作成します。リストアでは、この日時のディレクトリを `--backup-dir` に指定します。
 
 ```
-output/
-  fields.json
-  records/
-    records-00001.json
-    records-00002.json
-    ...
+AppId000123/
+  20260101_123456/
+    manifest.json          # バックアップの情報
+    fields.json            # フィールド定義（リストアに必要）
+    layout.json            # レイアウト
+    data/
+      part_00001.json      # レコード（--split の件数ごとに分割）
+      part_00002.json
+    files/
+      1/Attachments/a.txt  # 添付ファイル（レコード Id / フィールドコード / ファイル名）
 ```
 
 ## 6. How It Works（内部構造の簡単な説明）

@@ -8,7 +8,7 @@ namespace KBackup.Cli.Tests.Factories;
 public class BackupRequestFactoryTests {
     private static BackupOptions CreateValidOptions(
         string? outputDirectory = null,
-        int splitSize = 1000,
+        int splitSize = 500,
         IList<string>? fieldCodes = null,
         int? batchSize = null
     ) => new() {
@@ -38,7 +38,7 @@ public class BackupRequestFactoryTests {
         Assert.Equal("example", result.SubDomain);
         Assert.Equal(1, result.AppId);
         Assert.Equal("token", result.ApiToken);
-        Assert.Equal(1000, result.SplitSize);
+        Assert.Equal(500, result.SplitSize);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class BackupRequestFactoryTests {
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    [InlineData(5001)]
+    [InlineData(501)]
     public void Create_SplitSizeが範囲外の場合_ArgumentOutOfRangeExceptionをスローする(int splitSize) {
         var opts = CreateValidOptions(splitSize: splitSize);
 
@@ -60,8 +60,8 @@ public class BackupRequestFactoryTests {
 
     [Theory]
     [InlineData(1)]
-    [InlineData(1000)]
-    [InlineData(5000)]
+    [InlineData(100)]
+    [InlineData(500)]
     public void Create_SplitSizeが境界値の場合_正常にBackupRequestを生成できる(int splitSize) {
         var opts = CreateValidOptions(splitSize: splitSize);
 
