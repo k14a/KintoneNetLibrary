@@ -1,0 +1,145 @@
+#nullable enable
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.AppId.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.AppId.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.AppRevision.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.AppRevision.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.BackupAt.get -> System.DateTime
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.BackupAt.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.BackupManifest() -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.BackupMode.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.BackupMode.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.FileCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.FileCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.FileFieldCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.FileFieldCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.Options.get -> System.Text.Json.JsonElement
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.Options.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.PartFiles.get -> System.Collections.Generic.IList<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.PartFiles.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.Parts.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.RecordCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.RecordCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.SplitSize.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupManifest.SplitSize.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.ApiToken.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.ApiToken.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.AppId.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.AppId.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.BackupOptions() -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.BatchSize.get -> int?
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.BatchSize.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.DownloadFiles.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.DownloadFiles.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.EscapeUnicode.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.EscapeUnicode.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.FieldCodes.get -> System.Collections.Generic.IList<string!>?
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.FieldCodes.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.FieldSchemaFileName.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.FieldSchemaFileName.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.IncludeFieldSchema.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.IncludeFieldSchema.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.OutputPath.get -> System.IO.DirectoryInfo!
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.OutputPath.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Overwrite.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Overwrite.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Pretty.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Pretty.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Query.get -> string?
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.Query.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.SplitSize.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.SplitSize.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.SubDomain.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.BackupOptions.SubDomain.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.BackedUpDirectory.get -> System.IO.DirectoryInfo!
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.BackedUpDirectory.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.BackupResult() -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Errors.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Errors.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.FileDownloadedCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.FileDownloadedCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.FileFailedCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.FileFailedCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.HasWarnings.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.IsPartialSuccess.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.JsonSaved.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.JsonSaved.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.PartFiles.get -> System.Collections.Generic.IList<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.PartFiles.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Parts.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.RecordCount.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.RecordCount.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.SchemaSaved.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.SchemaSaved.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Skipped.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Skipped.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.SplitSize.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.SplitSize.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Success.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Success.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Warnings.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.BackupResult.Warnings.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.ApiToken.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.ApiToken.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.AppId.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.AppId.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.BackupRootPath.get -> System.IO.DirectoryInfo!
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.BackupRootPath.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.BatchSize.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.BatchSize.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.DryRun.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.DryRun.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.Force.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.Force.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.Mode.get -> KintoneNetLibrary.Backup.Domain.Enums.RestoreMode
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.Mode.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.RestoreFiles.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.RestoreFiles.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.RestoreOptions() -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.SubDomain.get -> string!
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.SubDomain.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.ValidateOnly.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions.ValidateOnly.init -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.AddedRecords.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.AddedRecords.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.DeletedRecords.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.DeletedRecords.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Errors.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Errors.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.FailedFiles.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.FailedFiles.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.HasErrors.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.HasWarnings.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.IsPartialSuccess.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.RestoreResult() -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Success.get -> bool
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Success.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.UpdatedRecords.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.UpdatedRecords.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.UploadedFiles.get -> int
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.UploadedFiles.set -> void
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Warnings.get -> System.Collections.Generic.List<string!>!
+KintoneNetLibrary.Backup.Application.DTOs.RestoreResult.Warnings.set -> void
+KintoneNetLibrary.Backup.Application.Interfaces.IBackupService
+KintoneNetLibrary.Backup.Application.Interfaces.IBackupService.RunBackupAsync(KintoneNetLibrary.Backup.Application.DTOs.BackupOptions! options) -> System.Threading.Tasks.Task<KintoneNetLibrary.Backup.Application.DTOs.BackupResult!>!
+KintoneNetLibrary.Backup.Application.Interfaces.IOperationResult
+KintoneNetLibrary.Backup.Application.Interfaces.IOperationResult.Errors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+KintoneNetLibrary.Backup.Application.Interfaces.IOperationResult.IsPartialSuccess.get -> bool
+KintoneNetLibrary.Backup.Application.Interfaces.IOperationResult.Success.get -> bool
+KintoneNetLibrary.Backup.Application.Interfaces.IOperationResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+KintoneNetLibrary.Backup.Application.Interfaces.IRestoreService
+KintoneNetLibrary.Backup.Application.Interfaces.IRestoreService.RunRestoreAsync(KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions! options) -> System.Threading.Tasks.Task<KintoneNetLibrary.Backup.Application.DTOs.RestoreResult!>!
+KintoneNetLibrary.Backup.Domain.Enums.RestoreMode
+KintoneNetLibrary.Backup.Domain.Enums.RestoreMode.FullReplace = 0 -> KintoneNetLibrary.Backup.Domain.Enums.RestoreMode
+KintoneNetLibrary.Backup.Domain.Enums.RestoreMode.Merge = 2 -> KintoneNetLibrary.Backup.Domain.Enums.RestoreMode
+KintoneNetLibrary.Backup.Domain.Enums.RestoreMode.Upsert = 1 -> KintoneNetLibrary.Backup.Domain.Enums.RestoreMode
+KintoneNetLibrary.Backup.Infrastructure.Services.BackupService
+KintoneNetLibrary.Backup.Infrastructure.Services.BackupService.BackupService(KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider! schemaProvider, KintoneNetLibrary.Application.Interfaces.IKintoneAccessFactory! accessFactory, KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi! metadataApi, KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory! apiFactory, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Backup.Infrastructure.Services.BackupService!>? logger = null) -> void
+KintoneNetLibrary.Backup.Infrastructure.Services.BackupService.RunBackupAsync(KintoneNetLibrary.Backup.Application.DTOs.BackupOptions! options) -> System.Threading.Tasks.Task<KintoneNetLibrary.Backup.Application.DTOs.BackupResult!>!
+KintoneNetLibrary.Backup.Infrastructure.Services.RestoreService
+KintoneNetLibrary.Backup.Infrastructure.Services.RestoreService.RestoreService(KintoneNetLibrary.CodeGen.Application.Interfaces.ISchemaProvider! schemaProvider, KintoneNetLibrary.Application.Interfaces.IKintoneAccessFactory! accessFactory, KintoneNetLibrary.Application.Interfaces.IKintoneAppMetadataApi! metadataApi, KintoneNetLibrary.Domain.Interfaces.IKintoneApiFactory! apiFactory, Microsoft.Extensions.Logging.ILogger<KintoneNetLibrary.Backup.Infrastructure.Services.RestoreService!>? logger = null) -> void
+KintoneNetLibrary.Backup.Infrastructure.Services.RestoreService.RunRestoreAsync(KintoneNetLibrary.Backup.Application.DTOs.RestoreOptions! options) -> System.Threading.Tasks.Task<KintoneNetLibrary.Backup.Application.DTOs.RestoreResult!>!

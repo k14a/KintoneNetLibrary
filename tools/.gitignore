@@ -1,0 +1,8 @@
+# 接続情報を含む設定ファイル
+kbackup.config.json
+kmodel.config.json
+
+# ツールの出力
+App*.metadata.json
+backup/
+generated/

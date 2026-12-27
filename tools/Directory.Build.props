@@ -1,0 +1,7 @@
+<Project>
+  <!-- tools 以下のコマンドラインツールで共通の設定 -->
+  <PropertyGroup>
+    <!-- ツールは NuGet パッケージにしない。src のライブラリと一緒に公開されるのを防ぐ -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

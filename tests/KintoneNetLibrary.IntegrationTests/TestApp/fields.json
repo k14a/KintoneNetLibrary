@@ -1,0 +1,222 @@
+{
+  "properties": {
+    "Title": {
+      "type": "SINGLE_LINE_TEXT",
+      "code": "Title",
+      "label": "タイトル"
+    },
+    "Price": {
+      "type": "NUMBER",
+      "code": "Price",
+      "label": "価格"
+    },
+    "UUID": {
+      "type": "SINGLE_LINE_TEXT",
+      "code": "UUID",
+      "label": "UUID",
+      "unique": true
+    },
+    "Classification": {
+      "type": "DROP_DOWN",
+      "code": "Classification",
+      "label": "分類",
+      "options": {
+        "雑誌": {
+          "label": "雑誌",
+          "index": "0"
+        },
+        "技術書": {
+          "label": "技術書",
+          "index": "1"
+        },
+        "SF": {
+          "label": "SF",
+          "index": "2"
+        }
+      }
+    },
+    "ReleaseDate": {
+      "type": "DATETIME",
+      "code": "ReleaseDate",
+      "label": "発売日時"
+    },
+    "Reviews": {
+      "type": "MULTI_LINE_TEXT",
+      "code": "Reviews",
+      "label": "レビュー"
+    },
+    "Rating": {
+      "type": "NUMBER",
+      "code": "Rating",
+      "label": "レイティング"
+    },
+    "Recommendation": {
+      "type": "RADIO_BUTTON",
+      "code": "Recommendation",
+      "label": "おすすめ度",
+      "options": {
+        "5": {
+          "label": "5",
+          "index": "0"
+        },
+        "4": {
+          "label": "4",
+          "index": "1"
+        },
+        "3": {
+          "label": "3",
+          "index": "2"
+        },
+        "2": {
+          "label": "2",
+          "index": "3"
+        },
+        "1": {
+          "label": "1",
+          "index": "4"
+        }
+      }
+    },
+    "Checkboxes": {
+      "type": "CHECK_BOX",
+      "code": "Checkboxes",
+      "label": "チェックボックス",
+      "options": {
+        "チェック1": {
+          "label": "チェック1",
+          "index": "0"
+        },
+        "チェック2": {
+          "label": "チェック2",
+          "index": "1"
+        },
+        "チェック3": {
+          "label": "チェック3",
+          "index": "2"
+        },
+        "チェック4": {
+          "label": "チェック4",
+          "index": "3"
+        }
+      }
+    },
+    "WebAddress": {
+      "type": "LINK",
+      "code": "WebAddress",
+      "label": "Webアドレス",
+      "protocol": "WEB"
+    },
+    "Telephone": {
+      "type": "LINK",
+      "code": "Telephone",
+      "label": "電話番号",
+      "protocol": "CALL"
+    },
+    "Email": {
+      "type": "LINK",
+      "code": "Email",
+      "label": "メールアドレス",
+      "protocol": "MAIL"
+    },
+    "DateField": {
+      "type": "DATE",
+      "code": "DateField",
+      "label": "日付"
+    },
+    "TimeField": {
+      "type": "TIME",
+      "code": "TimeField",
+      "label": "時刻"
+    },
+    "MultiSelector": {
+      "type": "MULTI_SELECT",
+      "code": "MultiSelector",
+      "label": "複数選択",
+      "options": {
+        "選択肢1": {
+          "label": "選択肢1",
+          "index": "0"
+        },
+        "選択肢2": {
+          "label": "選択肢2",
+          "index": "1"
+        },
+        "選択肢3": {
+          "label": "選択肢3",
+          "index": "2"
+        },
+        "選択肢4": {
+          "label": "選択肢4",
+          "index": "3"
+        },
+        "選択肢5": {
+          "label": "選択肢5",
+          "index": "4"
+        }
+      }
+    },
+    "Files": {
+      "type": "FILE",
+      "code": "Files",
+      "label": "添付ファイル"
+    },
+    "RichText": {
+      "type": "RICH_TEXT",
+      "code": "RichText",
+      "label": "リッチエディター"
+    },
+    "UserSelect": {
+      "type": "USER_SELECT",
+      "code": "UserSelect",
+      "label": "ユーザー選択"
+    },
+    "GroupSelect": {
+      "type": "GROUP_SELECT",
+      "code": "GroupSelect",
+      "label": "グループ選択"
+    },
+    "DivisionSelect": {
+      "type": "ORGANIZATION_SELECT",
+      "code": "DivisionSelect",
+      "label": "組織選択"
+    },
+    "Details": {
+      "type": "SUBTABLE",
+      "code": "Details",
+      "label": "明細",
+      "fields": {
+        "No": {
+          "type": "NUMBER",
+          "code": "No",
+          "label": "番号"
+        },
+        "StoreName": {
+          "type": "SINGLE_LINE_TEXT",
+          "code": "StoreName",
+          "label": "店舗名"
+        },
+        "DeliveryDate": {
+          "type": "DATE",
+          "code": "DeliveryDate",
+          "label": "納品日"
+        },
+        "PackageType": {
+          "type": "CHECK_BOX",
+          "code": "PackageType",
+          "label": "梱包",
+          "options": {
+            "梱包する": {
+              "label": "梱包する",
+              "index": "0"
+            }
+          }
+        },
+        "DetailFiles": {
+          "type": "FILE",
+          "code": "DetailFiles",
+          "label": "明細の添付ファイル"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,177 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using KintoneNetLibrary.Application.Interfaces;
+using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Infrastructure.Converters;
+using KintoneNetLibrary.Infrastructure.Internal;
+using Microsoft.Extensions.Logging;
+
+namespace KintoneNetLibrary.Infrastructure.Api;
+
+/// <summary>
+/// Kintone API のカーソル操作に関する機能を提供します。
+/// </summary>
+public partial class KintoneApi : IKintoneApi {
+    /// <summary>
+    /// カーソルを作成します。
+    /// </summary>
+    /// <param name="body">カーソル作成に必要なパラメータを含む辞書</param>
+    /// <returns>作成されたカーソルのId</returns>
+    /// <exception cref="KintoneException">カーソル作成に失敗した場合にスローされます</exception>
+    public async Task<string> CreateCursorAsync(Dictionary<string, object> body) {
+        var json = await this.SendForJsonAsync(
+            this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.Cursor, JsonSerializer.Serialize(body, this._jsonOptions)));
+
+        var created = JsonSerializer.Deserialize<CursorCreated>(json, this._jsonOptions);
+        return created?.Id ?? throw new KintoneException("カーソル Id が取得できませんでした。");
+    }
+
+    /// <summary>
+    /// カーソルを作成します。
+    /// </summary>
+    /// <param name="query">クエリ文字列</param>
+    /// <param name="fields">取得するフィールドのリスト</param>
+    /// <param name="size">取得する件数</param>
+    /// <returns>作成されたカーソルのId</returns>
+    public Task<string> CreateCursorAsync(string query, IList<string>? fields = null, int? size = null) {
+        var body = new Dictionary<string, object> {
+            { "app", this._appId },
+            { "query", query }
+        };
+
+        if (fields is not null) {
+            body["fields"] = fields;
+        }
+
+        if (size is not null) {
+            body["size"] = size.Value;
+        }
+
+        return this.CreateCursorAsync(body);
+    }
+
+    /// <summary>
+    /// カーソルをストリームで取得します。
+    /// </summary>
+    /// <param name="cursorId">取得するカーソルのId</param>
+    /// <returns>取得したカーソルのストリーム</returns>
+    public Task<Stream> FetchCursorPageAsStreamAsync(string cursorId) {
+        return this.FetchCursorStreamAsync(cursorId);
+    }
+
+    /// <summary>
+    /// カーソルをストリームで取得します。
+    /// </summary>
+    /// <param name="cursorId">取得するカーソルのId</param>
+    /// <returns>取得したカーソルのストリーム</returns>
+    /// <exception cref="KintoneException">カーソル取得に失敗した場合にスローされます</exception>
+    private async Task<Stream> FetchCursorStreamAsync(string cursorId) {
+        var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.Cursor, $"id={cursorId}");
+
+        var response = await this._httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead
+        );
+
+        if (!response.IsSuccessStatusCode) {
+            var json = await response.Content.ReadAsStringAsync();
+            throw new KintoneException(KintoneErrorConverter.Parse(json));
+        }
+
+        return await response.Content.ReadAsStreamAsync();
+    }
+
+    /// <summary>
+    /// カーソルを削除します。
+    /// </summary>
+    /// <param name="json">削除するカーソルのJSON文字列</param>
+    /// <returns>削除されたカーソルのJSON文字列</returns>
+    /// <exception cref="KintoneException">カーソル削除に失敗した場合にスローされます</exception>
+    public async Task<string> DeleteCursorJsonAsync(string json) {
+        using var request = this.CreateJsonRequest(HttpMethod.Delete, KintoneApiEndpoints.Cursor, json);
+        using var response = await this._httpClient.SendAsync(request);
+        var responseJson = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode) {
+            if (this._logger != null) {
+                if (responseJson.Contains("GAIA_CN01", StringComparison.Ordinal)) {
+                    // GAIA_CN01: 全件読み切ったカーソルは自動で消えるため、削除は 404 になる。正常系でも起きるので ERROR ではなく WARN にする。
+                    _logWarn(this._logger, $"削除するカーソルはすでに存在しません（GAIA_CN01）: {responseJson}", null);
+                } else {
+                    _logError(this._logger, $"カーソルの削除に失敗しました: {responseJson}", null);
+                }
+            }
+            throw new KintoneException(KintoneErrorConverter.Parse(responseJson));
+        }
+
+        return responseJson;
+    }
+
+    /// <summary>
+    /// カーソルを削除します。
+    /// </summary>
+    /// <param name="cursorId">削除するカーソルのId</param>
+    /// <returns>削除されたカーソルのJSON文字列</returns>
+    public Task DeleteCursorAsync(string cursorId) {
+        var json = JsonSerializer.Serialize(new { id = cursorId }, this._jsonOptions);
+        return this.DeleteCursorJsonAsync(json);
+    }
+
+    /// <summary>
+    /// カーソルをストリームとして取得します。
+    /// </summary>
+    /// <param name="cursorId">取得するカーソルのId</param>
+    /// <returns>取得したカーソルのストリーム</returns>
+    public async IAsyncEnumerable<Stream> StreamCursorAsync(string cursorId) {
+        try {
+            while (true) {
+                var (page, hasNext) = await this.FetchCursorPageAsMemoryStreamAsync(cursorId);
+                yield return page;
+
+                if (!hasNext) { break; }
+            }
+
+        } finally {
+            try {
+                await this.DeleteCursorAsync(cursorId);
+            } catch (KintoneException ex) when (ex.Detail.Contains("GAIA_CN01")) {
+                // 読み切ったカーソルは削除済み。警告は DeleteCursorJsonAsync で出しているため、ここでは何もしない。
+            }
+        }
+    }
+
+    /// <summary>
+    /// カーソルの 1 ページを取得し、MemoryStream にコピーしてから next を判定します。
+    /// HTTP のレスポンスのストリームは巻き戻せないため、判定後に先頭から読めるよう MemoryStream に移します。
+    /// </summary>
+    /// <param name="cursorId">取得するカーソルのId</param>
+    /// <returns>先頭に巻き戻したページのストリームと、次のページがあるかどうか</returns>
+    private async Task<(MemoryStream Page, bool HasNext)> FetchCursorPageAsMemoryStreamAsync(string cursorId) {
+        var page = new MemoryStream();
+        await using (var httpStream = await this.FetchCursorStreamAsync(cursorId)) {
+            await httpStream.CopyToAsync(page);
+        }
+
+        page.Position = 0;
+        bool hasNext;
+        using (var doc = await JsonDocument.ParseAsync(page)) {
+            hasNext =
+                (doc.RootElement.TryGetProperty("next", out var nextProp) && nextProp.GetBoolean()) ||
+                (doc.RootElement.TryGetProperty("done", out var doneProp) && !doneProp.GetBoolean());
+        }
+
+        page.Position = 0;
+        return (page, hasNext);
+    }
+
+    /// <summary>
+    /// カーソル作成のレスポンス DTO
+    /// </summary>
+    private sealed class CursorCreated {
+        /// <summary>
+        /// 作成したカーソル Id
+        /// </summary>
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = string.Empty;
+    }
+}
