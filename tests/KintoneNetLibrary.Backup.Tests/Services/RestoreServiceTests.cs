@@ -234,6 +234,54 @@ public class RestoreServiceTests {
     }
 
     /// <summary>
+    /// 同名の添付ファイルを、それぞれの内容でアップロードする
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_UploadsEachFileWithSameName() {
+        using var fixture = new RestoreFixture();
+        var uploaded = await RestoreSameNameFilesAsync(fixture, new() { ["a.txt"] = "first", ["a_2.txt"] = "second" });
+
+        Assert.Equal([("a.txt", "first"), ("a.txt", "second")], uploaded.Files);
+        Assert.Empty(uploaded.Result.Warnings);
+    }
+
+    /// <summary>
+    /// 同名の添付ファイルを 1 つしか保存していない以前のバックアップは、これまでどおりリストアし、警告で知らせる
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_OldBackupWithSameName_RestoresWithWarning() {
+        using var fixture = new RestoreFixture();
+        var uploaded = await RestoreSameNameFilesAsync(fixture, new() { ["a.txt"] = "first" });
+
+        Assert.Equal([("a.txt", "first"), ("a.txt", "first")], uploaded.Files);
+        Assert.Contains("a.txt", Assert.Single(uploaded.Result.Warnings));
+    }
+
+    /// <summary>
+    /// a.txt という名前の添付ファイルを 2 つ持つレコードをリストアし、アップロードした名前と内容を取得します
+    /// </summary>
+    private static async Task<(RestoreResult Result, List<(string? Name, string Content)> Files)> RestoreSameNameFilesAsync(
+        RestoreFixture fixture, Dictionary<string, string> savedFiles) {
+        fixture.WriteBackupFiles(["""{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k1"}, {"name": "a.txt", "fileKey": "k2"}]}}"""]);
+        var dir = Directory.CreateDirectory(Path.Combine(fixture.BackupDir.FullName, "files", "1", "File"));
+        foreach (var (name, content) in savedFiles) {
+            await File.WriteAllTextAsync(Path.Combine(dir.FullName, name), content);
+        }
+
+        var files = new List<(string? Name, string Content)>();
+        fixture.ApiMock
+            .Setup(x => x.UploadFileAsync(It.IsAny<Stream>(), It.IsAny<string?>()))
+            .ReturnsAsync((Stream stream, string? name) => {
+                files.Add((name, new StreamReader(stream).ReadToEnd()));
+                return "new-key";
+            });
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+        Assert.Empty(result.Errors);
+        return (result, files);
+    }
+
+    /// <summary>
     /// 登録リクエストに含まれるレコードの Title を検証します
     /// </summary>
     private static void AssertTitles(IEnumerable<string> requests, string[] expected) {
