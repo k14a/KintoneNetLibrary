@@ -217,6 +217,23 @@ public class RestoreServiceTests {
     }
 
     /// <summary>
+    /// ファイル名に使えない文字が含まれる添付ファイルは、バックアップで保存した場所から読み込み、元の名前でアップロードする
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_UploadsFileWithOriginalName() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles(["""{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "../a.txt", "fileKey": "key"}]}}"""]);
+        var dir = Directory.CreateDirectory(Path.Combine(fixture.BackupDir.FullName, "files", "1", "File"));
+        await File.WriteAllTextAsync(Path.Combine(dir.FullName, ".._a.txt"), "content");
+        fixture.ApiMock.Setup(x => x.UploadFileAsync(It.IsAny<Stream>(), It.IsAny<string?>())).ReturnsAsync("new-key");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Empty(result.Errors);
+        fixture.ApiMock.Verify(x => x.UploadFileAsync(It.IsAny<Stream>(), "../a.txt"), Times.Once);
+    }
+
+    /// <summary>
     /// 登録リクエストに含まれるレコードの Title を検証します
     /// </summary>
     private static void AssertTitles(IEnumerable<string> requests, string[] expected) {

@@ -280,11 +280,8 @@ public sealed class RestoreService(
                     var fileNode = fileArray[i]!.AsObject();
                     var fileName = fileNode["name"]!.ToString();
 
-                    var localPath = Path.Combine(
-                        this.Options.BackupRootPath.FullName,
-                        "files",
-                        recordId,
-                        fieldCode,
+                    var localPath = AttachmentPath.GetFile(
+                        AttachmentPath.GetDirectory(this.Options.BackupRootPath.FullName, recordId, fieldCode),
                         fileName
                     );
 

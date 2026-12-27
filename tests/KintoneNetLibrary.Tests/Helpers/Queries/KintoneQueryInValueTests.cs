@@ -79,6 +79,31 @@ public class KintoneQueryInValueTests {
     }
 
     /// <summary>
+    /// Where の比較で、日時の値を日付・時刻のフィールドに合わせた形式で出力することを確認します。
+    /// </summary>
+    [Fact]
+    public void ComparisonUsesFieldFormat() {
+        Assert.Equal("Day = \"2024-01-02\"", Where(x => x.Day == JstTime));
+        Assert.Equal("Day = \"2024-01-02\"", Where(x => JstTime == x.Day));
+        Assert.Equal("Day != \"2024-01-02\"", Where(x => !(x.Day == JstTime)));
+        Assert.Equal("Day >= \"2024-01-02\" and Day < \"2024-02-01\"",
+            Where(x => x.Day >= JstTime && x.Day < new DateTime(2024, 2, 1)));
+        Assert.Equal("Clock = \"03:04\"", Where(x => x.Clock == JstTime));
+
+        // 前の比較のフィールドの種類が、次の比較に影響しない
+        Assert.Equal("Day = \"2024-01-02\" and DateTime = \"2024-01-01T18:04:00Z\"",
+            Where(x => x.Day == JstTime && x.DateTime == JstTime));
+    }
+
+    /// <summary>
+    /// フィールドの種類を指定していない場合は、日時の形式で出力することを確認します。
+    /// </summary>
+    [Fact]
+    public void ComparisonWithoutFieldTypeUsesDateTimeFormat() {
+        Assert.Equal("NoType = \"2024-01-01T18:04:00Z\"", Where(x => x.NoType == JstTime));
+    }
+
+    /// <summary>
     /// ユーザー選択のフィールドは、ユーザーのコードで比較することを確認します。
     /// </summary>
     [Fact]
@@ -211,6 +236,15 @@ public class KintoneQueryInValueTests {
 
         [KintoneItem("DateTime", KintoneFieldType.DateTime)]
         public DateTime DateTime { get; set; }
+
+        [KintoneItem("Day", KintoneFieldType.Date)]
+        public DateTime? Day { get; set; }
+
+        [KintoneItem("Clock", KintoneFieldType.Time)]
+        public DateTime? Clock { get; set; }
+
+        [KintoneItem("NoType")]
+        public DateTime? NoType { get; set; }
 
         [KintoneItem("Date", KintoneFieldType.Date)]
         public KintoneDateTime Date { get; set; } = new();

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using KintoneNetLibrary.Backup.Tests.Helpers;
 using Moq;
 using Xunit;
@@ -67,6 +68,26 @@ public class BackupServiceTests {
 
         Assert.True(result.Success);
         fixture.ApiMock.Verify(x => x.DownloadFileAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>
+    /// 添付ファイルの名前にファイル名に使えない文字が含まれる場合も、フィールドのディレクトリの直下に保存する
+    /// </summary>
+    [Fact]
+    public async Task RunBackupAsync_ReplacesInvalidFileNameChars() {
+        using var fixture = new BackupFixture();
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(AsyncEnumerableHelper.Create([JsonDocument.Parse(
+                """{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "../a.txt", "fileKey": "k1"}, {"name": "b.txt", "fileKey": "k2"}]}}""").RootElement]));
+        fixture.ApiMock.Setup(x => x.DownloadFileAsync(It.IsAny<string>())).ReturnsAsync([1]);
+
+        var result = await fixture.CreateService().RunBackupAsync(fixture.CreateOptions(downloadFiles: true));
+
+        Assert.Equal(2, result.FileDownloadedCount);
+        var filesDir = Path.Combine(result.BackedUpDirectory!.FullName, "files");
+        var files = Directory.GetFiles(filesDir, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal);
+        Assert.Equal([Path.Combine(filesDir, "1", "File", ".._a.txt"), Path.Combine(filesDir, "1", "File", "b.txt")], files);
     }
 
     /// <summary>

@@ -10,6 +10,16 @@ namespace KintoneNetLibrary.Infrastructure.Helpers;
 /// </summary>
 internal static class KintoneFieldExpression {
     /// <summary>
+    /// レコード Id を指定するフィールド
+    /// </summary>
+    private const string RecordIdField = "$id";
+
+    /// <summary>
+    /// レコード Id のプロパティ名（フィールドコードの既定値も同じ）
+    /// </summary>
+    private const string RecordIdProperty = "RecordId";
+
+    /// <summary>
     /// 式が指定するプロパティのフィールドコードを取得します。
     /// </summary>
     /// <remarks>
@@ -66,6 +76,23 @@ internal static class KintoneFieldExpression {
         // 派生クラスでオーバーライドしたプロパティは、式の中では基底クラスのメンバーになるため、モデルの型から取得し直す
         var property = modelType.GetProperties().FirstOrDefault(p => p.Name == member.Name) ?? member as PropertyInfo;
         var attribute = property?.GetCustomAttribute<KintoneItemAttribute>();
-        return (attribute?.ResolveFieldCode(property!) ?? member.Name, attribute?.FieldType);
+        var fieldCode = attribute?.ResolveFieldCode(property!) ?? member.Name;
+        // 種類を指定していない場合は、値の型から判断できるように「不明」として扱う
+        var fieldType = attribute?.FieldType is KintoneFieldType.Unknown ? null : attribute?.FieldType;
+        return (IsRecordId(member, fieldCode) ? RecordIdField : fieldCode, fieldType);
+    }
+
+    /// <summary>
+    /// モデルの基底クラスの、レコード Id のプロパティ（RecordId とその別名の Id）かどうかを判定します。
+    /// </summary>
+    /// <remarks>
+    /// kintone に <c>RecordId</c> というフィールドはないため、クエリでは <c>$id</c> を使います。
+    /// 派生クラスでオーバーライドして別のフィールドコードを指定した場合は、その指定を優先します。
+    /// </remarks>
+    private static bool IsRecordId(MemberInfo member, string fieldCode) {
+        return member.Name is RecordIdProperty or "Id"
+            && fieldCode is RecordIdProperty or "Id"
+            && member.DeclaringType is { IsGenericType: true } type
+            && type.GetGenericTypeDefinition() == typeof(KintoneModelBase<>);
     }
 }

@@ -1,5 +1,6 @@
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Domain.Interfaces;
+using KintoneNetLibrary.Infrastructure.Helpers;
 using Microsoft.Extensions.Logging;
 
 namespace KintoneNetLibrary.Application.UseCases.Services;
@@ -332,7 +333,10 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
     /// <summary>
     /// 指定されたファイル名でファイルを保存します。
     /// </summary>
-    /// <remarks>ファイル名、バイト配列、保存先ディレクトリ、上書きオプション、既存ファイルの存在時の挙動を指定してファイルを保存します。</remarks>
+    /// <remarks>
+    /// ファイル名、バイト配列、保存先ディレクトリ、上書きオプション、既存ファイルの存在時の挙動を指定してファイルを保存します。
+    /// ファイル名に使えない文字は <c>_</c> に置き換えます。
+    /// </remarks>
     /// <param name="fileName">保存するファイルの名前</param>
     /// <param name="content">ファイルのバイト配列</param>
     /// <param name="targetDirectory">保存先のディレクトリ（nullの場合は一時ディレクトリを使用）</param>
@@ -343,7 +347,7 @@ public class KintoneModelFileService<T>(IKintoneRepository repository, ILogger<K
     /// <exception cref="IOException">保存先に既にファイルが存在する場合にスローされます。</exception>
     private async Task<FileInfo> SaveFileAsync(string fileName, byte[] content, string? targetDirectory, bool overwrite, bool throwIfExists) {
         var folder = targetDirectory ?? Path.GetTempPath();
-        var filePath = Path.Combine(folder, fileName);
+        var filePath = Path.Combine(folder, LocalFileName.Create(fileName));
 
         return await this.SaveFileToPathAsync(filePath, content, overwrite, throwIfExists);
     }

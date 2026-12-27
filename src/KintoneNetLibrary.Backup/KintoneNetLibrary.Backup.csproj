@@ -28,4 +28,9 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <!-- KintoneNetLibrary の internal なヘルパーを共有する -->
+  <ItemGroup>
+    <Compile Include="..\KintoneNetLibrary\Infrastructure\Helpers\LocalFileName.cs" Link="Infrastructure\Helpers\LocalFileName.cs" />
+  </ItemGroup>
+
 </Project>

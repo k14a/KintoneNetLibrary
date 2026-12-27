@@ -18,6 +18,10 @@ internal class KintoneExpressionVisitor : ExpressionVisitor {
     /// </summary>
     private int _logicalDepth;
     /// <summary>
+    /// 比較値を出力している間の、比較するフィールドの種類（不明な場合は null）
+    /// </summary>
+    private KintoneFieldType? _comparisonFieldType;
+    /// <summary>
     /// 日付時刻のタイムゾーン設定（デフォルトはローカルタイムゾーン）
     /// </summary>
     public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
@@ -30,6 +34,7 @@ internal class KintoneExpressionVisitor : ExpressionVisitor {
     public string ToQueryString(Expression expression) {
         this._queryBuilder.Clear();
         this._logicalDepth = 0;
+        this._comparisonFieldType = null;
         this.Visit(ExpandNegation(expression, negate: false));
         return this._queryBuilder.ToString();
     }
@@ -122,15 +127,26 @@ internal class KintoneExpressionVisitor : ExpressionVisitor {
         if (isLeftMember && !isRightMember) {
             this.Visit(leftMember); // フィールド
             this._queryBuilder.Append(GetOperator(operatorType));
-            this.Visit(right); // 値
+            this.VisitComparisonValue(right, leftMember!); // 値
         } else if (!isLeftMember && isRightMember) {
             this.Visit(rightMember); // フィールド
             this._queryBuilder.Append(GetOperator(FlipOperator(operatorType)));
-            this.Visit(left); // 値
+            this.VisitComparisonValue(left, rightMember!); // 値
         } else {
             throw new NotSupportedException(
                 $"フィールドが左右どちらにも見つかりません。サポートされていない式構造です。\nLeft: {left}\nRight: {right}");
         }
+    }
+
+    /// <summary>
+    /// 比較値の式を、比較するフィールドの種類に合わせた形式でクエリに追加します。
+    /// </summary>
+    /// <param name="value">比較値の式</param>
+    /// <param name="field">比較するフィールドの式</param>
+    private void VisitComparisonValue(Expression value, MemberExpression field) {
+        this._comparisonFieldType = TryResolveField(field, out var resolved) ? resolved.FieldType : null;
+        this.Visit(value);
+        this._comparisonFieldType = null;
     }
 
     /// <summary>
@@ -423,7 +439,7 @@ internal class KintoneExpressionVisitor : ExpressionVisitor {
     /// </summary>
     /// <param name="value">フォーマットする値</param>
     /// <returns>フォーマット後の文字列</returns>
-    private string FormatValue(object? value) => KintoneConditionFormatter.FormatValue(value, this.TimeZone);
+    private string FormatValue(object? value) => KintoneConditionFormatter.FormatValue(value, this.TimeZone, this._comparisonFieldType);
 
     /// <summary>
     /// MemberExpression からフィールド名を取得します。

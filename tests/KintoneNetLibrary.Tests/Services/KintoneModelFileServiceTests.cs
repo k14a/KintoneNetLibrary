@@ -346,6 +346,35 @@ public class KintoneModelFileServiceTests {
     }
 
     /// <summary>
+    /// ファイル名に使えない文字が含まれる場合も、指定したディレクトリの直下に保存されることをテストする。
+    /// </summary>
+    /// <param name="name">kintoneでのファイル名</param>
+    /// <param name="expected">保存されるファイル名</param>
+    [Theory]
+    [InlineData("報告書 v1.0.txt", "報告書 v1.0.txt")]
+    [InlineData("a/b.txt", "a_b.txt")]
+    [InlineData("../a.txt", ".._a.txt")]
+    [InlineData("/a.txt", "_a.txt")]
+    [InlineData("..", "__")]
+    public async Task DownloadFileAsyncReplacesInvalidFileNameChars(string name, string expected) {
+        var service = new KintoneModelFileService<ValidFileModel>(this._mockRepo.Object, this._logger);
+        var model = new ValidFileModel { UploadedFile = new KintoneFile { FileKey = "key", Name = name } };
+        this._mockRepo.Setup(r => r.DownloadFileAsync(model, "key")).ReturnsAsync([1]);
+        var parent = Directory.CreateTempSubdirectory("FileNameTest_");
+
+        try {
+            var targetDir = parent.CreateSubdirectory("target");
+            var result = await service.DownloadFileAsync(model, targetDir.FullName);
+
+            Assert.Equal(expected, result.Name);
+            Assert.Equal(targetDir.FullName, result.DirectoryName);
+            Assert.Equal([result.FullName], Directory.GetFiles(parent.FullName, "*", SearchOption.AllDirectories));
+        } finally {
+            parent.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
     /// DownloadFilesAsyncでFileKeyが未設定のファイルはスキップされることをテストする。
     /// </summary>
     [Fact]
