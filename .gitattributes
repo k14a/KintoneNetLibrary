@@ -1,0 +1,11 @@
+# リポジトリ内は LF に統一する
+* text=auto
+
+# C# のソースは、.editorconfig に合わせて作業ツリーを CRLF にする
+*.cs text eol=crlf
+
+# CodeGen のテンプレートは、生成結果が環境によって変わらないよう LF に固定する
+src/KintoneNetLibrary.CodeGen/Application/Emitters/Templates/*.txt text eol=lf
+
+# スナップショットは、生成結果とそのまま比較するため変換しない
+*.snap -text

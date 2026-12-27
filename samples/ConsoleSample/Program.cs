@@ -1,13 +1,13 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Application.UseCases;
 using KintoneNetLibrary.Application.UseCases.Services;
+using KintoneNetLibrary.ConsoleSample.Models;
 using KintoneNetLibrary.Domain.Interfaces;
 using KintoneNetLibrary.Infrastructure.Factories;
 using KintoneNetLibrary.Infrastructure.Repositories;
 using KintoneNetLibrary.Infrastructure.Services;
-using KintoneNetLibrary.ConsoleSample.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DI コンテナの構築
@@ -50,10 +50,10 @@ Console.WriteLine("=== KintoneNetLibrary コンソールサンプル ===");
 Console.WriteLine("\n--- 1. レコード登録 ---");
 
 var newTask = new TaskModel {
-    Title  = "サンプルタスク",
+    Title = "サンプルタスク",
     ProgressStatus = "未着手",
     Priority = "中",
-    Note   = "KintoneNetLibrary から登録したタスクです。",
+    Note = "KintoneNetLibrary から登録したタスクです。",
 };
 
 // CreateAsync は内部で 100 件ずつ分割して登録するため大量データにも対応できる。

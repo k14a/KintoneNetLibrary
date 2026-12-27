@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using KintoneNetLibrary.Infrastructure.Helpers;
 
 namespace KintoneNetLibrary.Application.UseCases;

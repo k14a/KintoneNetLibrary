@@ -1,6 +1,6 @@
-﻿using KintoneNetLibrary.Application.UseCases;
-using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Application.Interfaces;
+using KintoneNetLibrary.Application.UseCases;
+using KintoneNetLibrary.Domain.Entities;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
 

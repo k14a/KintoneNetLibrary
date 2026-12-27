@@ -38,7 +38,7 @@ public class CSharpTypeMapperTests {
     [InlineData(KintoneFieldType.OrganizationSelect, "List<KintoneOrganization>")]
     public void Map_Metadata_ReturnsExpected(KintoneFieldType type, string expected) {
         var field = new KintoneFieldMetadata { FieldType = type, FieldCode = "dummy" };
-        var result = _mapper.Map(field);
+        var result = this._mapper.Map(field);
         Assert.Equal(expected, result);
     }
 
@@ -48,7 +48,7 @@ public class CSharpTypeMapperTests {
     [Fact]
     public void Map_Metadata_SubTable_ReturnsListOfFieldCode() {
         var field = new KintoneFieldMetadata { FieldType = KintoneFieldType.SubTable, FieldCode = "order_items" };
-        var result = _mapper.Map(field);
+        var result = this._mapper.Map(field);
         Assert.Equal("List<order_items>", result);
     }
 
@@ -61,7 +61,7 @@ public class CSharpTypeMapperTests {
     [Fact]
     public void MapType_SubTable_UsesProvidedClassName() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.SubTable };
-        var result = _mapper.MapType(field, useKintoneNetLibrary: false, subTableClassName: "SubTableOrderItems");
+        var result = this._mapper.MapType(field, useKintoneNetLibrary: false, subTableClassName: "SubTableOrderItems");
         Assert.Equal("List<SubTableOrderItems>", result);
     }
 
@@ -91,7 +91,7 @@ public class CSharpTypeMapperTests {
     [InlineData(KintoneFieldType.LinkEmail, "string")]
     public void MapType_LibraryMode_ReturnsExpected(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type, Required = true };
-        var result = _mapper.MapType(field, useKintoneNetLibrary: true);
+        var result = this._mapper.MapType(field, useKintoneNetLibrary: true);
         Assert.Equal(expected, result);
     }
 
@@ -103,8 +103,8 @@ public class CSharpTypeMapperTests {
         var decimalField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 2 };
         var intField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 0 };
 
-        Assert.Equal("decimal?", _mapper.MapType(decimalField, true));
-        Assert.Equal("int?", _mapper.MapType(intField, true));
+        Assert.Equal("decimal?", this._mapper.MapType(decimalField, true));
+        Assert.Equal("int?", this._mapper.MapType(intField, true));
     }
 
     // -----------------------------
@@ -125,7 +125,7 @@ public class CSharpTypeMapperTests {
     [InlineData(KintoneFieldType.OrganizationSelect, "List<OrganizationInfo>")]
     public void MapType_PureMode_ReturnsExpected(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        var result = _mapper.MapType(field, useKintoneNetLibrary: false);
+        var result = this._mapper.MapType(field, useKintoneNetLibrary: false);
         Assert.Equal(expected, result);
     }
 
@@ -137,7 +137,7 @@ public class CSharpTypeMapperTests {
         var decimalField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 3 };
         var intField = new KintoneFieldSchema { FieldType = KintoneFieldType.Number, DecimalPlaces = 0 };
 
-        Assert.Equal("decimal?", _mapper.MapType(decimalField, false));
-        Assert.Equal("int?", _mapper.MapType(intField, false));
+        Assert.Equal("decimal?", this._mapper.MapType(decimalField, false));
+        Assert.Equal("int?", this._mapper.MapType(intField, false));
     }
 }

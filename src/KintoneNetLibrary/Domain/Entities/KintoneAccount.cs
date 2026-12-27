@@ -1,4 +1,4 @@
-﻿namespace KintoneNetLibrary.Domain.Entities;
+namespace KintoneNetLibrary.Domain.Entities;
 
 /// <summary>
 /// Kintone アカウント情報

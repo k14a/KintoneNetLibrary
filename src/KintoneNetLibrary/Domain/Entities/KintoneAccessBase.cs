@@ -19,8 +19,8 @@ public abstract class KintoneAccessBase {
     /// Kintone ドメイン を取得する
     /// </summary>
     public virtual string Domain {
-        get => _domain;
-        set => _domain = NormalizeDomain(value);
+        get => this._domain;
+        set => this._domain = NormalizeDomain(value);
     }
 
     /// <summary>

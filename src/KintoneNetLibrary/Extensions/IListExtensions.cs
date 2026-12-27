@@ -1,4 +1,4 @@
-﻿namespace KintoneNetLibrary.Extensions;
+namespace KintoneNetLibrary.Extensions;
 
 /// <summary>
 /// IList&lt;T&gt; に対する拡張メソッドを提供するクラス

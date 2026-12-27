@@ -1,0 +1,5 @@
+# 書式だけを変更したコミット。git blame で無視する
+# 使い方: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# 書式を .editorconfig に合わせて統一 (#28)
+0d6ad5279da52d6e77e0dca7018bfcd0ce90315b

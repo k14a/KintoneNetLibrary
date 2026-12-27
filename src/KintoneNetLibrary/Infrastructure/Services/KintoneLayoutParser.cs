@@ -55,7 +55,7 @@ public class KintoneLayoutParser : IKintoneLayoutParser {
                     break;
 
                 case "GROUP":
-                    list.Add(ParseGroup(element));
+                    list.Add(this.ParseGroup(element));
                     break;
 
                 default:

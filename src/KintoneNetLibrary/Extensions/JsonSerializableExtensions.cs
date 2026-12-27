@@ -25,7 +25,7 @@ public static class JsonSerializableExtensions {
         return JsonSerializer.Serialize(obj, options);
     }
     /// <summary>
-    /// オブジェクトを JSON 文字列にシリアライズします。シリアライズ中に例外が発生した場合、エラーメッセージを含む JSON を返します。     
+    /// オブジェクトを JSON 文字列にシリアライズします。シリアライズ中に例外が発生した場合、エラーメッセージを含む JSON を返します。
     /// </summary>
     /// <param name="obj">JSONシリアライズ可能なオブジェクト</param>
     /// <param name="indented">JSONをインデントして出力するかどうか</param>

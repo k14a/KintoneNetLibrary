@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
+using FluentAssertions;
+using KintoneNetLibrary.Domain.Access;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Helpers;
 using Xunit;
-using FluentAssertions;
-using KintoneNetLibrary.Domain.Access;
 
 namespace KintoneNetLibrary.Tests.Helpers.Queries;
 
