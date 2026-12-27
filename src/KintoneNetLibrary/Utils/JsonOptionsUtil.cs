@@ -6,7 +6,7 @@ namespace KintoneNetLibrary.Utils;
 /// <summary>
 /// JsonSerializerOptionsのユーティリティクラス
 /// </summary>
-public static class JsonOptionsUtil {
+internal static class JsonOptionsUtil {
     /// <summary>
     /// JsonSerializerOptionsをクローンする
     /// </summary>

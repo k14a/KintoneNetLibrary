@@ -1,4 +1,144 @@
 #nullable enable
+*REMOVED*KintoneNetLibrary.Application.Factories.KintoneAppMetadataFactory
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.KintoneQueryExpression(System.Linq.Expressions.Expression<System.Func<T, bool>!>! expression) -> void
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.Predicate.get -> System.Linq.Expressions.Expression<System.Func<T, bool>!>!
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.Predicate.set -> void
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.TimeZone.get -> System.TimeZoneInfo!
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.TimeZone.set -> void
+*REMOVED*KintoneNetLibrary.Application.UseCases.KintoneQueryExpression<T>.ToQueryString() -> string!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.KintoneField() -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.KintoneField(string! type, object! value) -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.Type.get -> string!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.Type.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.Value.get -> object!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneField.Value.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneQueryOperators
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecord
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecord.Fields.get -> System.Collections.Generic.Dictionary<string!, KintoneNetLibrary.Domain.Entities.KintoneField!>!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecord.Fields.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecord.KintoneRecord() -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecord.KintoneRecord(System.Collections.Generic.Dictionary<string!, KintoneNetLibrary.Domain.Entities.KintoneField!>! fields) -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.KintoneRecordResponse() -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Record.get -> T!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Record.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.Revision.get -> int?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.RevisionRaw.get -> string?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordResponse<T>.RevisionRaw.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.AppId.get -> int
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.AppId.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Ids.get -> System.Collections.Generic.List<string!>?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Ids.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.KintoneRecords() -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Records.get -> System.Collections.Generic.List<T>!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Records.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Revisions.get -> System.Collections.Generic.List<int>?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecords<T>.Revisions.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.KintoneRecordsResponse() -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.Records.get -> System.Collections.Generic.List<T>!
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.Records.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCount.get -> int?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCountRaw.get -> string?
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneRecordsResponse<T>.TotalCountRaw.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.KintoneTypeExtension
+*REMOVED*KintoneNetLibrary.Domain.Entities.PostedFile
+*REMOVED*KintoneNetLibrary.Domain.Entities.PostedFile.FilePath.get -> string!
+*REMOVED*KintoneNetLibrary.Domain.Entities.PostedFile.FilePath.set -> void
+*REMOVED*KintoneNetLibrary.Domain.Entities.PostedFile.PostedFile(string! filePath) -> void
+*REMOVED*KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+*REMOVED*KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Added = 0 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+*REMOVED*KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Changed = 2 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+*REMOVED*KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.ChangedOptions = 3 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+*REMOVED*KintoneNetLibrary.Domain.Enums.KintoneDiffTypes.Removed = 1 -> KintoneNetLibrary.Domain.Enums.KintoneDiffTypes
+*REMOVED*KintoneNetLibrary.Extensions.IListExtensions
+*REMOVED*KintoneNetLibrary.Extensions.ILoggerExtensions
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.KintoneResponseListWrapper() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.Records.get -> System.Collections.Generic.List<T!>!
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseListWrapper<T>.Records.set -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.KintoneResponseWrapper() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.Record.get -> T!
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.DTOs.KintoneResponseWrapper<T>.Record.set -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.CursorFetch() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Done.get -> bool
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Done.set -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Records.get -> System.Collections.Generic.IList<TRecord>!
+*REMOVED*KintoneNetLibrary.Infrastructure.Api.KintoneApi.CursorFetch<TRecord>.Records.set -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneErrorConverter
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.KintoneRecordConverter() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.KintoneRecordConverterFactory() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter
+*REMOVED*KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.TimeOnlyJsonConverter() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.KintoneExpressionVisitor() -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.TimeZone.get -> System.TimeZoneInfo!
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.TimeZone.set -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.ToQueryString(System.Linq.Expressions.Expression! expression) -> string!
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneFieldCodeHelper
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.FieldName.get -> string!
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.KintoneSpecialFieldExpression(string! fieldName) -> void
+*REMOVED*KintoneNetLibrary.Infrastructure.Helpers.MimeTypeWrapper
+*REMOVED*KintoneNetLibrary.Utils.JsonOptionsUtil
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.Equals = "=" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.GreaterThan = ">" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.GreaterThanOrEqual = ">=" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.In = "in" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.LessThan = "<" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.LessThanOrEqual = "<=" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.Like = "like" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotEquals = "!=" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotIn = "not in" -> string!
+*REMOVED*const KintoneNetLibrary.Domain.Entities.KintoneQueryOperators.NotLike = "not like" -> string!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> T?
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, T! value, System.Text.Json.JsonSerializerOptions! options) -> void
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.CanConvert(System.Type! typeToConvert) -> bool
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.KintoneRecordConverterFactory<T>.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter?
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.TimeOnly
+*REMOVED*override KintoneNetLibrary.Infrastructure.Converters.TimeOnlyJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, System.TimeOnly value, System.Text.Json.JsonSerializerOptions! options) -> void
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitBinary(System.Linq.Expressions.BinaryExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitConstant(System.Linq.Expressions.ConstantExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitExtension(System.Linq.Expressions.Expression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitMember(System.Linq.Expressions.MemberExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitMethodCall(System.Linq.Expressions.MethodCallExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitNew(System.Linq.Expressions.NewExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneExpressionVisitor.VisitUnary(System.Linq.Expressions.UnaryExpression! node) -> System.Linq.Expressions.Expression!
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.NodeType.get -> System.Linq.Expressions.ExpressionType
+*REMOVED*override KintoneNetLibrary.Infrastructure.Helpers.KintoneSpecialFieldExpression.Type.get -> System.Type!
+*REMOVED*static KintoneNetLibrary.Application.Factories.KintoneAppMetadataFactory.Create(string! fieldsJson, string! layoutJson, int appId) -> KintoneNetLibrary.Domain.Entities.KintoneAppMetadata!
+*REMOVED*static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.IsNullOrEmpty(this string? value) -> bool
+*REMOVED*static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.IsNullOrEmpty<T>(this System.Collections.Generic.List<T>? list) -> bool
+*REMOVED*static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.ToKintoneDateString(this System.DateTime dateTime) -> string!
+*REMOVED*static KintoneNetLibrary.Domain.Entities.KintoneTypeExtension.ToKintoneDateTimeString(this System.DateTime dateTime) -> string!
+*REMOVED*static KintoneNetLibrary.Extensions.IListExtensions.AddRange<T>(this System.Collections.Generic.IList<T>! target, System.Collections.Generic.IEnumerable<T>! source) -> void
+*REMOVED*static KintoneNetLibrary.Extensions.IListExtensions.RemoveAll<T>(this System.Collections.Generic.IList<T>! list, System.Predicate<T>! match) -> int
+*REMOVED*static KintoneNetLibrary.Extensions.ILoggerExtensions.LogErrorJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, System.Exception? ex = null, bool indented = false) -> void
+*REMOVED*static KintoneNetLibrary.Extensions.ILoggerExtensions.LogInformationJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, bool indented = false) -> void
+*REMOVED*static KintoneNetLibrary.Extensions.ILoggerExtensions.LogKintoneError(this Microsoft.Extensions.Logging.ILogger! logger, KintoneNetLibrary.Domain.Entities.KintoneError! error, Microsoft.Extensions.Logging.LogLevel level = Microsoft.Extensions.Logging.LogLevel.Error, bool indented = false) -> void
+*REMOVED*static KintoneNetLibrary.Extensions.ILoggerExtensions.LogWarningJson<T>(this Microsoft.Extensions.Logging.ILogger! logger, T obj, bool indented = false) -> void
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.FromDictionary<T>(System.Collections.Generic.Dictionary<string!, object!>! dict) -> T
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.FromJson<T>(string! json) -> T
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.ToDictionary<T>(T obj) -> System.Collections.Generic.Dictionary<string!, object!>!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneContentConverter.ToJson<T>(T obj) -> string!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneErrorConverter.Parse(string! json) -> KintoneNetLibrary.Domain.Entities.KintoneError!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions.Create(System.Text.Json.JsonSerializerOptions? baseOptions = null) -> System.Text.Json.JsonSerializerOptions!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Converters.KintoneJsonOptions.Default.get -> System.Text.Json.JsonSerializerOptions!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Helpers.KintoneFieldCodeHelper.GetKintoneFieldCodes(this System.Type! type) -> string![]!
+*REMOVED*static KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator.ValidateFieldCodes<T>(string! query, bool throwOnError = true, System.Action<string!>? onWarn = null) -> void
+*REMOVED*static KintoneNetLibrary.Infrastructure.Helpers.KintoneQueryValidator.ValidateLikeClause(string? query, System.Action<string!>? onWarn) -> void
+*REMOVED*static KintoneNetLibrary.Infrastructure.Helpers.MimeTypeWrapper.IsAcceptableContentType(string? contentType) -> bool
+*REMOVED*static KintoneNetLibrary.Utils.JsonOptionsUtil.Clone(System.Text.Json.JsonSerializerOptions! source, bool writeIndented = false) -> System.Text.Json.JsonSerializerOptions!
 KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, params string![]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
 KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, System.Collections.Generic.IEnumerable<string!>! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
 KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotIn(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, params string![]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!

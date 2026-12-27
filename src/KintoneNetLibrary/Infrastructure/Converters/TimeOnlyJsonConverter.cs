@@ -7,7 +7,7 @@ namespace KintoneNetLibrary.Infrastructure.Converters;
 /// <summary>
 /// TimeOnly型のJSONコンバーター
 /// </summary>
-public class TimeOnlyJsonConverter : JsonConverter<TimeOnly> {
+internal class TimeOnlyJsonConverter : JsonConverter<TimeOnly> {
     private const string Format = "HH:mm";
 
     /// <summary>
