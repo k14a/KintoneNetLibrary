@@ -15,19 +15,19 @@ kbackup は、Kintone のレコードとフィールド情報をバックアッ�
 
 1. リポジトリをクローンします。
    ```bash
-   git clone https://github.com/k14a/kbackup.git
-   cd kbackup
+   git clone https://github.com/k14a/KintoneNetLibrary.git
+   cd KintoneNetLibrary/tools/kbackup
    ```
 2. ビルドします。
    ```bash
-   dotnet build
+   dotnet build src/KBackup.Cli/KBackup.Cli.csproj
    ```
 3. 実行します。
    ```bash
    dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- backup --app-id <APP_ID> --api-token <API_TOKEN>
    ```
 
-必要に応じて、ローカルツールとして `dotnet tool` から実行することも可能です。
+`dotnet tool install` での配布には、まだ対応していません。
 
 ## 4. Usage（使用例）
 
@@ -103,11 +103,11 @@ output/
 ## 6. How It Works（内部構造の簡単な説明）
 
 kbackup のバックアップ処理本体は `KintoneNetLibrary.Backup` に委譲されています。
-このリポジトリでは、CLI 入力の解釈と出力ファイルの生成を行う薄いラッパーを提供します。
+kbackup は、CLI 入力の解釈と出力ファイルの生成を行う薄いラッパーです。
 
 ## 7. Relation to kmodel（kmodel との連携）
 
-`fields.json` は kmodel のモデル生成に利用できます。
+`fields.json` は [kmodel](../kmodel/README.md) のモデル生成に利用できます。
 kmodel でのモデル定義や型生成の元データとして活用可能です。
 
 ## 8. License（MIT）

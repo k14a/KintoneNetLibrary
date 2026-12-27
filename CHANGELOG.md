@@ -13,7 +13,7 @@
 
 - Kintone API の追加機能に対応する予定の項目
 - CodeGen（モデル自動生成機能）の初期実装（予定）
-- CLI ツールの基盤構築（予定）
+- コマンドラインツールの **kbackup** と **kmodel** を、別のリポジトリから `tools/` に移動。ライブラリの NuGet パッケージには含まれない。以降の変更は本ファイルに記録する
 - 型変換辞書の拡張（予定）
 - NuGet パッケージ（`KintoneNetLibrary` / `KintoneNetLibrary.CodeGen` / `KintoneNetLibrary.Backup`）の情報、README、シンボルパッケージと、公開用のワークフローを追加（#2）。nuget.org への公開は 1.0.0 から
 - **KintoneNetLibrary.CodeGen** と **KintoneNetLibrary.Backup** で、XML ドキュメントのファイルを出力するように対応
@@ -52,6 +52,7 @@
 
 ### Fixed
 
+- **kbackup** がバックアップとリストアの開始時に例外で止まる不具合を修正
 - `KintoneQuery` の `In` / `NotIn` と `Where` の `Contains` で、kintone が `in` に対応していない日付・時刻・日時のフィールドにも `in` を出力していた不具合を修正（#29）。`=` と `or`（否定は `!=` と `and`）で出力する
 - `KintoneQuery` の `Between` / `NotBetween` で、日付フィールドに日時の形式を出力していた不具合を修正（#29）
 - `KintoneQuery` の `Where` で、リストの中の null を `null` と出力していた不具合を修正（#29）。空の値（`""`）として出力する

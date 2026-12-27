@@ -100,31 +100,14 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 
 ### インストール方法
 
-#### 1. リリース版からのインストール
-
-GitHub Releases から最新版をダウンロードしてください。
-
 ```bash
-# ダウンロード後、PATH に追加するか、直接実行
-./kmodel --help
-```
-
-#### 2. ソースコードからのビルド
-
-```bash
-git clone https://github.com/k14a/kmodel.git
-cd kmodel
+git clone https://github.com/k14a/KintoneNetLibrary.git
+cd KintoneNetLibrary/tools/kmodel/kmodel
 dotnet build -c Release
-cd kmodel
 dotnet run -- --help
 ```
 
-#### 3. グローバルツールとしてインストール
-
-```bash
-dotnet tool install -g kmodel
-kmodel --help
-```
+`dotnet tool install` での配布には、まだ対応していません。以降の例の `kmodel` は、`dotnet run --` に読み替えてください。
 
 ### Dependencies
 
@@ -696,17 +679,17 @@ kmodel への貢献を歓迎します！
 
 ```bash
 # クローン
-git clone https://github.com/your-organization/kmodel.git
-cd kmodel
+git clone https://github.com/k14a/KintoneNetLibrary.git
+cd KintoneNetLibrary
 
 # ビルド
-dotnet build kmodel.slnx
+dotnet build KintoneNetLibrary.sln
 
 # テスト実行
-dotnet test
+dotnet test tools/kmodel/kmodel.Tests
 
 # リリース版ビルド
-dotnet build -c Release
+dotnet build tools/kmodel/kmodel -c Release
 ```
 
 ---
@@ -720,4 +703,4 @@ kmodel は [MIT License](LICENSE) の下で公開されています。
 
 ## Support
 
-問題が発生した場合は、[GitHub Issues](https://github.com/your-organization/kmodel/issues) で報告してください。
+問題が発生した場合は、[GitHub Issues](https://github.com/k14a/KintoneNetLibrary/issues) で報告してください。
