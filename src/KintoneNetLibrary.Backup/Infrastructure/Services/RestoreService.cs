@@ -8,6 +8,7 @@ using KintoneNetLibrary.CodeGen.Application.Interfaces;
 using KintoneNetLibrary.Domain.Access;
 using KintoneNetLibrary.Domain.Converters;
 using KintoneNetLibrary.Domain.Interfaces;
+using KintoneNetLibrary.Infrastructure.Helpers;
 using Microsoft.Extensions.Logging;
 using static KintoneNetLibrary.Domain.Common.KintoneConstants;
 
@@ -109,7 +110,7 @@ public sealed class RestoreService(
                 }
 
                 // 添付ファイルの処理
-                records = await this.ReplaceFileKeysAsync(records);
+                records = await this.ReplaceFileKeysAsync(records, result);
 
                 await this.RestoreRecordsAsync(records, result, existingIds);
 
@@ -240,9 +241,10 @@ public sealed class RestoreService(
     /// 添付ファイルの fileKey を置換します
     /// </summary>
     /// <param name="records">レコードデータのリスト</param>
+    /// <param name="result">リストア結果</param>
     /// <returns>更新されたレコードデータのリスト</returns>
     /// <exception cref="InvalidOperationException">fileKey の置換に失敗した場合にスローされます</exception>
-    private async Task<List<JsonNode>> ReplaceFileKeysAsync(List<JsonNode> records) {
+    private async Task<List<JsonNode>> ReplaceFileKeysAsync(List<JsonNode> records, RestoreResult result) {
         if (this.Options.DryRun) {
             foreach (var record in records) {
                 var recordId = record["$id"]?["value"]?.ToString();
@@ -276,16 +278,22 @@ public sealed class RestoreService(
                     continue;
                 }
 
+                var fileDir = AttachmentPath.GetDirectory(this.Options.BackupRootPath.FullName, recordId, fieldCode);
+                var localNames = AttachmentPath.GetFileNames(fileArray.Select(file => file!["name"]!.ToString()));
+
                 for (int i = 0; i < fileArray.Count; i++) {
                     var fileNode = fileArray[i]!.AsObject();
                     var fileName = fileNode["name"]!.ToString();
 
-                    var localPath = AttachmentPath.GetFile(
-                        AttachmentPath.GetDirectory(this.Options.BackupRootPath.FullName, recordId, fieldCode),
-                        fileName
-                    );
-
-                    var fi = new FileInfo(localPath);
+                    var fi = new FileInfo(Path.Combine(fileDir, localNames[i]));
+                    var originalName = LocalFileName.Create(fileName);
+                    if (!fi.Exists && localNames[i] != originalName) {
+                        // 以前のバックアップは、同名の添付ファイルを 1 つしか保存していないため、元の名前のファイルを使う
+                        var message = $"同名の添付ファイルが保存されていないため、1 つ目と同じ内容になる場合があります: レコード {recordId}、フィールド {fieldCode}、ファイル {fileName}";
+                        this._logger?.LogWarning("{Message}", message);
+                        result.Warnings.Add(message);
+                        fi = new FileInfo(Path.Combine(fileDir, originalName));
+                    }
 
                     using var fs = fi.OpenRead();
                     var newFileKey = await this._api!.UploadFileAsync(fs, fileName);

@@ -102,6 +102,7 @@
 - `KintoneQuery` の式で `RecordId`（と別名の `Id`）を指定すると、`$id` ではなく `RecordId` を出力していた不具合を修正。オーバーライドしてフィールドコードを指定した場合は、その指定を使う
 - `KintoneQuery` の `Where` で、日付・時刻のフィールドを `DateTime` と比較すると、日時の形式で出力していた不具合を修正。フィールドの種類（`KintoneFieldType.Date` / `Time`）に合わせた形式で出力する
 - 添付ファイルの保存（`KintoneModelFileService` と **KintoneNetLibrary.Backup**）で、ファイル名の検査を追加。ファイル名に使えない文字は `_` に置き換える
+- **KintoneNetLibrary.Backup** で、1 つのフィールドに同名の添付ファイルが複数ある場合に、最初の 1 つしか保存していなかった不具合を修正。2 つ目以降は `名前_2.拡張子` のように番号を付けて保存し、リストアでは元の名前に戻す。以前のバックアップもリストアできるが、保存されていなかったファイルは 1 つ目の内容になるため、`RestoreResult.Warnings` で知らせる
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
 - CodeGen の C# 出力で、必要な `using` がない、サブテーブルの行クラス名がメインモデルと一致しないなどの理由で、生成したモデルをコンパイルできなかった不具合を修正（#26）。`UseRecord` は `record` を出力し、`KintoneModelBase` を継承する場合は `class` にする

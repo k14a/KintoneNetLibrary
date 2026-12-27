@@ -233,17 +233,18 @@ public sealed class BackupService(
             Directory.CreateDirectory(fieldDir);
 
             // 添付ファイルを列挙
-            foreach (var item in valueProp.EnumerateArray()) {
+            var items = valueProp.EnumerateArray().ToList();
+            var localNames = AttachmentPath.GetFileNames(items.Select(GetAttachmentName));
+
+            for (var i = 0; i < items.Count; i++) {
+                var item = items[i];
                 if (!item.TryGetProperty("fileKey", out var fileKeyProp)) { continue; }
 
                 var fileKey = fileKeyProp.GetString();
                 if (string.IsNullOrEmpty(fileKey)) { continue; }
 
-                var fileName = item.TryGetProperty("name", out var nameProp)
-                    ? nameProp.GetString() ?? $"{fileKey}.bin"
-                    : $"{fileKey}.bin";
-
-                var savePath = AttachmentPath.GetFile(fieldDir, fileName);
+                var fileName = GetAttachmentName(item);
+                var savePath = Path.Combine(fieldDir, localNames[i]);
 
                 if (File.Exists(savePath)) { continue; }
 
@@ -260,6 +261,16 @@ public sealed class BackupService(
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// 添付ファイルの名前を取得します
+    /// </summary>
+    /// <param name="item">添付ファイルの JSON 要素</param>
+    /// <returns>ファイル名（名前がない場合は、fileKey から作成した名前）</returns>
+    private static string GetAttachmentName(JsonElement item) {
+        var name = item.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+        return name ?? $"{(item.TryGetProperty("fileKey", out var fileKeyProp) ? fileKeyProp.GetString() : null)}.bin";
     }
 
     /// <summary>

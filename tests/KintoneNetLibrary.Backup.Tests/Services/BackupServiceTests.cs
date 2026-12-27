@@ -91,6 +91,33 @@ public class BackupServiceTests {
     }
 
     /// <summary>
+    /// 同じフィールドに同名の添付ファイルが複数ある場合も、すべて別のファイルとして保存する
+    /// </summary>
+    [Fact]
+    public async Task RunBackupAsync_SavesAllFilesWithSameName() {
+        using var fixture = new BackupFixture();
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(AsyncEnumerableHelper.Create([JsonDocument.Parse(
+                """{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k1"}, {"name": "a.txt", "fileKey": "k2"}, {"name": "a_2.txt", "fileKey": "k3"}, {"name": "A.TXT", "fileKey": "k4"}]}}""").RootElement]));
+        fixture.ApiMock
+            .Setup(x => x.DownloadFileAsync(It.IsAny<string>()))
+            .ReturnsAsync((string key) => System.Text.Encoding.UTF8.GetBytes(key));
+
+        var result = await fixture.CreateService().RunBackupAsync(fixture.CreateOptions(downloadFiles: true));
+
+        Assert.Equal(4, result.FileDownloadedCount);
+        var dir = Path.Combine(result.BackedUpDirectory!.FullName, "files", "1", "File");
+        var saved = Directory.GetFiles(dir).ToDictionary(path => Path.GetFileName(path), File.ReadAllText);
+        Assert.Equal(new Dictionary<string, string> {
+            ["a.txt"] = "k1",
+            ["a_3.txt"] = "k2",
+            ["a_2.txt"] = "k3",
+            ["A_4.TXT"] = "k4",
+        }, saved);
+    }
+
+    /// <summary>
     /// Overwrite=false で出力先ディレクトリが既に存在する場合、バックアップが失敗する
     /// </summary>
     [Fact]
