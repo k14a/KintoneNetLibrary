@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using KintoneNetLibrary.Domain.Common;
@@ -187,6 +188,15 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     };
 
     /// <summary>
+    /// 等価比較の型に加えて、In / NotIn で使用可能な型のセットです。
+    /// </summary>
+    private static readonly HashSet<Type> SupportedTypesForInOnly = [
+        typeof(DateOnly), typeof(TimeOnly),
+        typeof(KintoneDateTime), typeof(KintoneDateOnly), typeof(KintoneTimeOnly),
+        typeof(KintoneUser)
+    ];
+
+    /// <summary>
     /// 型がサポートされているかを確認します。
     /// </summary>
     /// <remarks>
@@ -259,71 +269,54 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
         var upperOp = inclusiveUpper ? "<=" : "<";
 
         // フォーマットして条件追加
-        var fromStr = FormatValue(from);
-        var toStr = FormatValue(to);
+        var fieldType = KintoneFieldExpression.FindFieldType(typeof(T), field);
+        var fromStr = KintoneConditionFormatter.FormatValue(from, this.TimeZone, fieldType);
+        var toStr = KintoneConditionFormatter.FormatValue(to, this.TimeZone, fieldType);
 
         this._conditions.Add($"{field} {lowerOp} {fromStr} and {field} {upperOp} {toStr}");
         return this;
     }
 
     /// <summary>
-    /// フィールド名を取得します。
+    /// フィールドの値が、リストのいずれかに一致する（しない）条件を追加します。
     /// </summary>
-    /// <remarks>
-    /// このメソッドは、指定されたフィールドセレクターからフィールド名を取得します。
-    /// </remarks>
-    /// <param name="value">フィールドセレクター</param>
-    /// <returns>フィールド名</returns>
-    /// <exception cref="ArgumentNullException">value が null の場合にスローされます。</exception>
-    /// <exception cref="ArgumentException">value が有効なフィールドを指定していない場合にスローされます。</exception>
-    private static string FormatValue(object? value) {
-        return value switch {
-            string s => KintoneQueryValue.Quote(s),
-            DateTime dt => $"\"{dt:yyyy-MM-ddTHH:mm:ssZ}\"",
-            DateOnly d => $"\"{d:yyyy-MM-dd}\"",
-            TimeOnly t => $"\"{t:HH:mm}\"",
-            bool b => b.ToString().ToLowerInvariant(),
-            int or long or float or double or decimal => value.ToString()!,  // 数値はそのまま
-            _ => KintoneQueryValue.Quote(value?.ToString())  // それ以外は文字列として引用符付き（エスケープあり）
-        };
+    /// <param name="fieldSelector">フィールドを指定する式</param>
+    /// <param name="values">比較値のリスト</param>
+    /// <param name="valueType">比較値の型</param>
+    /// <param name="negate">いずれにも一致しない条件にする場合は true</param>
+    /// <returns>KintoneQuery インスタンス</returns>
+    /// <exception cref="ArgumentNullException">フィールドセレクターまたは比較値のリストが null の場合にスローされます。</exception>
+    /// <exception cref="ArgumentException">比較値のリストが空の場合にスローされます。</exception>
+    /// <exception cref="NotSupportedException">条件に使用できない型の場合と、式がフィールドを指定していない場合にスローされます。</exception>
+    private KintoneQuery<T> AddInCondition(LambdaExpression fieldSelector, IEnumerable values, Type valueType, bool negate) {
+        ArgumentNullException.ThrowIfNull(fieldSelector);
+        ArgumentNullException.ThrowIfNull(values);
+        ValidateSupportedInType(valueType);
+
+        var (fieldCode, fieldType) = KintoneFieldExpression.ResolveField(fieldSelector.Body)
+            ?? throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります。");
+
+        this._conditions.Add(KintoneConditionFormatter.BuildInCondition(fieldCode, fieldType, values, negate, this.TimeZone));
+        return this;
     }
 
     /// <summary>
-    /// フィールドの値が指定された値のリストに含まれないかを確認します。
+    /// In / NotIn の比較値に使用できる型かどうかを確認します。
     /// </summary>
-    /// <remarks>
-    /// このメソッドは、指定されたフィールドの値が、与えらた値のリストに含まれないかを確認します。
-    /// Kintone のクエリでは、フィールドの値が null の場合は、"is null" を使用して確認します。
-    /// また、値のリストが空の場合は、常に false を返します。
-    /// </remarks>
-    /// <typeparam name="TValue">値の型</typeparam>
-    /// <param name="fieldSelector">フィールドを指定する式</param>
-    /// <param name="values">値のリスト</param>
-    /// <param name="negate">否定演算子を使用するかどうか</param>
-    /// <returns>KintoneQuery インスタンス</returns>
-    /// <exception cref="ArgumentNullException">フィールドセレクターまたは値のリストが null の場合にスローされます。</exception>
-    /// <exception cref="ArgumentException">フィールドセレクターが有効なフィールドを指定していない場合にスローされます。</exception>
-    private KintoneQuery<T> AddInCondition<TValue>(Expression<Func<T, TValue>> fieldSelector, IEnumerable<TValue> values, bool negate) {
-        ArgumentNullException.ThrowIfNull(fieldSelector);
-        ArgumentNullException.ThrowIfNull(values);
+    /// <param name="type">確認する型（リストの場合は要素の型を確認する）</param>
+    /// <exception cref="NotSupportedException">使用できない型の場合にスローされます。</exception>
+    private static void ValidateSupportedInType(Type type) {
+        var elementType = type == typeof(string)
+            ? type
+            : type.GetInterfaces().Append(type)
+                .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))
+                ?.GetGenericArguments()[0] ?? type;
+        var underlyingType = Nullable.GetUnderlyingType(elementType) ?? elementType;
 
-        var valueList = values.ToList();
-        if (valueList.Count == 0) {
-            throw new ArgumentException("値のリストが空です。", nameof(values));
+        if (!SupportedTypesForEquality.Contains(underlyingType)
+            && !SupportedTypesForInOnly.Any(t => t.IsAssignableFrom(underlyingType))) {
+            throw new NotSupportedException($"この型の値は In / NotIn の条件に使用できません（現在の型: {type.Name}）。");
         }
-
-        var type = typeof(TValue);
-        ValidateSupportedType(type, allowStringAndBool: true);  // Equal系と同じチェック
-
-        var fieldName = KintoneFieldExpression.ResolveFieldCode(fieldSelector.Body)
-            ?? throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります。");
-
-        var formattedValues = valueList.Select(v => FormatValue(v));
-        var joinedValues = string.Join(", ", formattedValues);
-        var operatorStr = negate ? "not in" : "in";
-
-        this._conditions.Add($"{fieldName} {operatorStr} ({joinedValues})");
-        return this;
     }
 
     /// <summary>
