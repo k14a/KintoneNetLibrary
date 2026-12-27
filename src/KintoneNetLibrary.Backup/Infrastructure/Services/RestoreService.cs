@@ -77,6 +77,10 @@ public sealed class RestoreService(
                 await this.ValidateSchemaAsync(schema);
             }
 
+            // リストアの途中で止まらないように、レコードの削除や書き込みの前に添付ファイルを確認する
+            var partFiles = this.GetPartFiles(manifest.PartFiles).ToList();
+            await this.ValidateAttachmentFilesAsync(partFiles);
+
             // 検証だけの場合は、レコードの削除や書き込みの前に終了する
             if (this.Options.ValidateOnly) {
                 this._logger?.LogInformation("ValidateOnly が指定されているため、検証だけで終了します。");
@@ -94,7 +98,6 @@ public sealed class RestoreService(
                 : [];
 
             // 4) data/part-xxxx.json を順次読み込み、レコード復元
-            var partFiles = this.GetPartFiles(manifest.PartFiles);
             int partIndex = 1;
 
             foreach (var partFile in partFiles) {
@@ -304,13 +307,10 @@ public sealed class RestoreService(
         for (var i = 0; i < files.Count; i++) {
             var file = files[i]!.AsObject();
             var fileName = file["name"]!.ToString();
-            var localFile = new FileInfo(Path.Combine(directory, localNames[i]));
-            var originalName = LocalFileName.Create(fileName);
+            var localFile = FindLocalFile(directory, localNames[i], fileName);
 
-            if (!localFile.Exists && localNames[i] != originalName) {
-                // 以前のバックアップは、同名の添付ファイルを 1 つしか保存していないため、元の名前のファイルを使う
+            if (localFile.Name != localNames[i]) {
                 this.AddWarning(result, $"同名の添付ファイルが保存されていないため、1 つ目と同じ内容になる場合があります: レコード {recordId}、フィールド {fieldCode}、ファイル {fileName}");
-                localFile = new FileInfo(Path.Combine(directory, originalName));
             }
 
             await this.UploadAndReplaceFileKeyAsync(file, localFile);
@@ -362,6 +362,117 @@ public sealed class RestoreService(
                 if (!isUpdate) { files.RemoveAt(i); }
             }
         }
+    }
+
+    /// <summary>
+    /// リストアに必要な添付ファイルが、バックアップに揃っているかを確認します
+    /// </summary>
+    /// <param name="partFiles">データファイルのリスト</param>
+    /// <exception cref="FileNotFoundException">欠けている添付ファイルがある場合にスローされます</exception>
+    private async Task ValidateAttachmentFilesAsync(IEnumerable<string> partFiles) {
+        if (!this.Options.RestoreFiles) { return; }
+
+        var missingByRecord = new List<(JsonNode Record, List<string> Files)>();
+        foreach (var partFile in partFiles) {
+            foreach (var record in await this.LoadPartRecordsAsync(partFile)) {
+                var files = this.FindMissingFiles(record.AsObject()).ToList();
+                if (files.Count > 0) { missingByRecord.Add((record, files)); }
+            }
+        }
+
+        if (missingByRecord.Count > 0 && this.Options.Mode == RestoreMode.Merge) {
+            // 既存のレコードは変更しないため、その添付ファイルは欠けていてもよい
+            var existingIds = await this.LoadExistingIdsAsync();
+            missingByRecord.RemoveAll(x => IsExisting(x.Record, existingIds));
+        }
+
+        var missing = missingByRecord.SelectMany(x => x.Files).ToList();
+        if (missing.Count == 0) { return; }
+
+        foreach (var file in missing) {
+            this._logger?.LogError("添付ファイルがバックアップにありません: {File}", file);
+        }
+
+        // 件数が多い場合に備えて、例外文には先頭の一部だけを含める（すべてログに出力する）
+        const int maxCount = 10;
+        var details = string.Join(" / ", missing.Take(maxCount)) + (missing.Count > maxCount ? " / ほか" : "");
+        throw new FileNotFoundException(
+            $"バックアップにない添付ファイルが {missing.Count} 件あるため、レコードを変更せずにリストアを中止しました。"
+            + $"RestoreFiles を false にすると、添付ファイルを空にしてリストアします: {details}");
+    }
+
+    /// <summary>
+    /// レコードの添付ファイルのうち、バックアップに保存されていないものを取得します
+    /// </summary>
+    /// <remarks>
+    /// 以前のバックアップで保存の対象になっていなかった、テーブル内の添付ファイルは含めません（行のディレクトリがないことで判断します）。
+    /// </remarks>
+    /// <param name="record">レコードデータ</param>
+    /// <returns>保存されていない添付ファイルの説明</returns>
+    /// <exception cref="InvalidOperationException">レコードに $id が存在しない場合にスローされます</exception>
+    private IEnumerable<string> FindMissingFiles(JsonObject record) {
+        var root = this.Options.BackupRootPath.FullName;
+        var recordId = record["$id"]?["value"]?.ToString()
+            ?? throw new InvalidOperationException("レコードに $id が存在しません。");
+
+        foreach (var field in record) {
+            if (field.Value is not JsonObject fieldObj || fieldObj["value"] is not JsonArray values) { continue; }
+
+            var type = fieldObj["type"]?.ToString();
+            if (type == "FILE") {
+                foreach (var name in FindMissingNames(values, AttachmentPath.GetDirectory(root, recordId, field.Key), allowOriginalName: true)) {
+                    yield return $"レコード {recordId}、フィールド {field.Key}、ファイル {name}";
+                }
+            } else if (type == "SUBTABLE") {
+                foreach (var row in values) {
+                    if (row?["value"] is not JsonObject rowFields) { continue; }
+
+                    foreach (var rowField in rowFields) {
+                        if (rowField.Value is not JsonObject rowFieldObj
+                            || rowFieldObj["type"]?.ToString() != "FILE"
+                            || rowFieldObj["value"] is not JsonArray { Count: > 0 } files) { continue; }
+
+                        var directory = AttachmentPath.GetTableRowDirectory(root, recordId, rowField.Key, row["id"]!.ToString());
+                        if (!Directory.Exists(directory)) { continue; }
+
+                        foreach (var name in FindMissingNames(files, directory, allowOriginalName: false)) {
+                            yield return $"レコード {recordId}、フィールド {rowField.Key}、ファイル {name}";
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 1 つのフィールドの添付ファイルのうち、保存されていないものの名前を取得します
+    /// </summary>
+    /// <param name="files">添付ファイルのリスト</param>
+    /// <param name="directory">添付ファイルを保存したディレクトリ</param>
+    /// <param name="allowOriginalName">以前のバックアップのために、同名の別のファイルでの代用を認める場合は true</param>
+    /// <returns>保存されていない添付ファイルの名前</returns>
+    private static IEnumerable<string> FindMissingNames(JsonArray files, string directory, bool allowOriginalName) {
+        return GetLocalNames(files)
+            .Zip(files, (localName, file) => (LocalName: localName, Name: file!["name"]!.ToString()))
+            .Where(x => allowOriginalName
+                ? !FindLocalFile(directory, x.LocalName, x.Name).Exists
+                : !File.Exists(Path.Combine(directory, x.LocalName)))
+            .Select(x => x.Name);
+    }
+
+    /// <summary>
+    /// バックアップに保存した添付ファイルを取得します
+    /// </summary>
+    /// <remarks>
+    /// 以前のバックアップは、同名の添付ファイルを 1 つしか保存していないため、番号を付けた名前のファイルがない場合は、元の名前のファイルを使います。
+    /// </remarks>
+    /// <param name="directory">添付ファイルを保存したディレクトリ</param>
+    /// <param name="localName">バックアップでの保存名</param>
+    /// <param name="name">kintone でのファイル名</param>
+    /// <returns>添付ファイル（存在しない場合もある）</returns>
+    private static FileInfo FindLocalFile(string directory, string localName, string name) {
+        var file = new FileInfo(Path.Combine(directory, localName));
+        return file.Exists ? file : new FileInfo(Path.Combine(directory, LocalFileName.Create(name)));
     }
 
     /// <summary>
