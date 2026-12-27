@@ -257,6 +257,102 @@ public class RestoreServiceTests {
         Assert.Contains("a.txt", Assert.Single(uploaded.Result.Warnings));
     }
 
+    private const string RecordWithFile = """{"$id": {"type": "__ID__", "value": "1"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k1"}]}}""";
+
+    /// <summary>
+    /// 添付ファイルが欠けている場合は、どのモードでも、リストア先のレコードを変更せずに失敗する
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.FullReplace)]
+    [InlineData(RestoreMode.Merge)]
+    [InlineData(RestoreMode.Upsert)]
+    public async Task RunRestoreAsync_MissingFile_FailsWithoutChangingRecords(RestoreMode mode) {
+        using var fixture = new RestoreFixture();
+        // 欠けているのは 2 件目のレコードのファイルだけ
+        fixture.WriteBackupFiles([
+            RecordWithFile.Replace("\"value\": \"1\"", "\"value\": \"2\""),
+            RecordWithFile
+        ]);
+        var dir = Directory.CreateDirectory(Path.Combine(fixture.BackupDir.FullName, "files", "2", "File"));
+        await File.WriteAllTextAsync(Path.Combine(dir.FullName, "a.txt"), "content");
+        SetupExistingRecord(fixture, "99");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode));
+
+        AssertNothingWritten(fixture);
+        Assert.False(result.Success);
+        var error = Assert.Single(result.Errors);
+        Assert.Contains("レコード 1、フィールド File、ファイル a.txt", error);
+        Assert.DoesNotContain("レコード 2", error);
+    }
+
+    /// <summary>
+    /// テーブル内の添付ファイルが、バックアップ時のダウンロードの失敗で欠けている場合も、レコードを削除せずに失敗する
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_MissingTableFile_FailsWithoutChangingRecords() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithTableFile]);
+        // ダウンロードに失敗した場合は、行のディレクトリだけが作成される
+        Directory.CreateDirectory(Path.Combine(fixture.BackupDir.FullName, "files", "1", "File", "11"));
+        SetupExistingRecord(fixture, "99");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        AssertNothingWritten(fixture);
+        Assert.False(result.Success);
+    }
+
+    /// <summary>
+    /// ValidateOnly と DryRun でも、欠けている添付ファイルを知らせる
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task RunRestoreAsync_MissingFile_IsReportedWithoutRestoring(bool validateOnly, bool dryRun) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithFile]);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(dryRun: dryRun, validateOnly: validateOnly));
+
+        Assert.Contains("a.txt", Assert.Single(result.Errors));
+        AssertNothingWritten(fixture);
+    }
+
+    /// <summary>
+    /// RestoreFiles が false の場合は、添付ファイルが欠けていてもリストアする
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_MissingFile_RestoresWhenRestoreFilesDisabled() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithFile]);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(restoreFiles: false));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.AddedRecords);
+    }
+
+    /// <summary>
+    /// リストア先に存在するレコードを設定します
+    /// </summary>
+    private static void SetupExistingRecord(RestoreFixture fixture, string id) {
+        var json = $$$"""{"$id": {"type": "__ID__", "value": "{{{id}}}"}}""";
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(() => AsyncEnumerableHelper.Create([JsonDocument.Parse(json).RootElement]));
+    }
+
+    /// <summary>
+    /// リストア先への書き込みが行われていないことを検証します
+    /// </summary>
+    private static void AssertNothingWritten(RestoreFixture fixture) {
+        fixture.ApiMock.Verify(x => x.RawDeleteAsync(It.IsAny<string>()), Times.Never);
+        fixture.ApiMock.Verify(x => x.RawCreateAsync(It.IsAny<string>()), Times.Never);
+        fixture.ApiMock.Verify(x => x.RawUpdateAsync(It.IsAny<string>()), Times.Never);
+        fixture.ApiMock.Verify(x => x.UploadFileAsync(It.IsAny<Stream>(), It.IsAny<string?>()), Times.Never);
+    }
+
     private const string RecordWithTableFile = """{"$id": {"type": "__ID__", "value": "1"}, "Table": {"type": "SUBTABLE", "value": [{"id": "11", "value": {"Text": {"type": "SINGLE_LINE_TEXT", "value": "x"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "old-key"}]}}}]}}""";
 
     /// <summary>
