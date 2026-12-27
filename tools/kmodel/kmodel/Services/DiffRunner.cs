@@ -4,6 +4,7 @@ using kmodel.Enums;
 using kmodel.Extensions;
 using KintoneNetLibrary.Domain.Entities;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.Encodings.Web;
 using KintoneNetLibrary.CodeGen.Application.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,23 @@ public class DiffRunner(
     ISchemaProvider schemaProvider,
     IFileWriter fileWriter,
     ILogger<DiffRunner> logger) : RunnerBase<DiffRunner>(logger) {
+
+    /// <summary>
+    /// 保存したメタデータを読み込むための設定。
+    /// レイアウトは抽象クラスを含むため復元できず、比較にも使わないので読み飛ばす。
+    /// </summary>
+    private static readonly JsonSerializerOptions _metadataJsonOptions = new() {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver {
+            Modifiers = {
+                typeInfo => {
+                    if (typeInfo.Type != typeof(KintoneAppMetadata)) { return; }
+
+                    var layout = typeInfo.Properties.Single(p => p.Name == nameof(KintoneAppMetadata.Layout));
+                    typeInfo.Properties.Remove(layout);
+                }
+            }
+        }
+    };
 
     private readonly ISchemaProvider _schemaProvider = schemaProvider;
     private readonly IFileWriter _fileWriter = fileWriter;
@@ -48,7 +66,7 @@ public class DiffRunner(
                 }
 
                 var previousJson = await File.ReadAllTextAsync(previousFile);
-                var previous = JsonSerializer.Deserialize<KintoneAppMetadata>(previousJson);
+                var previous = JsonSerializer.Deserialize<KintoneAppMetadata>(previousJson, _metadataJsonOptions);
 
                 if (previous == null) {
                     this.Info($"Failed to deserialize previous metadata from file: {previousFile}");

@@ -1,3 +1,5 @@
+using KintoneNetLibrary.Domain.Common;
+
 namespace KintoneNetLibrary.Backup.Application.DTOs;
 
 /// <summary>
@@ -74,7 +76,7 @@ public sealed class BackupOptions {
     public bool EscapeUnicode { get; init; } = true;
 
     /// <summary>
-    /// データファイルを分割するレコード数
+    /// データファイルを分割するレコード数。kintone のカーソルの 1 回の取得件数になるため、1〜500 の範囲で指定する
     /// </summary>
-    public int SplitSize { get; init; } = 1000;
+    public int SplitSize { get; init; } = KintoneConstants.CursorFetchLimit;
 }

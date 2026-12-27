@@ -1,5 +1,6 @@
 using KBackup.Cli.Options;
 using KBackup.Core.Models;
+using static KintoneNetLibrary.Domain.Common.KintoneConstants;
 
 namespace KBackup.Cli.Factories;
 
@@ -47,10 +48,10 @@ public static class BackupRequestFactory {
     /// <param name="opts">BackupOptionsオブジェクト</param>
     /// <exception cref="ArgumentOutOfRangeException">オプションの値が範囲外の場合にスローされる</exception>
     private static void ValidateConsistency(BackupOptions opts) {
-        // split size の範囲チェック
-        if (opts.SplitSize <= 0 || opts.SplitSize > 5000) {
+        // split size の範囲チェック（kintone のカーソルで一度に取得できる件数に合わせる）
+        if (opts.SplitSize <= 0 || opts.SplitSize > CursorFetchLimit) {
             var paramName = nameof(opts.SplitSize);
-            throw new ArgumentOutOfRangeException(paramName, "SplitSize must be between 1 and 5000.");
+            throw new ArgumentOutOfRangeException(paramName, $"SplitSize must be between 1 and {CursorFetchLimit}.");
         }
     }
 }

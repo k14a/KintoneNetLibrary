@@ -2,7 +2,6 @@ using System.CommandLine;
 using KBackup.Cli.Config;
 using KBackup.Cli.Factories;
 using KBackup.Cli.Options;
-using KintoneNetLibrary.Domain.Common;
 
 namespace KBackup.Cli.Resolve;
 
@@ -20,24 +19,24 @@ public static class BackupOptionsResolver {
         return new BackupOptions {
             // BaseKintoneRequest
             SubDomain = OptionResolver.Resolve(result, OptionFactory.SubDomain, config?.SubDomain),
-            AppId = OptionResolver.Resolve(result, OptionFactory.AppId, config?.AppId ?? 0),
+            AppId = OptionResolver.Resolve(result, OptionFactory.AppId, config?.AppId),
             ApiToken = OptionResolver.Resolve(result, OptionFactory.ApiToken, config?.ApiToken),
 
             // BackupRequest
             OutputDirectory = OptionResolver.Resolve(result, OptionFactory.OutputDir, config?.OutputDirectory),
-            DownloadFiles = OptionResolver.Resolve(result, OptionFactory.DownloadFiles, config?.DownloadFiles ?? false),
-            IncludeFieldSchema = OptionResolver.Resolve(result, OptionFactory.IncludeFieldSchema, config?.IncludeFieldSchema ?? false),
-            Overwrite = OptionResolver.Resolve(result, OptionFactory.Overwrite, config?.Overwrite ?? false),
-            Pretty = OptionResolver.Resolve(result, OptionFactory.Pretty, config?.Pretty ?? false),
-            EscapeUnicode = OptionResolver.Resolve(result, OptionFactory.EscapeUnicode, config?.EscapeUnicode ?? false),
+            DownloadFiles = OptionResolver.Resolve(result, OptionFactory.DownloadFiles, config?.DownloadFiles),
+            IncludeFieldSchema = OptionResolver.Resolve(result, OptionFactory.IncludeFieldSchema, config?.IncludeFieldSchema),
+            Overwrite = OptionResolver.Resolve(result, OptionFactory.Overwrite, config?.Overwrite),
+            Pretty = OptionResolver.Resolve(result, OptionFactory.Pretty, config?.Pretty),
+            EscapeUnicode = OptionResolver.Resolve(result, OptionFactory.EscapeUnicode, config?.EscapeUnicode),
             Query = OptionResolver.Resolve(result, OptionFactory.Query, config?.Query ?? string.Empty),
-            SplitSize = OptionResolver.Resolve(result, OptionFactory.SplitSize, config?.SplitSize ?? 1000),
+            SplitSize = OptionResolver.Resolve(result, OptionFactory.SplitSize, config?.SplitSize),
             FieldCodes = null,
             BatchSize = null,
 
             // Output settings
-            ColorMode = OptionResolver.Resolve(result, OptionFactory.ColorMode, config?.ColorMode ?? Core.Enums.ColorMode.Auto),
-            JsonOutput = OptionResolver.Resolve(result, OptionFactory.JsonOutput, config?.JsonOutput ?? false)
+            ColorMode = OptionResolver.Resolve(result, OptionFactory.ColorMode, config?.ColorMode),
+            JsonOutput = OptionResolver.Resolve(result, OptionFactory.JsonOutput, config?.JsonOutput)
         };
     }
 }
