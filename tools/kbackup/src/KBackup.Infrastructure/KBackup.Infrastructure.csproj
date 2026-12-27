@@ -11,9 +11,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\KintoneNetLibrary\src\KintoneNetLibrary.Backup\KintoneNetLibrary.Backup.csproj" />
-        <ProjectReference Include="..\..\..\KintoneNetLibrary\src\KintoneNetLibrary.CodeGen\KintoneNetLibrary.CodeGen.csproj" />
-        <ProjectReference Include="..\..\..\KintoneNetLibrary\src\KintoneNetLibrary\KintoneNetLibrary.csproj" />
+        <ProjectReference Include="..\..\..\..\src\KintoneNetLibrary.Backup\KintoneNetLibrary.Backup.csproj" />
+        <ProjectReference Include="..\..\..\..\src\KintoneNetLibrary.CodeGen\KintoneNetLibrary.CodeGen.csproj" />
+        <ProjectReference Include="..\..\..\..\src\KintoneNetLibrary\KintoneNetLibrary.csproj" />
     </ItemGroup>
 
     <ItemGroup>
