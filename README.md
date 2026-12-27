@@ -65,12 +65,19 @@ var json = await api.FindByQueryAsync<CustomerModel>("CustomerName = \"Acme\"");
 
 ## 3. インストール方法（Installation）
 
-NuGet での公開は準備中である。それまでは、リポジトリをクローンしてプロジェクト参照で利用する。
+nuget.org のパッケージを追加する。
 
 ```bash
-git clone https://github.com/k14a/KintoneNetLibrary.git
-dotnet add reference KintoneNetLibrary/src/KintoneNetLibrary/KintoneNetLibrary.csproj
+dotnet add package KintoneNetLibrary
 ```
+
+用途に応じて、次のパッケージも利用できる。
+
+| パッケージ | 内容 |
+| --- | --- |
+| [KintoneNetLibrary](https://www.nuget.org/packages/KintoneNetLibrary) | kintone の REST API を扱うクライアント（本体） |
+| [KintoneNetLibrary.CodeGen](https://www.nuget.org/packages/KintoneNetLibrary.CodeGen) | アプリのフィールド定義から、モデルのコードを生成する |
+| [KintoneNetLibrary.Backup](https://www.nuget.org/packages/KintoneNetLibrary.Backup) | レコードと添付ファイルのバックアップとリストア |
 
 対応ランタイム: **.NET 10 以降**。
 
@@ -283,7 +290,6 @@ var record = await CustomerModel.FindByIdAsync(crud, "123");
 
 ## 9. 今後のロードマップ（Roadmap） 🛣️
 
-- CodeGen によるモデル自動生成機能の提供
 - コマンドラインツールの `dotnet tool` での配布
 - 多言語対応可能な型変換辞書の整備
 - サンプルプロジェクトの拡充

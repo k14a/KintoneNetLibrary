@@ -488,7 +488,7 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 10-2. ターゲットフレームワークの方針決定
 
-- [ ] 現在 `net10.0` 専用である。.NET 10 は LTS で、.NET 8 / 9 は 2026-11-10 にサポートが終了したため、README も .NET 10 以降とした（#27）。古いランタイムへの対応が必要になった場合は、次の選択肢を検討する
+- [x] 1.0.0 は `net10.0` 専用とする。.NET 10 は LTS で、.NET 8 / 9 は 2026-11-10 にサポートが終了したため、README も .NET 10 以降とした（#27）。古いランタイムへの対応が必要になった場合は、次の選択肢を検討する
   - **選択肢 A**: `net8.0` (LTS) を追加して多ターゲット対応（`net8.0;net10.0`）
   - **選択肢 B**: `net8.0` 単一ターゲットにして上位互換とする
   - `LangVersion=preview` や net10.0 固有 API の使用状況を確認してから判断する
@@ -510,7 +510,7 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 ### 10-5. GitHub Actions — NuGet 公開ワークフローの追加
 
 - [x] `v*` タグ push 時に `dotnet pack` → `nuget push` するジョブを `.github/workflows/publish.yml` に追加する
-- [ ] nuget.org の Trusted Publishing と、GitHub の環境 `nuget`・変数 `NUGET_USER` を設定する（API キーは Secrets に置かない。手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照）
+- [x] nuget.org の Trusted Publishing と、GitHub の環境 `nuget`・変数 `NUGET_USER` を設定する（API キーは Secrets に置かない。手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照）
 
 ### 10-6. ライセンスファイルの確認
 

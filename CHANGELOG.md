@@ -12,10 +12,18 @@
 ### Added
 
 - Kintone API の追加機能に対応する予定の項目
-- CodeGen（モデル自動生成機能）の初期実装（予定）
-- コマンドラインツールの **kbackup** と **kmodel** を、別のリポジトリから `tools/` に移動。ライブラリの NuGet パッケージには含まれない。以降の変更は本ファイルに記録する
 - 型変換辞書の拡張（予定）
-- NuGet パッケージ（`KintoneNetLibrary` / `KintoneNetLibrary.CodeGen` / `KintoneNetLibrary.Backup`）の情報、README、シンボルパッケージと、公開用のワークフローを追加（#2）。nuget.org への公開は 1.0.0 から
+
+---
+
+## [1.0.0] – 2026-12-27
+
+nuget.org で公開する最初のバージョン。0.9.1 から更新する場合は、「Changed」の **破壊的変更** を確認すること。
+
+### Added
+
+- コマンドラインツールの **kbackup** と **kmodel** を、別のリポジトリから `tools/` に移動。ライブラリの NuGet パッケージには含まれない。以降の変更は本ファイルに記録する
+- NuGet パッケージ（`KintoneNetLibrary` / `KintoneNetLibrary.CodeGen` / `KintoneNetLibrary.Backup`）の情報、README、シンボルパッケージと、公開用のワークフローを追加（#2）
 - **KintoneNetLibrary.CodeGen** と **KintoneNetLibrary.Backup** で、XML ドキュメントのファイルを出力するように対応
 - **KintoneNetLibrary.IntegrationTests** の接続設定を環境変数（`KINTONENETLIBRARY_TEST_DOMAIN` / `KINTONENETLIBRARY_TEST_API_TOKEN` / `KINTONENETLIBRARY_TEST_APP_ID`）からも読み込めるように対応
 - **KintoneNetLibrary.IntegrationTests** に、`KintoneQuery` の検索、`KintoneTypedCrudService` の保存・削除、バックアップとリストアのテストと、テスト用アプリにフィールドを追加するツール（`TestApp/SetupTestApp.cs`）を追加
@@ -34,7 +42,7 @@
 - `FindAsync` / `FindByIdsAsync` に空の Id リストだけを渡した場合、全件取得ではなく空の結果を返すように変更（null の場合は従来どおり全件取得）
 - `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
 - `FindAsync` で kintone のエラーを包み直さず、`Error` を持つ `KintoneException` をそのまま送出するように変更（#19）。これまで `InnerException` からエラーを取り出していた場合は、例外の `Error` を直接参照すること
-- `KintoneNetLibrary` のアセンブリバージョンを、`1.0.0.0` の固定から `<Version>`（現在は `0.9.1`）に合わせるように変更（#27）。バージョンは `src/Directory.Build.props` で一括管理する。DLL を直接差し替えている場合は、利用側の再ビルドが必要
+- `KintoneNetLibrary` のアセンブリバージョンを、固定の値ではなく `<Version>` から決めるように変更（#27）。バージョンは `src/Directory.Build.props` で一括管理する。1.0.0 では `1.0.0.0` で、0.9.1 と同じ値になる。破壊的変更があるため、DLL を直接差し替えている場合は、利用側の再ビルドが必要
 - 例外文・`ErrorMessage`・ログの文章を日本語に統一（#28）。例外の型、エラーコード、ログのレベルと EventId は変わらない。文章で判定している場合は、例外の型や `KintoneException.Error` の `Code` を使うこと
 - `DeleteAsync` に存在しないレコードを 1 件だけ渡した場合も、例外ではなく `Failed` に入れるように変更（複数件の場合と同じ動作）
 - **破壊的変更**: `KintoneDateTime` の日時を UTC に変換して送信するように変更。`DateTimeKind.Unspecified` の値は実行環境の現地時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること。UTC の時刻を渡す場合は `DateTimeKind.Utc` を指定すること
