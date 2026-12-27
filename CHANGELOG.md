@@ -23,6 +23,7 @@
 - モデルに `SendRevision` を追加（#20）。`true` にすると更新時にリビジョン番号を送信し、読み込み後に他の人が更新したレコードを競合エラーとして検出できる。既定は `false` で、これまでどおり送信しない
 - `KintoneQuery` の `In` / `NotIn` を、複数選択・チェックボックス（文字列のリスト）、ユーザー・組織・グループ（コードで比較）、`KintoneDateTime` / `KintoneDateOnly` / `KintoneTimeOnly` / `DateOnly` / `TimeOnly` に対応（#29）
 - `KintoneQuery` の `Where` で、`x.MultiSelector.Contains("a")` の書き方に対応（#29）。`MultiSelector in ("a")` を出力する
+- `SECURITY.md`（脆弱性の報告方法）を追加
 
 ### Changed
 
