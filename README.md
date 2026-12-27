@@ -270,17 +270,28 @@ var record = await CustomerModel.FindByIdAsync(crud, "123");
 
 ---
 
-## 8. 今後のロードマップ（Roadmap） 🛣️
+## 8. コマンドラインツール（Tools）
+
+本ライブラリを使ったツールを `tools/` に用意している。ライブラリの NuGet パッケージには含まれない。
+
+| ツール | 内容 |
+| --------- | ------ |
+| [kbackup](tools/kbackup/README.md) | アプリのレコードと添付ファイルのバックアップ・リストア |
+| [kmodel](tools/kmodel/README.md) | アプリのフィールド定義からのモデルの生成、フィールド定義の保存と比較 |
+
+---
+
+## 9. 今後のロードマップ（Roadmap） 🛣️
 
 - CodeGen によるモデル自動生成機能の提供
-- CLI（コマンドラインツール）の提供
+- コマンドラインツールの `dotnet tool` での配布
 - 多言語対応可能な型変換辞書の整備
 - サンプルプロジェクトの拡充
 - コントリビューションしやすいガイドやテンプレートの整備
 
 ---
 
-## 9. 貢献方法（Contributing） 🤝
+## 10. 貢献方法（Contributing） 🤝
 
 - Issue を立てて議論のうえ、PR を送ってください。
 - コーディング規約と単体テスト、ドキュメント更新を含めた PR を歓迎します。
@@ -288,7 +299,7 @@ var record = await CustomerModel.FindByIdAsync(crud, "123");
 
 ---
 
-## 10. ライセンス（License） 📄
+## 11. ライセンス（License） 📄
 
 本ライブラリは **MIT License** の下で公開します。詳細は `LICENSE` ファイルを参照してください。
 
