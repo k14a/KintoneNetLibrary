@@ -6,7 +6,6 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>KintoneNetLibrary</AssemblyName>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsAsErrors>CS8618;CS1998</WarningsAsErrors>
@@ -22,4 +21,20 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+
+  <!-- NuGet パッケージ（共通の情報は src/Directory.Build.props） -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>KintoneNetLibrary</PackageId>
+    <Description>kintone の REST API を扱う .NET クライアント。モデルの定義による型付きの CRUD、LINQ 風のクエリ、101 件以上の自動取得（カーソル）、添付ファイル、複数アプリの同時利用に対応する。</Description>
+    <PackageTags>kintone;cybozu;api;client;rest;crud</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <!-- MimeTypes のソースをアセンブリに組み込んでいるため、ライセンスを同梱する -->
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
 </Project>

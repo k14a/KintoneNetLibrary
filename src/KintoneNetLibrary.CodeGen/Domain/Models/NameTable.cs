@@ -1,6 +1,12 @@
 namespace KintoneNetLibrary.CodeGen.Domain.Models;
 
+/// <summary>
+/// フィールドコードをキーとする、プロパティ名の変換テーブル
+/// </summary>
 public class NameTable : Dictionary<string, FieldNameMapping> {
+    /// <summary>
+    /// 空の変換テーブルを作成する
+    /// </summary>
     public NameTable() : base(StringComparer.Ordinal) { }
 
     /// <summary>

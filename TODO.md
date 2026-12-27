@@ -479,11 +479,12 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 10-1. csproj パッケージメタデータの設定
 
-- [ ] 各ライブラリ（KintoneNetLibrary / Backup / CodeGen）の csproj に以下を追加する
+- [x] 各ライブラリ（KintoneNetLibrary / Backup / CodeGen）の csproj に以下を追加する
   - `<PackageId>` / `<Authors>` / `<Copyright>` / `<Description>`
   - `<PackageTags>` / `<PackageLicenseExpression>`
   - `<PackageProjectUrl>` / `<RepositoryUrl>` / `<RepositoryType>`
-  - `<PackageReadmeFile>` で README.md を同梱する
+  - `<PackageReadmeFile>` で、各プロジェクト直下のパッケージ用の README.md を同梱する
+  - 共通の項目は `src/Directory.Build.props` にまとめた
 
 ### 10-2. ターゲットフレームワークの方針決定
 
@@ -499,7 +500,7 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 10-4. シンボルパッケージ（snupkg）の設定
 
-- [ ] 各ライブラリの csproj に以下を追加し、デバッグ体験を向上させる
+- [x] `src/Directory.Build.props` に以下を追加し、デバッグ体験を向上させる
 
   ```xml
   <IncludeSymbols>true</IncludeSymbols>
@@ -508,12 +509,12 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ### 10-5. GitHub Actions — NuGet 公開ワークフローの追加
 
-- [ ] `v*` タグ push 時に `dotnet pack` → `nuget push` するジョブを `.github/workflows/` に追加する
-- [ ] NuGet API キーを GitHub Secrets に登録する
+- [x] `v*` タグ push 時に `dotnet pack` → `nuget push` するジョブを `.github/workflows/publish.yml` に追加する
+- [ ] nuget.org の Trusted Publishing と、GitHub の環境 `nuget`・変数 `NUGET_USER` を設定する（API キーは Secrets に置かない。手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照）
 
 ### 10-6. ライセンスファイルの確認
 
-- [ ] `LICENSE` ファイルの内容と `<PackageLicenseExpression>` の値が一致していることを確認する
+- [x] `LICENSE` ファイルの内容と `<PackageLicenseExpression>` の値が一致していることを確認する
 
 ---
 

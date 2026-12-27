@@ -15,11 +15,12 @@ namespace KintoneNetLibrary.CodeGen.Application.Emitters;
 /// <summary>
 /// C# コードエミッター
 /// </summary>
-/// <param name="converterFactory">名前変換ファクトリー</param>
 /// <param name="mapperFactory">型マッパーファクトリー</param>
 /// <param name="xml">XML コメントビルダー</param>
 /// <param name="subTableEmitter">サブテーブルエミッター</param>
 /// <param name="helperEmitter">ヘルパークラスエミッター</param>
+/// <param name="clock">現在日時の取得元。省略した場合はシステムの時刻を使う</param>
+/// <param name="logger">ロガー</param>
 public class CSharpCodeEmitter(
     ITypeMapperFactory mapperFactory,
     IXmlCommentBuilder xml,

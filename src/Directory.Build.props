@@ -3,8 +3,34 @@
   <PropertyGroup>
     <!-- パッケージとアセンブリのバージョンは、すべてこの値から決まる -->
     <Version>0.9.1</Version>
+    <!-- XML コメントをパッケージに含める -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- 省略可能な引数を持つオーバーロードの警告。既存の API が該当し、変更すると互換性を損なうため無効にする -->
     <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
+  </PropertyGroup>
+
+  <!-- NuGet パッケージの共通情報。公開の手順は CONTRIBUTING.md を参照 -->
+  <PropertyGroup>
+    <Authors>k14a</Authors>
+    <Copyright>Copyright (c) 2025 KintoneNetLibrary contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/k14a/KintoneNetLibrary</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/k14a/KintoneNetLibrary.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>https://github.com/k14a/KintoneNetLibrary/blob/main/CHANGELOG.md</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <!-- デバッグ用のシンボルパッケージ（.snupkg）と SourceLink -->
+  <PropertyGroup>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <!-- CI では、ビルドした環境のパスを含まない決定論的なビルドにする -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <!-- 公開 API の一覧（各プロジェクトの PublicAPI.*.txt）と実装の差を検出する。利用側には影響しない -->

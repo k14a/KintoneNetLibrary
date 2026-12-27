@@ -1,0 +1,78 @@
+# KintoneNetLibrary.Backup
+
+kintone アプリのレコードと添付ファイルをバックアップ・リストアするライブラリです。[KintoneNetLibrary](https://www.nuget.org/packages/KintoneNetLibrary) を使っています。
+
+- 対象: .NET 10 以降
+- レコードは JSON、添付ファイルは元のファイルのまま保存する
+- フィールド定義の差異を確認してからリストアする
+
+## インストール
+
+```bash
+dotnet add package KintoneNetLibrary.Backup
+```
+
+## 使い方
+
+```csharp
+using KintoneNetLibrary.Application.Interfaces;
+using KintoneNetLibrary.Backup.Application.DTOs;
+using KintoneNetLibrary.Backup.Application.Interfaces;
+using KintoneNetLibrary.Backup.Domain.Enums;
+using KintoneNetLibrary.Backup.Infrastructure.Services;
+using KintoneNetLibrary.CodeGen.Application.Interfaces;
+using KintoneNetLibrary.CodeGen.Infrastructure.Services;
+using KintoneNetLibrary.Domain.Interfaces;
+using KintoneNetLibrary.Infrastructure.Api;
+using KintoneNetLibrary.Infrastructure.Factories;
+using KintoneNetLibrary.Infrastructure.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+// DI に登録する
+var services = new ServiceCollection();
+services.AddLogging();
+services.AddHttpClient();
+services.AddTransient<IKintoneApiFactory, KintoneApiFactory>();
+services.AddTransient<IKintoneAccessFactory, KintoneAccessFactory>();
+services.AddTransient<IKintoneFieldParser, KintoneFieldParser>();
+services.AddTransient<IKintoneLayoutParser, KintoneLayoutParser>();
+services.AddTransient<IKintoneAppMetadataApi, KintoneAppMetadataApi>();
+services.AddTransient<IMetadataConverter, MetadataConverter>();
+services.AddTransient<ISchemaProvider, SchemaProvider>();
+services.AddTransient<IBackupService, BackupService>();
+services.AddTransient<IRestoreService, RestoreService>();
+
+using var provider = services.BuildServiceProvider();
+
+// バックアップ
+var backup = await provider.GetRequiredService<IBackupService>().RunBackupAsync(new BackupOptions {
+    SubDomain = "example.cybozu.com",   // ドメイン全体を指定する
+    AppId = 100,
+    ApiToken = "YOUR_API_TOKEN",
+    OutputPath = new DirectoryInfo("./backup"),
+});
+
+// リストア（DryRun = true では書き込まない）
+var restore = await provider.GetRequiredService<IRestoreService>().RunRestoreAsync(new RestoreOptions {
+    SubDomain = "example.cybozu.com",
+    AppId = 100,
+    ApiToken = "YOUR_API_TOKEN",
+    BackupRootPath = backup.BackedUpDirectory,
+    Mode = RestoreMode.Upsert,
+    DryRun = true,
+});
+```
+
+`Mode` の既定値は `RestoreMode.FullReplace` です。リストア先のレコードをすべて削除してから復元するため、注意してください。
+
+| Mode | 動作 |
+| ---- | ---- |
+| `FullReplace` | 既存のレコードをすべて削除し、バックアップのレコードを作成する |
+| `Upsert` | 同じレコード Id があれば更新し、なければ作成する |
+| `Merge` | 既存のレコードは変更せず、同じレコード Id がないものだけを作成する |
+
+作成したレコードには新しいレコード Id が付きます。
+
+## ライセンス
+
+MIT License

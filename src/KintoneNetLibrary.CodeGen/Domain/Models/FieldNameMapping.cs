@@ -3,6 +3,9 @@ using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.CodeGen.Domain.Models;
 
+/// <summary>
+/// フィールドコードとプロパティ名の対応
+/// </summary>
 public class FieldNameMapping {
     /// <summary>
     /// フィールドラベル（AI が意味を理解するために使用）
