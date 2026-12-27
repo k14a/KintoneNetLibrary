@@ -16,17 +16,17 @@ public static class KintoneErrorConverter {
     /// <exception cref="KintoneException">Kintone APIからのエラーレスポンスの解析に失敗した場合にスローされます</exception>
     public static KintoneError Parse(string json) {
         try {
-            var error = JsonSerializer.Deserialize<KintoneError>(json) ?? throw new KintoneException("Error response is null.");
+            var error = JsonSerializer.Deserialize<KintoneError>(json) ?? throw new KintoneException("エラーの応答が空です。");
             if (string.IsNullOrWhiteSpace(error.Message)) {
                 // 補足情報を付加して例外化
-                throw new KintoneException($"Invalid error structure: missing 'message' field. Raw response: {json}");
+                throw new KintoneException($"エラーの応答に message が含まれていません。Response: {json}");
             }
 
             return error;
         } catch (JsonException ex) {
-            throw new KintoneException($"Failed to parse error response JSON. Raw response: {json}", ex);
+            throw new KintoneException($"エラーの応答の JSON を解析できませんでした。Response: {json}", ex);
         } catch (Exception ex) when (ex is not KintoneException) {
-            throw new KintoneException($"Unexpected error during error response parsing. Raw response: {json}", ex);
+            throw new KintoneException($"エラーの応答の解析中に予期しないエラーが発生しました。Response: {json}", ex);
         }
     }
 }

@@ -50,17 +50,17 @@ public class KintoneModelCrudServiceDeleteTests {
         loggerMock.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((o, t) => o != null && o.ToString()!.Contains("Start")),
+            It.Is<It.IsAnyType>((o, t) => o != null && o.ToString()!.Contains("開始しました")),
             It.IsAny<Exception?>(),
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         loggerMock.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((o, t) => o != null && o.ToString()!.Contains("Finish")),
+            It.Is<It.IsAnyType>((o, t) => o != null && o.ToString()!.Contains("終了しました")),
             It.IsAny<Exception?>(),
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync() - Start", Times.Once());
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync() - Finish", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync を開始しました。", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync を終了しました。", Times.Once());
     }
 
     /// <summary>
@@ -100,8 +100,8 @@ public class KintoneModelCrudServiceDeleteTests {
             It.Is<IList<SampleModel>>(list => list.Count == 1 && list[0].RecordId == "123")
         ), Times.Once);
 
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync() - Start", Times.Once());
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync() - Finish", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync を開始しました。", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "DeleteAsync を終了しました。", Times.Once());
     }
 
     /// <summary>
@@ -274,7 +274,7 @@ public class KintoneModelCrudServiceDeleteTests {
 
         Assert.Single(result.Failed);
         Assert.Equal(invalidId, result.Failed[0].Id);
-        Assert.Equal("Record is not found.", result.Failed[0].ErrorMessage);
+        Assert.Equal("レコードが見つかりません。", result.Failed[0].ErrorMessage);
 
         Assert.True(result.HasFailures);
     }

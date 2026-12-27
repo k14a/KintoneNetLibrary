@@ -291,7 +291,7 @@ public class KintoneModelCrudServiceFindTests {
         );
 
         Assert.IsAssignableFrom<JsonException>(ex.InnerException);
-        Assert.Equal("Failed to parse Kintone JSON response.", ex.Message);
+        Assert.Equal("kintone の応答の JSON を解析できませんでした。", ex.Message);
 
         loggerMock.Verify(
             l => l.Log(
@@ -299,15 +299,14 @@ public class KintoneModelCrudServiceFindTests {
                 It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((v, _) =>
                     v != null &&
-                    v.ToString()!.Contains("JSON deserialization failed") &&
+                    v.ToString()!.Contains("JSON の解析に失敗しました") &&
                     v.ToString()!.Contains(nameof(SampleModel))),
                 It.IsAny<Exception?>(),
                 (Func<It.IsAnyType, Exception?, string>)It.IsAny<object>()),
             Times.Once);
 
-        // loggerMock.Verify(l => l.LogInformation("FindAsync() - Start"), Times.Once);
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "FindAsync() - Start", Times.Once());
-        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "FindAsync() - Finish", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "FindAsync を開始しました。", Times.Once());
+        TestLogHelper.VerifyLog(loggerMock, LogLevel.Information, "FindAsync を終了しました。", Times.Once());
     }
 
     /// <summary>
@@ -341,11 +340,11 @@ public class KintoneModelCrudServiceFindTests {
         var ex = await Assert.ThrowsAsync<KintoneException>(() =>
             service.FindAsync(ids, query));
 
-        Assert.Equal("An unexpected error occurred while retrieving Kintone records.", ex.Message);
+        Assert.Equal("レコードの取得中に予期しないエラーが発生しました。", ex.Message);
         Assert.IsType<InvalidOperationException>(ex.InnerException);
 
         // Log の検証
-        TestLogHelper.VerifyLog<KintoneTypedCrudService<SampleModel>>(loggerMock, LogLevel.Error, $"Unexpected error occurred in FindAsync<{nameof(SampleModel)}>", Times.Once());
+        TestLogHelper.VerifyLog<KintoneTypedCrudService<SampleModel>>(loggerMock, LogLevel.Error, $"FindAsync<{nameof(SampleModel)}> で予期しないエラーが発生しました。", Times.Once());
     }
 
     #endregion

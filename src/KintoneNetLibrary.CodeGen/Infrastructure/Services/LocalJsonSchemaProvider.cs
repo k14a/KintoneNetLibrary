@@ -28,13 +28,13 @@ public class LocalJsonSchemaProvider(string fieldsJsonPath, IMetadataLoader meta
     /// <param name="appId">アプリId</param>
     /// <returns>取得したスキーマ情報</returns>
     public async Task<KintoneAppSchema> GetSchemaAsync(string domain, string apiToken, int appId) {
-        this._logger.LogInformation("Loading fields.json from {path}", this._fieldsJsonPath);
+        this._logger.LogInformation("fields.json を読み込んでいます: {Path}", this._fieldsJsonPath);
 
         var metadata = await this.GetMetadataAsync(string.Empty, string.Empty, appId);
-        this._logger.LogInformation("Metadata loaded. Converting to schema...");
+        this._logger.LogInformation("メタデータを読み込みました。スキーマに変換しています…");
 
         var schema = this._converter.Convert(metadata);
-        this._logger.LogInformation("Schema conversion completed.");
+        this._logger.LogInformation("スキーマへの変換が完了しました");
 
         return schema;
     }
@@ -57,7 +57,7 @@ public class LocalJsonSchemaProvider(string fieldsJsonPath, IMetadataLoader meta
                 layoutJsonPath);
         }
 
-        this._logger.LogInformation("Loading layout.json from {path}", layoutJsonPath);
+        this._logger.LogInformation("layout.json を読み込んでいます: {Path}", layoutJsonPath);
 
         var metadata = await this._metadataLoader.LoadAsync(this._fieldsJsonPath, layoutJsonPath);
         metadata.AppId = appId;
@@ -75,5 +75,5 @@ public class LocalJsonSchemaProvider(string fieldsJsonPath, IMetadataLoader meta
     /// <returns>未使用</returns>
     /// <exception cref="NotSupportedException">このメソッドはサポートされていません。</exception>
     public Task<IReadOnlyList<KintoneMetadataDiff>> CompareAsync(KintoneAppMetadata backupSchema, string domain, string apiToken, int appId)
-        => throw new NotSupportedException("LocalJsonSchemaProvider does not support CompareAsync because it only reads local fields.json.");
+        => throw new NotSupportedException("LocalJsonSchemaProvider はローカルの fields.json だけを読み込むため、CompareAsync には対応していません。");
 }

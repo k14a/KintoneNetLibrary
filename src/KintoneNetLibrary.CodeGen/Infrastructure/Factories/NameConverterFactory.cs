@@ -22,10 +22,10 @@ public class NameConverterFactory(IServiceProvider provider) : INameConverterFac
         var converter = (INameConverter)(lang switch {
             GenerateLanguages.CSharp => this._provider.GetRequiredService<CSharpNameConverter>(),
             GenerateLanguages.Python => this._provider.GetRequiredService<PythonNameConverter>(),
-            GenerateLanguages.TypeScript => throw new NotImplementedException(),
-            GenerateLanguages.Go => throw new NotImplementedException(),
-            GenerateLanguages.Java => throw new NotImplementedException(),
-            _ => throw new NotSupportedException($"Language not supported: {lang}")
+            GenerateLanguages.TypeScript => throw new NotImplementedException($"未実装の言語です: {lang}"),
+            GenerateLanguages.Go => throw new NotImplementedException($"未実装の言語です: {lang}"),
+            GenerateLanguages.Java => throw new NotImplementedException($"未実装の言語です: {lang}"),
+            _ => throw new NotSupportedException($"対応していない言語です: {lang}")
         });
 
         // ★ 変換テーブルが指定されていて、かつ適用可能なら適用する

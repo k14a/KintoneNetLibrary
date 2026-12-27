@@ -36,7 +36,7 @@ public partial class KintoneApi : IKintoneApi {
         get => this._cursorPageSize;
         set {
             if (value <= 0 || value > KintoneConstants.CursorFetchLimit) {
-                throw new ArgumentOutOfRangeException(nameof(this.CursorPageSize), value, $"CursorPageSizeは1以上{KintoneConstants.CursorFetchLimit}以下でなければなりません。");
+                throw new ArgumentOutOfRangeException(nameof(this.CursorPageSize), value, $"CursorPageSize は 1〜{KintoneConstants.CursorFetchLimit} の間でなければなりません。");
             }
             this._cursorPageSize = value;
         }
@@ -199,7 +199,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <returns>AppId</returns>
     /// <exception cref="InvalidOperationException">KintoneItemAttributeが定義されていない場合にスローされます</exception>
     protected int GetAppId<T>() where T : KintoneModelBase<T>, new() {
-        var attr = typeof(T).GetCustomAttribute<KintoneItemAttribute>() ?? throw new InvalidOperationException($"KintoneItemAttribute is not defined on type {typeof(T).FullName}.");
+        var attr = typeof(T).GetCustomAttribute<KintoneItemAttribute>() ?? throw new InvalidOperationException($"型 {typeof(T).FullName} に KintoneItemAttribute が定義されていません。");
         return this._appId;
     }
     /// <summary>
@@ -236,15 +236,14 @@ public partial class KintoneApi : IKintoneApi {
     #endregion // <<Protected methods>>
     
     #region <<Logging>>
-    private static readonly Action<ILogger, string, Exception?> _logWarningException =
+    private static readonly Action<ILogger, string, Exception?> _logWarn =
         LoggerMessage.Define<string>(LogLevel.Warning, new EventId(1001), "{Message}");
-    private static readonly Action<ILogger, string, Exception?> _logErrorException =
+    private static readonly Action<ILogger, string, Exception?> _logError =
         LoggerMessage.Define<string>(LogLevel.Error, new EventId(1002), "{Message}");
-    private static readonly Action<ILogger, string, Exception?> _logTraceException =
+    private static readonly Action<ILogger, string, Exception?> _logTrace =
         LoggerMessage.Define<string>(LogLevel.Trace, new EventId(1003), "{Message}");
-    private static readonly Action<ILogger, string, Exception?> _logDebugException =
-        LoggerMessage.Define<string>(LogLevel.Debug, new EventId(1004), "{Message}");
-    private static readonly Action<ILogger, string, Exception?> _logInformationException =
-        LoggerMessage.Define<string>(LogLevel.Information, new EventId(1005), "{Message}");
+    // 応答は大きくなることがあるため、Debug が無効な場合に文字列を組み立てないよう、値のまま渡す
+    private static readonly Action<ILogger, string, string, Exception?> _logResponse =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, new EventId(1004), "{Operation} の応答を受信しました: {Response}");
     #endregion // <<Logging>>
 }

@@ -76,7 +76,7 @@ public class KintoneRecordConverter<T> : JsonConverter<T> where T : KintoneModel
     /// <param name="options">JsonSerializerのオプション</param>
     /// <exception cref="NotImplementedException"></exception>
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) {
-        throw new NotImplementedException("書き込みはまだ未実装です");
+        throw new NotImplementedException("書き込みは未実装です。");
     }
 }
 

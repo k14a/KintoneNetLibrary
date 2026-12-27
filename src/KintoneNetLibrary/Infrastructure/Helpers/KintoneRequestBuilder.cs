@@ -22,7 +22,7 @@ public static class KintoneRequestBuilder {
     public static string BuildCreateJson<T>(IEnumerable<T> records) where T : KintoneModelBase<T>, new() {
         var list = records.ToList();
         if (list.Count == 0) {
-            throw new ArgumentException("レコードが空です", nameof(records));
+            throw new ArgumentException("レコードが空です。", nameof(records));
         }
 
         var appId = list.First().AppId;
@@ -45,7 +45,7 @@ public static class KintoneRequestBuilder {
     /// <exception cref="InvalidOperationException">RecordId または IsKey 属性が見つからない場合にスローされます</exception>
     public static string BuildUpdateJson<T>(IList<T> models) where T : KintoneModelBase<T>, new() {
         if (models is null || models.Count == 0) {
-            throw new ArgumentException("Models list is null or empty.", nameof(models));
+            throw new ArgumentException("レコードが空です。", nameof(models));
         }
 
         var records = new List<Dictionary<string, object>>();
@@ -59,9 +59,9 @@ public static class KintoneRequestBuilder {
             } else {
                 var keyProp = model.GetType()
                     .GetProperties()
-                    .FirstOrDefault(p => p.GetCustomAttribute<KintoneItemAttribute>()?.IsKey == true) ?? throw new InvalidOperationException("No RecordId or IsKey attribute found for update.");
+                    .FirstOrDefault(p => p.GetCustomAttribute<KintoneItemAttribute>()?.IsKey == true) ?? throw new InvalidOperationException("更新するレコードを特定できません。RecordId を設定するか、IsKey を指定したプロパティを定義してください。");
                 var fieldCode = keyProp.GetCustomAttribute<KintoneItemAttribute>()!.ResolveFieldCode(keyProp);
-                var value = keyProp.GetValue(model) ?? throw new InvalidOperationException($"Update key property '{fieldCode}' has null value.");
+                var value = keyProp.GetValue(model) ?? throw new InvalidOperationException($"更新キー '{fieldCode}' の値が設定されていません。");
                 recordWrapper["updateKey"] = new { field = fieldCode, value = value };
             }
 
@@ -105,7 +105,7 @@ public static class KintoneRequestBuilder {
     public static string BuildDeleteJson<T>(IEnumerable<T> models) where T : KintoneModelBase<T>, new() {
         var modelList = models.ToList();
         if (modelList.Count == 0) {
-            throw new ArgumentException("Model list is empty", nameof(models));
+            throw new ArgumentException("レコードが空です。", nameof(models));
         }
 
         var appId = modelList.First().AppId;

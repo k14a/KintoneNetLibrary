@@ -71,7 +71,7 @@ internal static class KintoneApiEndpoints {
     /// <returns>API の URL の共通部分</returns>
     /// <exception cref="InvalidOperationException">ドメインが設定されていない場合にスローされます</exception>
     public static Uri BuildBaseUri(string domain, int guestSpaceId = 0) {
-        if (string.IsNullOrWhiteSpace(domain)) { throw new InvalidOperationException("Domain is not set."); }
+        if (string.IsNullOrWhiteSpace(domain)) { throw new InvalidOperationException("ドメインが設定されていません。"); }
         var guestPath = guestSpaceId > 0 ? $"guest/{guestSpaceId}/" : string.Empty;
         return new Uri($"https://{domain.TrimEnd('/')}/k/{guestPath}v1/");
     }

@@ -185,7 +185,7 @@ public sealed class BackupService(
         // Overwrite == false の場合は既存チェック
         if (!this.Options.Overwrite && Directory.Exists(backupRoot)) {
             var message = $"バックアップ先ディレクトリが既に存在するため、バックアップを中止しました: {backupRoot}";
-            this._logger?.LogError("{message}", message);
+            this._logger?.LogError("{Message}", message);
             throw new IOException(message);
         }
 
@@ -251,11 +251,11 @@ public sealed class BackupService(
                     var bytes = await this._api!.DownloadFileAsync(fileKey);
                     await File.WriteAllBytesAsync(savePath, bytes);
 
-                    this._logger?.LogInformation("Downloaded file: {FileName}", fileName);
+                    this._logger?.LogInformation("添付ファイルをダウンロードしました: {FileName}", fileName);
                     result.FileDownloadedCount++;
 
                 } catch (Exception ex) {
-                    this._logger?.LogError(ex, "Failed to download file: {FileKey}", fileKey);
+                    this._logger?.LogError(ex, "添付ファイルのダウンロードに失敗しました: {FileKey}", fileKey);
                     result.FileFailedCount++;
                 }
             }

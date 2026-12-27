@@ -61,7 +61,7 @@ public partial class KintoneApi : IKintoneApi {
 
         if (fileName.Any(char.IsControl)) {
             if(this._logger != null) {
-                _logWarningException(this._logger, $"ファイル名に制御文字が含まれていたため、除去されました: {fileName}", null);
+                _logWarn(this._logger, $"ファイル名に制御文字が含まれていたため、除去されました: {fileName}", null);
             }
             fileName = string.Concat(fileName.Where(c => !char.IsControl(c)));
         }
@@ -75,14 +75,14 @@ public partial class KintoneApi : IKintoneApi {
         }
 
         if (stream.Length > this.MaxUploadFileSize) {
-            var message = $"ファイルサイズが制限（{this.MaxUploadFileSize / 1024 / 1024}MB）を超えています。: {stream.Length} bytes";
+            var message = $"ファイルサイズが制限（{this.MaxUploadFileSize / 1024 / 1024}MB）を超えています: {stream.Length} バイト";
             if(this._logger != null) {
-                _logWarningException(this._logger, message, null);
+                _logWarn(this._logger, message, null);
             }
             throw new KintoneException(new KintoneError {
                 Code = "LOCAL_FILE_TOO_LARGE",
                 Message = message,
-                Summary = $"アップロードファイルサイズがKintoneの上限（{this.MaxUploadFileSize}MB）を超えています。"
+                Summary = $"アップロードファイルサイズがKintoneの上限（{this.MaxUploadFileSize / 1024 / 1024}MB）を超えています。"
             });
         }
 
@@ -107,7 +107,7 @@ public partial class KintoneApi : IKintoneApi {
         if (!resp.IsSuccessStatusCode) {
             var error = KintoneErrorConverter.Parse(json);
             if(this._logger != null) {
-                _logErrorException(this._logger, $"Kintoneファイルアップロード失敗: {error}, Response: {json}", null);
+                _logError(this._logger, $"ファイルのアップロードに失敗しました: {error}, Response: {json}", null);
             }
             throw new KintoneException(error);
         }
@@ -115,9 +115,9 @@ public partial class KintoneApi : IKintoneApi {
         // Content-Type チェック（補強処理）
         if (!resp.Content.Headers.ContentType?.MediaType?.Equals("application/json", StringComparison.OrdinalIgnoreCase) ?? true) {
             var mediaType = resp.Content.Headers.ContentType?.MediaType ?? "null";
-            var errorMessage = $"想定外の Content-Type: {mediaType}";
+            var errorMessage = $"予期しない Content-Type です: {mediaType}";
             if(this._logger != null) {
-                _logErrorException(this._logger, $"Kintoneファイルアップロード失敗: {errorMessage}, Response: {json}", null);
+                _logError(this._logger, $"ファイルのアップロードに失敗しました: {errorMessage}, Response: {json}", null);
             }
             throw new KintoneException(new KintoneError {
                 Code = "INVALID_CONTENT_TYPE",
@@ -151,7 +151,7 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<byte[]> DownloadFileAsync(string fileKey) {
         ArgumentNullException.ThrowIfNull(fileKey);
         if (fileKey == string.Empty) {
-            throw new ArgumentException("fileKey must not be empty.");
+            throw new ArgumentException("fileKey を指定してください。", nameof(fileKey));
         }
 
         using var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.File, $"fileKey={Uri.EscapeDataString(fileKey)}");
@@ -181,7 +181,7 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<Stream> DownloadFileStreamAsync(string fileKey) {
         ArgumentNullException.ThrowIfNull(fileKey);
         if (fileKey == string.Empty) {
-            throw new ArgumentException("fileKey must not be empty.");
+            throw new ArgumentException("fileKey を指定してください。", nameof(fileKey));
         }
 
         using var request = this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.File, $"fileKey={Uri.EscapeDataString(fileKey)}");
@@ -193,25 +193,20 @@ public partial class KintoneApi : IKintoneApi {
             var contentType = resp.Content.Headers.ContentType?.MediaType;
             var json = await resp.Content.ReadAsStringAsync();
 
-            KintoneError? error = null;
+            KintoneError error;
             try {
                 error = KintoneErrorConverter.Parse(json);
             } catch (Exception ex) {
                 if(this._logger != null) {
-                    _logErrorException(this._logger, $"Kintoneエラー解析失敗: fileKey={fileKey}, body={json}", ex);
+                    _logError(this._logger, $"エラーの応答を解析できませんでした: fileKey={fileKey}, Response: {json}", ex);
                 }
-                throw new KintoneException($"予期しないContent-Type: {contentType}, body={json}");
+                throw new KintoneException($"エラーの応答を解析できませんでした。Content-Type: {contentType}, Response: {json}", ex);
             }
 
-            if (error != null) {
-                if(this._logger != null) {
-                    _logErrorException(this._logger, $"Kintoneファイルダウンロード失敗: fileKey={fileKey}, Error={error}", null);
-                }
-                throw new KintoneException(error);
+            if (this._logger != null) {
+                _logError(this._logger, $"ファイルのダウンロードに失敗しました: fileKey={fileKey}, Error: {error}", null);
             }
-
-            throw new KintoneException($"予期しないContent-Type: {contentType}, body={json}");
-
+            throw new KintoneException(error);
         }
 
         return await resp.Content.ReadAsStreamAsync();

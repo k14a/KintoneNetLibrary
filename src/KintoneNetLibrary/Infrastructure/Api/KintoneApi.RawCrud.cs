@@ -26,12 +26,12 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     public async Task<string> RawUpdateAsync(string json) {
         if (string.IsNullOrWhiteSpace(json)) {
-            throw new ArgumentException("更新対象JSONが空です", nameof(json));
+            throw new ArgumentException("更新対象の JSON が空です。", nameof(json));
         }
 
         return await this.SendForJsonAsync(
             this.CreateJsonRequest(HttpMethod.Put, KintoneApiEndpoints.UpdateRecords, json),
-            (logger, response) => _logDebugException(logger, $"Received response: {response}", null));
+            (logger, response) => _logResponse(logger, nameof(this.RawUpdateAsync), response, null));
     }
 
     /// <summary>

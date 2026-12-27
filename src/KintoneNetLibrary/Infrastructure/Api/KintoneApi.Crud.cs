@@ -18,12 +18,12 @@ public partial class KintoneApi : IKintoneApi {
     /// <exception cref="KintoneException">Kintone APIからのエラーが発生した場合にスローされます</exception>
     public async Task<string> CreateAsync(string json) {
         if (string.IsNullOrWhiteSpace(json)) {
-            throw new ArgumentException("JSONデータが空です", nameof(json));
+            throw new ArgumentException("作成対象の JSON が空です。", nameof(json));
         }
 
         return await this.SendForJsonAsync(
             this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.AddRecords, json),
-            (logger, response) => _logDebugException(logger, $"Received response from Kintone: {response}", null));
+            (logger, response) => _logResponse(logger, nameof(this.CreateAsync), response, null));
     }
 
     /// <summary>
@@ -48,6 +48,6 @@ public partial class KintoneApi : IKintoneApi {
     public async Task<string> DeleteAsync(string json) {
         return await this.SendForJsonAsync(
             this.CreateJsonRequest(HttpMethod.Delete, KintoneApiEndpoints.DeleteRecords, json),
-            (logger, response) => _logDebugException(logger, $"Delete response: {response}", null));
+            (logger, response) => _logResponse(logger, nameof(this.DeleteAsync), response, null));
     }
 }

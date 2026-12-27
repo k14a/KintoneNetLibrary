@@ -133,7 +133,7 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
             sb.AppendLine("    // TODO: サブテーブルのプロパティ名の変換に失敗しました。修正してください。");
 
             this._logger?.LogWarning(
-                "サブテーブルのプロパティ生成に失敗しました。ラベル：{label}/フィールドコード：{fieldCode}",
+                "サブテーブルのプロパティ生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}",
                 field.Label, field.FieldCode
             );
         }

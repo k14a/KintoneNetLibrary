@@ -78,4 +78,16 @@ public class KintoneQueryNegationTests {
         Assert.Throws<NotSupportedException>(() => Query().Where(x => !x.IgnoreRevision));
         Assert.Throws<NotSupportedException>(() => Query().Where(x => x.Price == -x.Price));
     }
+
+    /// <summary>
+    /// 比較値の評価に失敗した場合に、原因の例外を InnerException で確認できることをテストします。
+    /// </summary>
+    [Fact]
+    public void FailedEvaluationKeepsCause() {
+        int? empty = null;
+
+        var ex = Assert.Throws<NotSupportedException>(() => Query().Where(x => x.Price == -empty!.Value));
+
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+    }
 }

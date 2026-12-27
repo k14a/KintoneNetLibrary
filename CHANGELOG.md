@@ -29,6 +29,7 @@
 - `DeleteAsync` で `RecordId` が未設定のモデルを、存在確認の有無にかかわらず `Failed` に入れるように変更（これまで `validateExistence: false` では結果に含まれず、該当するモデルだけを渡すと例外になっていた）
 - `FindAsync` で kintone のエラーを包み直さず、`Error` を持つ `KintoneException` をそのまま送出するように変更（#19）。これまで `InnerException` からエラーを取り出していた場合は、例外の `Error` を直接参照すること
 - `KintoneNetLibrary` のアセンブリバージョンを、`1.0.0.0` の固定から `<Version>`（現在は `0.9.1`）に合わせるように変更（#27）。バージョンは `src/Directory.Build.props` で一括管理する。DLL を直接差し替えている場合は、利用側の再ビルドが必要
+- 例外文・`ErrorMessage`・ログの文章を日本語に統一（#28）。例外の型、エラーコード、ログのレベルと EventId は変わらない。文章で判定している場合は、例外の型や `KintoneException.Error` の `Code` を使うこと
 - `DeleteAsync` に存在しないレコードを 1 件だけ渡した場合も、例外ではなく `Failed` に入れるように変更（複数件の場合と同じ動作）
 - **破壊的変更**: `KintoneDateTime` の日時を UTC に変換して送信するように変更。`DateTimeKind.Unspecified` の値は実行環境の現地時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること。UTC の時刻を渡す場合は `DateTimeKind.Utc` を指定すること
 - **破壊的変更**: `KintoneQuery`（`Where` / `In` / `Equal` / `WhereEquals` / `WhereIdsEquals` など）、`RawFindByFieldAsync`、`RawFindByIdsAsync` で、文字列の値に含まれる `"` と `\` を `\` でエスケープするように変更。これまで利用側でエスケープしてから値を渡していた場合は、二重にエスケープされるため、利用側のエスケープ処理を削除すること
@@ -58,6 +59,9 @@
 - ファイルのアップロードとダウンロードが相対 URL を使っていたため、README の DI 登録（`BaseAddress` を設定しない `HttpClient`）では例外になる不具合を修正（#17）。他の API と同じく、`Access` の `Domain` から組み立てた URL を使う
 - `RawFindByIdsAsync` / `RawFindByIdsAsStreamAsync` で、レコード Id のフィールド `$id` ではなく `id` を条件に指定していた不具合を修正（#28）。`FindByIdsAsync` と同じクエリを送信する
 - `RawFindXxx` でフィールドを指定して 101 件以上を取得した場合に、100 件以下の場合と違って `$id` / `$revision` が含まれなかった不具合を修正（#28）
+- `KintoneQuery` の式で比較値の評価に失敗した場合に、原因をコンソールに出力していた不具合を修正（#28）。`NotSupportedException` の `InnerException` で確認できる
+- アップロードのサイズ超過の例外文で、上限をバイト単位のまま「MB」と表示していた不具合を修正（#28）
+- `JsonOptionsUtil.Clone` で、コンバーターなど一部の設定が引き継がれなかった不具合を修正（#28）
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
 - `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
 - 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした

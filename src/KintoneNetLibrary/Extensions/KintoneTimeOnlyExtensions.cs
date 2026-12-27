@@ -11,7 +11,7 @@ public static class KintoneTimeOnlyExtensions {
     /// </summary>
     public static KintoneTimeOnly ToKintoneTimeOnly(this TimeSpan span) {
         if (span < TimeSpan.Zero || span >= TimeSpan.FromDays(1)) {
-            throw new ArgumentOutOfRangeException(nameof(span), "Time must be between 00:00 and 23:59.");
+            throw new ArgumentOutOfRangeException(nameof(span), "時刻は 00:00 から 23:59 の範囲で指定してください。");
         }
 
         return new KintoneTimeOnly(TimeOnly.FromTimeSpan(span));
@@ -25,7 +25,7 @@ public static class KintoneTimeOnlyExtensions {
             return new KintoneTimeOnly(time);
         }
 
-        throw new FormatException("Invalid time format. Expected 'HH:mm'.");
+        throw new FormatException("時刻の形式が正しくありません。HH:mm 形式で指定してください。");
     }
 
     /// <summary>
@@ -40,7 +40,7 @@ public static class KintoneTimeOnlyExtensions {
     /// </summary>
     public static DateTime ToDateTime(this KintoneTimeOnly kto, DateOnly baseDate) {
         if (!kto.Value.HasValue) {
-            throw new InvalidOperationException("Cannot convert to DateTime because Value is null.");
+            throw new InvalidOperationException("値が設定されていないため、DateTime に変換できません。");
         }
         return baseDate.ToDateTime(kto.Value.Value);
     }
