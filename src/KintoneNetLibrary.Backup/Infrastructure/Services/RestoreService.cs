@@ -110,7 +110,7 @@ public sealed class RestoreService(
                 }
 
                 // 添付ファイルの処理
-                records = await this.ReplaceFileKeysAsync(records, result);
+                records = await this.ReplaceFileKeysAsync(records, result, existingIds);
 
                 await this.RestoreRecordsAsync(records, result, existingIds);
 
@@ -242,9 +242,10 @@ public sealed class RestoreService(
     /// </summary>
     /// <param name="records">レコードデータのリスト</param>
     /// <param name="result">リストア結果</param>
+    /// <param name="existingIds">リストア先に存在するレコード Id</param>
     /// <returns>更新されたレコードデータのリスト</returns>
     /// <exception cref="InvalidOperationException">fileKey の置換に失敗した場合にスローされます</exception>
-    private async Task<List<JsonNode>> ReplaceFileKeysAsync(List<JsonNode> records, RestoreResult result) {
+    private async Task<List<JsonNode>> ReplaceFileKeysAsync(List<JsonNode> records, RestoreResult result, HashSet<string> existingIds) {
         if (this.Options.DryRun) {
             foreach (var record in records) {
                 var recordId = record["$id"]?["value"]?.ToString();
@@ -262,48 +263,134 @@ public sealed class RestoreService(
             var recordId = node["$id"]?["value"]?.ToString()
                 ?? throw new InvalidOperationException("レコードに $id が存在しません。");
 
+            var isUpdate = this.Options.Mode == RestoreMode.Upsert && IsExisting(node, existingIds);
+
             foreach (var field in node) {
-                var fieldCode = field.Key;
-                var fieldObj = field.Value?.AsObject();
-                if (fieldObj is null) { continue; }
+                if (field.Value is not JsonObject fieldObj || fieldObj["value"] is not JsonArray values) { continue; }
 
-                if (fieldObj["type"]?.ToString() != "FILE") { continue; }
-
-                var fileArray = fieldObj["value"]?.AsArray();
-                if (fileArray is null) { continue; }
-
-                if (!this.Options.RestoreFiles) {
-                    // Options.RestoreFiles が false の場合、空配列にする
-                    fieldObj["value"] = new JsonArray();
-                    continue;
-                }
-
-                var fileDir = AttachmentPath.GetDirectory(this.Options.BackupRootPath.FullName, recordId, fieldCode);
-                var localNames = AttachmentPath.GetFileNames(fileArray.Select(file => file!["name"]!.ToString()));
-
-                for (int i = 0; i < fileArray.Count; i++) {
-                    var fileNode = fileArray[i]!.AsObject();
-                    var fileName = fileNode["name"]!.ToString();
-
-                    var fi = new FileInfo(Path.Combine(fileDir, localNames[i]));
-                    var originalName = LocalFileName.Create(fileName);
-                    if (!fi.Exists && localNames[i] != originalName) {
-                        // 以前のバックアップは、同名の添付ファイルを 1 つしか保存していないため、元の名前のファイルを使う
-                        var message = $"同名の添付ファイルが保存されていないため、1 つ目と同じ内容になる場合があります: レコード {recordId}、フィールド {fieldCode}、ファイル {fileName}";
-                        this._logger?.LogWarning("{Message}", message);
-                        result.Warnings.Add(message);
-                        fi = new FileInfo(Path.Combine(fileDir, originalName));
-                    }
-
-                    using var fs = fi.OpenRead();
-                    var newFileKey = await this._api!.UploadFileAsync(fs, fileName);
-
-                    fileNode["fileKey"] = newFileKey;
+                switch (fieldObj["type"]?.ToString()) {
+                    case "FILE":
+                        await this.ReplaceFieldFileKeysAsync(values, recordId, field.Key, result);
+                        break;
+                    case "SUBTABLE":
+                        foreach (var row in values) {
+                            await this.ReplaceTableRowFileKeysAsync(row!.AsObject(), recordId, isUpdate, result);
+                        }
+                        break;
                 }
             }
             updatedRecords.Add(node);
         }
         return updatedRecords;
+    }
+
+    /// <summary>
+    /// 1 つのフィールドの添付ファイルをアップロードし、fileKey を置換します
+    /// </summary>
+    /// <param name="files">添付ファイルのリスト</param>
+    /// <param name="recordId">バックアップ元のレコード Id</param>
+    /// <param name="fieldCode">フィールドコード</param>
+    /// <param name="result">リストア結果</param>
+    private async Task ReplaceFieldFileKeysAsync(JsonArray files, string recordId, string fieldCode, RestoreResult result) {
+        if (!this.Options.RestoreFiles) {
+            // Options.RestoreFiles が false の場合、空配列にする
+            files.Clear();
+            return;
+        }
+
+        var directory = AttachmentPath.GetDirectory(this.Options.BackupRootPath.FullName, recordId, fieldCode);
+        var localNames = GetLocalNames(files);
+
+        for (var i = 0; i < files.Count; i++) {
+            var file = files[i]!.AsObject();
+            var fileName = file["name"]!.ToString();
+            var localFile = new FileInfo(Path.Combine(directory, localNames[i]));
+            var originalName = LocalFileName.Create(fileName);
+
+            if (!localFile.Exists && localNames[i] != originalName) {
+                // 以前のバックアップは、同名の添付ファイルを 1 つしか保存していないため、元の名前のファイルを使う
+                this.AddWarning(result, $"同名の添付ファイルが保存されていないため、1 つ目と同じ内容になる場合があります: レコード {recordId}、フィールド {fieldCode}、ファイル {fileName}");
+                localFile = new FileInfo(Path.Combine(directory, originalName));
+            }
+
+            await this.UploadAndReplaceFileKeyAsync(file, localFile);
+        }
+    }
+
+    /// <summary>
+    /// テーブルの 1 行に含まれる添付ファイルをアップロードし、fileKey を置換します
+    /// </summary>
+    /// <remarks>
+    /// 以前のバックアップは、テーブル内の添付ファイルを保存していません。バックアップ元の fileKey は登録に使えないため、
+    /// レコードを新規作成する場合は、保存されていない添付ファイルを除きます。
+    /// 既存のレコードを更新する場合は、リストア先の添付ファイルを消さないように、fileKey を変更しません。
+    /// </remarks>
+    /// <param name="row">テーブルの行</param>
+    /// <param name="recordId">バックアップ元のレコード Id</param>
+    /// <param name="isUpdate">既存のレコードを更新する場合は true</param>
+    /// <param name="result">リストア結果</param>
+    private async Task ReplaceTableRowFileKeysAsync(JsonObject row, string recordId, bool isUpdate, RestoreResult result) {
+        if (row["value"] is not JsonObject fields) { return; }
+
+        foreach (var field in fields) {
+            if (field.Value is not JsonObject fieldObj
+                || fieldObj["type"]?.ToString() != "FILE"
+                || fieldObj["value"] is not JsonArray files
+                || files.Count == 0) { continue; }
+
+            if (!this.Options.RestoreFiles) {
+                if (!isUpdate) { files.Clear(); }
+                continue;
+            }
+
+            var directory = AttachmentPath.GetTableRowDirectory(
+                this.Options.BackupRootPath.FullName, recordId, field.Key, row["id"]!.ToString());
+            var localNames = GetLocalNames(files);
+
+            // 途中で要素を除いても、ファイル名との対応がずれないように、後ろから処理する
+            for (var i = files.Count - 1; i >= 0; i--) {
+                var file = files[i]!.AsObject();
+                var localFile = new FileInfo(Path.Combine(directory, localNames[i]));
+
+                if (localFile.Exists) {
+                    await this.UploadAndReplaceFileKeyAsync(file, localFile);
+                    continue;
+                }
+
+                var action = isUpdate ? "元の fileKey のまま送信します" : "この添付ファイルを除いて登録します";
+                this.AddWarning(result, $"テーブル内の添付ファイルが保存されていないため、{action}: レコード {recordId}、フィールド {field.Key}、ファイル {file["name"]}");
+                if (!isUpdate) { files.RemoveAt(i); }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 添付ファイルのリストから、バックアップでの保存名を取得します
+    /// </summary>
+    /// <param name="files">添付ファイルのリスト</param>
+    /// <returns>保存名（リストと同じ順）</returns>
+    private static IReadOnlyList<string> GetLocalNames(JsonArray files) {
+        return AttachmentPath.GetFileNames(files.Select(file => file!["name"]!.ToString()));
+    }
+
+    /// <summary>
+    /// 添付ファイルを元の名前でアップロードし、fileKey を置換します
+    /// </summary>
+    /// <param name="file">添付ファイルの情報</param>
+    /// <param name="localFile">バックアップに保存したファイル</param>
+    private async Task UploadAndReplaceFileKeyAsync(JsonObject file, FileInfo localFile) {
+        using var stream = localFile.OpenRead();
+        file["fileKey"] = await this._api!.UploadFileAsync(stream, file["name"]!.ToString());
+    }
+
+    /// <summary>
+    /// 警告をログとリストア結果に追加します
+    /// </summary>
+    /// <param name="result">リストア結果</param>
+    /// <param name="message">警告の内容</param>
+    private void AddWarning(RestoreResult result, string message) {
+        this._logger?.LogWarning("{Message}", message);
+        result.Warnings.Add(message);
     }
 
     /// <summary>

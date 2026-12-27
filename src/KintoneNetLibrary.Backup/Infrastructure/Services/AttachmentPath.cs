@@ -21,6 +21,18 @@ internal static class AttachmentPath {
     }
 
     /// <summary>
+    /// テーブル内の添付ファイルを保存するディレクトリのパスを取得します。
+    /// </summary>
+    /// <param name="backupRoot">バックアップのルートディレクトリ</param>
+    /// <param name="recordId">レコード Id</param>
+    /// <param name="fieldCode">テーブル内のフィールドのフィールドコード</param>
+    /// <param name="rowId">テーブルの行 Id</param>
+    /// <returns>ディレクトリのパス</returns>
+    public static string GetTableRowDirectory(string backupRoot, string recordId, string fieldCode, string rowId) {
+        return Path.Combine(GetDirectory(backupRoot, recordId, fieldCode), LocalFileName.Create(rowId));
+    }
+
+    /// <summary>
     /// 1 つのフィールドの添付ファイルについて、保存するファイル名を決めます。
     /// </summary>
     /// <remarks>

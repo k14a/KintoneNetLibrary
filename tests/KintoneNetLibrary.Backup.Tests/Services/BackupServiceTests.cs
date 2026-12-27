@@ -118,6 +118,29 @@ public class BackupServiceTests {
     }
 
     /// <summary>
+    /// テーブル内の添付ファイルを、行ごとのディレクトリに保存する
+    /// </summary>
+    [Fact]
+    public async Task RunBackupAsync_SavesFilesInTableRows() {
+        using var fixture = new BackupFixture();
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(AsyncEnumerableHelper.Create([JsonDocument.Parse(
+                """{"$id": {"type": "__ID__", "value": "1"}, "Table": {"type": "SUBTABLE", "value": [{"id": "11", "value": {"Text": {"type": "SINGLE_LINE_TEXT", "value": "x"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k1"}, {"name": "a.txt", "fileKey": "k2"}]}}}, {"id": "12", "value": {"File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k3"}]}}}, {"id": "13", "value": {"File": {"type": "FILE", "value": []}}}]}}""").RootElement]));
+        fixture.ApiMock
+            .Setup(x => x.DownloadFileAsync(It.IsAny<string>()))
+            .ReturnsAsync((string key) => System.Text.Encoding.UTF8.GetBytes(key));
+
+        var result = await fixture.CreateService().RunBackupAsync(fixture.CreateOptions(downloadFiles: true));
+
+        Assert.Equal(3, result.FileDownloadedCount);
+        var dir = Path.Combine(result.BackedUpDirectory!.FullName, "files", "1", "File");
+        Assert.Equal("k1", File.ReadAllText(Path.Combine(dir, "11", "a.txt")));
+        Assert.Equal("k2", File.ReadAllText(Path.Combine(dir, "11", "a_2.txt")));
+        Assert.Equal("k3", File.ReadAllText(Path.Combine(dir, "12", "a.txt")));
+    }
+
+    /// <summary>
     /// Overwrite=false で出力先ディレクトリが既に存在する場合、バックアップが失敗する
     /// </summary>
     [Fact]
