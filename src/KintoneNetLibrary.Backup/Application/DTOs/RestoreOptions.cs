@@ -33,8 +33,11 @@ public sealed class RestoreOptions {
 
     /// <summary>
     /// 添付ファイルをリストアするかどうか
-    /// false の場合、添付ファイルフィールドは空のまま復元されます
     /// </summary>
+    /// <remarks>
+    /// false の場合、新規作成するレコードの添付ファイルは空になり、更新する既存のレコードの添付ファイルは変更しません。
+    /// ただし、テーブルはバックアップ時の行に戻すため、バックアップ後に追加された行は、添付ファイルと一緒に削除されます
+    /// </remarks>
     public bool RestoreFiles { get; init; } = true;
 
     /// <summary>

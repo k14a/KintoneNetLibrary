@@ -390,7 +390,7 @@ public class RestoreServiceTests {
     }
 
     /// <summary>
-    /// 以前のバックアップで既存のレコードを更新する場合は、テーブル内の添付ファイルを空にせず、これまでどおり送信する
+    /// 以前のバックアップで既存のレコードを更新する場合は、リストア先の添付ファイルを残すため、行 Id を指定して添付ファイルを送信しない
     /// </summary>
     [Fact]
     public async Task RunRestoreAsync_OldBackupWithTableFile_DoesNotClearFileOnUpdate() {
@@ -404,7 +404,66 @@ public class RestoreServiceTests {
 
         Assert.Empty(result.Errors);
         Assert.Single(result.Warnings);
-        fixture.ApiMock.Verify(x => x.RawUpdateAsync(It.Is<string>(json => json.Contains("old-key"))), Times.Once);
+        var row = GetUpdatedRecord(fixture).GetProperty("Table").GetProperty("value")[0];
+        Assert.Equal("11", row.GetProperty("id").GetString());
+        Assert.Equal("x", row.GetProperty("value").GetProperty("Text").GetProperty("value").GetString());
+        Assert.False(row.GetProperty("value").TryGetProperty("File", out _));
+    }
+
+    /// <summary>
+    /// RestoreFiles が false の場合、既存のレコードの更新では、テーブルの外と中の添付ファイルを変更しない
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_RestoreFilesDisabled_KeepsExistingFilesOnUpdate() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithFileAndTable]);
+        SetupExistingRecord(fixture, "1");
+
+        var result = await fixture.CreateService().RunRestoreAsync(
+            fixture.CreateOptions(mode: RestoreMode.Upsert, restoreFiles: false));
+
+        Assert.Empty(result.Errors);
+        Assert.Empty(result.Warnings);
+        Assert.Equal(1, result.UpdatedRecords);
+        var record = GetUpdatedRecord(fixture);
+        Assert.Equal("title", record.GetProperty("Title").GetProperty("value").GetString());
+        // 省略したフィールドは、kintone 側で変更されない
+        Assert.False(record.TryGetProperty("File", out _));
+
+        // 行 Id を省略すると行が作り直され、行の添付ファイルが消えるため、行 Id も送信する
+        var row = record.GetProperty("Table").GetProperty("value")[0];
+        Assert.Equal("11", row.GetProperty("id").GetString());
+        Assert.Equal("x", row.GetProperty("value").GetProperty("Text").GetProperty("value").GetString());
+        Assert.False(row.GetProperty("value").TryGetProperty("RowFile", out _));
+    }
+
+    /// <summary>
+    /// RestoreFiles が false の場合、新しいレコードは、テーブルの外と中の添付ファイルを空にして登録する
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.FullReplace)]
+    [InlineData(RestoreMode.Merge)]
+    [InlineData(RestoreMode.Upsert)]
+    public async Task RunRestoreAsync_RestoreFilesDisabled_CreatesWithoutFiles(RestoreMode mode) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithFileAndTable]);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode, restoreFiles: false));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.AddedRecords);
+        fixture.ApiMock.Verify(x => x.RawCreateAsync(It.Is<string>(json => json.Contains("title") && !json.Contains("fileKey"))), Times.Once);
+    }
+
+    private const string RecordWithFileAndTable = """{"$id": {"type": "__ID__", "value": "1"}, "Title": {"type": "SINGLE_LINE_TEXT", "value": "title"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "k1"}]}, "Table": {"type": "SUBTABLE", "value": [{"id": "11", "value": {"Text": {"type": "SINGLE_LINE_TEXT", "value": "x"}, "RowFile": {"type": "FILE", "value": [{"name": "b.txt", "fileKey": "k2"}]}}}]}}""";
+
+    /// <summary>
+    /// 更新リクエストで送信したレコード（1 件）を取得します
+    /// </summary>
+    private static JsonElement GetUpdatedRecord(RestoreFixture fixture) {
+        var request = Assert.Single(fixture.ApiMock.Invocations, x => x.Method.Name == "RawUpdateAsync");
+        var records = JsonDocument.Parse((string)request.Arguments[0]).RootElement.GetProperty("records");
+        return Assert.Single(records.EnumerateArray()).GetProperty("record");
     }
 
     /// <summary>

@@ -69,7 +69,7 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- restore \
 | `--api-token` | | API トークン |
 | `--backup-dir` | ✓ | バックアップのルートディレクトリ |
 | `--mode` | | 復元モード: `FullReplace` / `Upsert` / `Merge`（デフォルト: `Upsert`） |
-| `--restore-files` | | 添付ファイルも復元するか（デフォルト: `true`） |
+| `--restore-files` | | 添付ファイルも復元するか（デフォルト: `true`）。`false` の場合、更新する既存レコードの添付ファイルは変更せず、新規レコードの添付ファイルは空にする |
 | `--dry-run` | | 実際には変更を行わないドライラン |
 | `--validate-only` | | バリデーションのみ実行 |
 | `--force` | | スキーマ検証をスキップ（要注意） |
@@ -80,7 +80,7 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- restore \
 |---|---|
 | `FullReplace` | 既存レコードをすべて削除してからバックアップを挿入 |
 | `Upsert` | レコード ID が一致すれば更新、なければ新規挿入（デフォルト） |
-| `Merge` | レコード ID が一致すればフィールドをマージ、なければ新規挿入 |
+| `Merge` | レコード ID が一致すれば変更せず、なければ新規挿入 |
 
 ## 5. Output（生成されるファイル）
 
