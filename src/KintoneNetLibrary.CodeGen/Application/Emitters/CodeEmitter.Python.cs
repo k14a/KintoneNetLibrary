@@ -108,6 +108,9 @@ public class PythonCodeEmitter(
     private void EmitMainClass(StringBuilder sb, KintoneAppSchema schema, PythonEmitterOptions options) {
         var className = this._converter!.ToClassName(schema.AppName, schema.AppId.ToString());
 
+        // アプリ Id から付けた名前は数字で始まり、Python のクラス名に使えないため、接頭辞を付ける
+        if (char.IsAsciiDigit(className[0])) { className = $"App{className}"; }
+
         sb.AppendLine("@dataclass");
         sb.AppendLine($"class {className}:");
 

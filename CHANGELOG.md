@@ -96,6 +96,7 @@
 - CodeGen の C# 出力で、組織選択・グループ選択が `List<string>` になり、レコードを読み込めなかった不具合を修正（#26）。`List<KintoneOrganization>` / `List<KintoneGroup>` を出力する
 - 組織選択・グループ選択を `List<KintoneOrganization>` / `List<KintoneGroup>` で定義すると、レコードの読み込みで例外になっていた不具合を修正（#26）。`KintoneModelValidator` もこれらの型と、サブテーブルの行の `List<T>` を受け付ける
 - CodeGen の Python 出力で、選択肢のコメント（`# Options:`）の並び順が実行環境のカルチャによって変わる不具合を修正（文字コード順に固定）
+- CodeGen の Python 出力で、クラス名が `10` のように数字で始まり、生成したコードが構文エラーになっていた不具合を修正。`App10` のように出力する
 - CodeGen の Python 出力で、日付・時刻・日時のフィールドがサブテーブルだけにある場合に、`import datetime` を出力していなかった不具合を修正
 - `decimal` / `decimal?` の数値フィールドの読み込みで、小数の区切りが「,」のカルチャでは値が変わっていた不具合を修正（`1.5` が `15` になる）
 - モデルを継承しただけでは `Revision` / `CreatedTime` / `UpdatedTime` / `CreatedBy` / `UpdatedBy` / `Status` / `Assignee` に値が読み込まれなかった不具合を修正（#20）。フィールドコードを変更している場合も読み込む。`Assignee` には先頭の作業者が入る

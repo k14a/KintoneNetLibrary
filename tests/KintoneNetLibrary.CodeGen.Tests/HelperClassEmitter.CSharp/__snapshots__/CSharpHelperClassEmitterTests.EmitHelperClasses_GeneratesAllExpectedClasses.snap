@@ -1,0 +1,22 @@
+﻿[
+  {
+    "ClassName": "KintoneEntityInfo",
+    "Code": "namespace KintoneNetLibrary.Generated\n{\n    /// <summary>\n    /// Kintone のユーザー/グループ/組織情報の共通基底クラス\n    /// </summary>\n    public abstract class KintoneEntityInfo\n    {\n        /// <summary>\n        /// コード（ユーザーコード、グループコード、組織コード）\n        /// </summary>\n        public string Code { get; set; }\n\n        /// <summary>\n        /// 表示名\n        /// </summary>\n        public string Name { get; set; }\n    }\n}"
+  },
+  {
+    "ClassName": "UserInfo",
+    "Code": "namespace KintoneNetLibrary.Generated\n{\n    /// <summary>\n    /// ユーザー情報\n    /// </summary>\n    public class UserInfo : KintoneEntityInfo { }\n}"
+  },
+  {
+    "ClassName": "GroupInfo",
+    "Code": "namespace KintoneNetLibrary.Generated\n{\n    /// <summary>\n    /// グループ情報\n    /// </summary>\n    public class GroupInfo : KintoneEntityInfo { }\n}"
+  },
+  {
+    "ClassName": "OrganizationInfo",
+    "Code": "namespace KintoneNetLibrary.Generated\n{\n    /// <summary>\n    /// 組織情報\n    /// </summary>\n    public class OrganizationInfo : KintoneEntityInfo { }\n}"
+  },
+  {
+    "ClassName": "FileInfo",
+    "Code": "namespace KintoneNetLibrary.Generated\n{\n    /// <summary>\n    /// Kintone のファイル情報クラス\n    /// </summary>\n    public class KintoneFileInfo\n    {\n        /// <summary>\n        /// ファイルキー\n        /// </summary>\n        public string FileKey { get; set; }\n\n        /// <summary>\n        /// ファイル名\n        /// </summary>\n        public string Name { get; set; }\n\n        /// <summary>\n        /// ファイルサイズ\n        /// </summary>\n        public int Size { get; set; }\n    }\n}"
+  }
+]
