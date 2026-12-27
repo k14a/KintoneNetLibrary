@@ -1,8 +1,10 @@
+using System.Collections;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.Infrastructure.Helpers;
 
@@ -11,6 +13,10 @@ namespace KintoneNetLibrary.Infrastructure.Helpers;
 /// </summary>
 public class KintoneExpressionVisitor : ExpressionVisitor {
     private readonly StringBuilder _queryBuilder = new();
+    /// <summary>
+    /// 処理中の式が、and / or の中にある深さ
+    /// </summary>
+    private int _logicalDepth;
     /// <summary>
     /// 日付時刻のタイムゾーン設定（デフォルトはローカルタイムゾーン）
     /// </summary>
@@ -23,6 +29,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <returns>生成されたクエリ文字列</returns>
     public string ToQueryString(Expression expression) {
         this._queryBuilder.Clear();
+        this._logicalDepth = 0;
         this.Visit(ExpandNegation(expression, negate: false));
         return this._queryBuilder.ToString();
     }
@@ -72,7 +79,9 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     private void VisitLogicalOperand(Expression operand, ExpressionType parentType) {
         var needsParentheses = parentType == ExpressionType.AndAlso && operand.NodeType == ExpressionType.OrElse;
         if (needsParentheses) { this._queryBuilder.Append('('); }
+        this._logicalDepth++;
         this.Visit(operand);
+        this._logicalDepth--;
         if (needsParentheses) { this._queryBuilder.Append(')'); }
     }
 
@@ -150,13 +159,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         }
 
         // フィールドを含まない式（-value など）は、演算子を適用した値を出力する
-        Exception? error = null;
-        if (!ParameterFinder.Contains(node) && EvaluateExpression(node, out error) is { } value) {
-            this._queryBuilder.Append(this.FormatValue(value));
-            return node;
-        }
-
-        throw new NotSupportedException($"未対応の単項演算子です: {node}", error);
+        return this.AppendEvaluatedValue(node);
     }
 
     /// <summary>
@@ -194,22 +197,8 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             return node;
         }
 
-        // 定数やクロージャ参照もサポート（値取得）
-        if (node.Expression is ConstantExpression constantExpr) {
-            object? container = constantExpr.Value;
-            object? value = node.Member switch {
-                FieldInfo fi => fi.GetValue(container),
-                PropertyInfo pi => pi.GetValue(container),
-                _ => null
-            };
-
-            if (value != null) {
-                this._queryBuilder.Append(this.FormatValue(value));
-                return node;
-            }
-        }
-
-        throw new NotSupportedException($"未対応の式です: {node}");
+        // 変数やそのメンバーは、評価した値を出力する
+        return this.AppendEvaluatedValue(node);
     }
 
     /// <summary>
@@ -218,25 +207,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <param name="node">定数式のノード</param>
     /// <returns>処理後の式</returns>
     protected override Expression VisitConstant(ConstantExpression node) {
-        if (node.Value == null) {
-            this._queryBuilder.Append("null");
-        } else if (node.Value is string str) {
-            this._queryBuilder.Append(KintoneQueryValue.Quote(str));
-        } else if (node.Value is DateTime dt) {
-            if (dt.Kind == DateTimeKind.Unspecified) {
-                dt = TimeZoneInfo.ConvertTimeToUtc(dt, this.TimeZone);
-            } else {
-                dt = dt.ToUniversalTime();
-            }
-            this._queryBuilder.Append($"\"{dt:yyyy-MM-ddTHH:mm:ssZ}\"");
-        } else if (node.Value is TimeOnly t) {
-            this._queryBuilder.Append($"\"{t:HH:mm}\"");
-        } else if (node.Value is bool b) {
-            this._queryBuilder.Append(b.ToString().ToLowerInvariant());
-        } else {
-            // 数値などはそのまま出力
-            this._queryBuilder.Append(Convert.ToString(node.Value, System.Globalization.CultureInfo.InvariantCulture));
-        }
+        this._queryBuilder.Append(node.Value == null ? "null" : this.FormatValue(node.Value));
 
         return node;
     }
@@ -247,15 +218,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <returns>処理後の式</returns>
     /// <exception cref="NotSupportedException">サポートされていない式の場合にスローされます</exception>
     protected override Expression VisitNew(NewExpression node) {
-        // コンストラクタ式を評価して値を取得
-        var value = EvaluateExpression(node, out var error);
-
-        if (value != null) {
-            this._queryBuilder.Append(this.FormatValue(value));
-            return node;
-        }
-
-        throw new NotSupportedException($"未対応の new 式です: {node}", error);
+        return this.AppendEvaluatedValue(node);
     }
     /// <summary>
     /// メンバー名を取得します。
@@ -269,6 +232,23 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
 
         return node.Member.Name;
     }
+
+    /// <summary>
+    /// フィールドを含まない式を評価して、結果の値をクエリに追加します。
+    /// </summary>
+    /// <param name="node">評価する式</param>
+    /// <returns>処理後の式</returns>
+    /// <exception cref="NotSupportedException">フィールドを含む式の場合と、評価に失敗した場合、結果が null の場合にスローされます</exception>
+    private Expression AppendEvaluatedValue(Expression node) {
+        Exception? error = null;
+        if (!ParameterFinder.Contains(node) && EvaluateExpression(node, out error) is { } value) {
+            this._queryBuilder.Append(this.FormatValue(value));
+            return node;
+        }
+
+        throw new NotSupportedException($"未対応の式です: {node}", error);
+    }
+
     /// <summary>
     /// 式を評価して値を取得します。
     /// </summary>
@@ -293,7 +273,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <returns>処理後の式</returns>
     /// <exception cref="NotSupportedException">サポートされていない式の場合にスローされます</exception>
     protected override Expression VisitMethodCall(MethodCallExpression node) {
-        return this.TryAppendInCondition(node, negate: false) ? node : base.VisitMethodCall(node);
+        return this.TryAppendInCondition(node, negate: false) ? node : this.AppendEvaluatedValue(node);
     }
 
     /// <summary>
@@ -309,38 +289,34 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             throw new NotSupportedException("Kintoneの仕様上、like演算子は英数字での部分一致には対応していません。");
         }
 
-        // Enumerable.Contains または IList.Contains の変換処理
+        // list.Contains(x.Field) と x.MultiSelector.Contains(value) の変換処理
         if (node.Method.Name == "Contains") {
-            Expression? collection = null;
-            Expression? memberAccess = null;
+            var (collection, item) = node switch {
+                { Object: not null, Arguments.Count: 1 } => (node.Object, node.Arguments[0]),
+                { Object: null, Arguments.Count: 2 } => (node.Arguments[0], node.Arguments[1]),
+                // C# 14 以降の配列の Contains は、要素の型によって、比較方法（null）が付いた形になる
+                { Object: null, Arguments: [_, _, ConstantExpression { Value: null }] } => (node.Arguments[0], node.Arguments[1]),
+                _ => (null, null)
+            };
 
-            if (node.Object != null && node.Arguments.Count == 1) {
-                // list.Contains(x.Field)
-                collection = node.Object;
-                memberAccess = node.Arguments[0];
-            } else if (node.Object == null && node.Arguments.Count == 2) {
-                // Enumerable.Contains(list, x.Field)
-                collection = node.Arguments[0];
-                memberAccess = node.Arguments[1];
-            }
+            if (collection != null && item != null) {
+                collection = UnwrapSpanConversion(collection);
 
-            if (collection != null && memberAccess != null) {
-                try {
-                    var fieldName = GetFieldNameFromMemberExpression(memberAccess);
+                if (TryResolveField(item, out var field) && !ParameterFinder.Contains(collection)) {
+                    this.AppendInCondition(field, EvaluateCollection(collection), negate);
+                    return true;
+                }
 
-                    var evaluated = EvaluateExpression(UnwrapSpanConversion(collection), out _);
-
-                    if (evaluated is System.Collections.IEnumerable values) {
-                        this.AppendInCondition(fieldName, values, negate);
-                        return true;
-                    }
-                } catch (NotSupportedException) {
-                    // フィールド名が取得できなかった → 無視して次の可能性へ
+                if (TryResolveField(collection, out field) && !ParameterFinder.Contains(item)) {
+                    var value = EvaluateExpression(item, out var error);
+                    if (error != null) { throw new NotSupportedException($"未対応の式です: {item}", error); }
+                    this.AppendInCondition(field, new[] { value }, negate);
+                    return true;
                 }
             }
         }
 
-        // 新規追加：Anyの変換処理
+        // Any の変換処理
         if (node.Method.Name == "Any" && node.Arguments.Count == 2) {
             // 例: x.MultiSelector.Any(s => list.Contains(s))
             // node.Object は null (staticメソッド呼び出し)
@@ -362,13 +338,11 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
                         collectionSource = UnwrapSpanConversion(predicateMethodCall.Arguments[0]);
                     }
 
-                    if (collectionSource != null) {
-                        var evaluated = EvaluateExpression(collectionSource, out _);
-                        if (evaluated is System.Collections.IEnumerable rawValues && collectionExpr is MemberExpression memberExpr) {
-                            var fieldName = GetFieldNameFromMemberExpression(memberExpr);
-                            this.AppendInCondition(fieldName, rawValues, negate);
-                            return true;
-                        }
+                    if (collectionSource != null
+                        && !ParameterFinder.Contains(collectionSource)
+                        && TryResolveField(collectionExpr, out var field)) {
+                        this.AppendInCondition(field, EvaluateCollection(collectionSource), negate);
+                        return true;
                     }
                 }
             }
@@ -395,16 +369,40 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     }
 
     /// <summary>
+    /// モデルのフィールドを指定する式の場合に、フィールドコードと種類を取得します。
+    /// </summary>
+    /// <param name="expr">調べる式</param>
+    /// <param name="field">フィールドコードとフィールドの種類</param>
+    /// <returns>フィールドを指定する式の場合は true</returns>
+    private static bool TryResolveField(Expression expr, out (string FieldCode, KintoneFieldType? FieldType) field) {
+        var resolved = expr is KintoneSpecialFieldExpression special
+            ? (special.FieldName, null)
+            : KintoneFieldExpression.ResolveField(expr);
+        field = resolved.GetValueOrDefault();
+        return resolved.HasValue;
+    }
+
+    /// <summary>
+    /// 比較値のリストの式を評価します。
+    /// </summary>
+    /// <param name="expr">リストの式</param>
+    /// <returns>比較値のリスト</returns>
+    /// <exception cref="NotSupportedException">評価に失敗した場合と、結果がリストではない場合にスローされます</exception>
+    private static IEnumerable EvaluateCollection(Expression expr) {
+        return EvaluateExpression(expr, out var error) as IEnumerable
+            ?? throw new NotSupportedException($"比較値のリストを取得できません: {expr}", error);
+    }
+
+    /// <summary>
     /// in / not in の条件をクエリに追加します。
     /// </summary>
-    /// <param name="fieldName">フィールドコード</param>
+    /// <param name="field">フィールドコードとフィールドの種類</param>
     /// <param name="values">比較値のリスト</param>
     /// <param name="negate">not in で出力する場合は true</param>
-    private void AppendInCondition(string fieldName, System.Collections.IEnumerable values, bool negate) {
-        this._queryBuilder.Append(fieldName);
-        this._queryBuilder.Append(negate ? " not in (" : " in (");
-        this._queryBuilder.Append(string.Join(", ", values.Cast<object?>().Select(this.FormatValue)));
-        this._queryBuilder.Append(')');
+    private void AppendInCondition((string FieldCode, KintoneFieldType? FieldType) field, IEnumerable values, bool negate) {
+        // 日付などの複数の値は = と or で出力されるため、他の条件と組み合わせる場合は括弧で囲む
+        this._queryBuilder.Append(KintoneConditionFormatter.BuildInCondition(
+            field.FieldCode, field.FieldType, values, negate, this.TimeZone, parenthesize: this._logicalDepth > 0));
     }
 
     /// <summary>
@@ -425,21 +423,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// </summary>
     /// <param name="value">フォーマットする値</param>
     /// <returns>フォーマット後の文字列</returns>
-    private string FormatValue(object? value) {
-        return value switch {
-            null => "null",
-            TimeOnly t => $"\"{t:HH:mm}\"", // ← 追加
-            string s => KintoneQueryValue.Quote(s),
-            bool b => b.ToString().ToLowerInvariant(),
-            DateTime dt when dt.Kind == DateTimeKind.Unspecified
-                => $"\"{TimeZoneInfo.ConvertTimeToUtc(dt, this.TimeZone):yyyy-MM-ddTHH:mm:ssZ}\"",
-            DateTime dt => $"\"{dt.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}\"",
-            KintoneDateTime kdt => $"\"{kdt.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}\"",
-            KintoneTimeOnly kto => $"\"{kto.Value}\"",
-            int or long or float or double or decimal => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!,
-            _ => KintoneQueryValue.Quote(value.ToString())
-        };
-    }
+    private string FormatValue(object? value) => KintoneConditionFormatter.FormatValue(value, this.TimeZone);
 
     /// <summary>
     /// MemberExpression からフィールド名を取得します。

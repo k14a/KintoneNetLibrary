@@ -21,6 +21,8 @@
 - クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
 - `KintoneItemAttribute.ResolveFieldCode` を追加（`FieldCode` が未指定の場合はプロパティ名を返す）
 - モデルに `SendRevision` を追加（#20）。`true` にすると更新時にリビジョン番号を送信し、読み込み後に他の人が更新したレコードを競合エラーとして検出できる。既定は `false` で、これまでどおり送信しない
+- `KintoneQuery` の `In` / `NotIn` を、複数選択・チェックボックス（文字列のリスト）、ユーザー・組織・グループ（コードで比較）、`KintoneDateTime` / `KintoneDateOnly` / `KintoneTimeOnly` / `DateOnly` / `TimeOnly` に対応（#29）
+- `KintoneQuery` の `Where` で、`x.MultiSelector.Contains("a")` の書き方に対応（#29）。`MultiSelector in ("a")` を出力する
 - `SECURITY.md`（脆弱性の報告方法）を追加
 
 ### Changed
@@ -42,9 +44,16 @@
 - **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
 - **KintoneNetLibrary.IntegrationTests** から SixLabors.ImageSharp / ImageSharp.Drawing / Fonts への依存を削除し、テスト用 PNG ファイルを標準ライブラリのみで生成するように変更（ImageSharp 3.1.11 の既知の脆弱性への対応。修正版はビルド時にライセンスキーを要求するため更新ではなく削除とした）
 - フィールドを指定せずに 101 件以上を取得する場合、モデルの属性にあるフィールドだけでなく、100 件以下の場合と同じく全フィールドを取得するように変更（#20）。応答のサイズを抑えたい場合は `fieldCodes` を指定すること
+- **破壊的変更**: `KintoneQuery` の `In` / `NotIn` / `Between` / `NotBetween` で、`DateTime` を UTC に変換して出力するように変更（#29）。これまでは現地時刻に `Z` を付けて出力していたため、時差の分だけずれた条件になっていた。`DateTimeKind.Unspecified` の値は `TimeZone`（既定は実行環境）の時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること
+- `KintoneQuery` の `Where` で、空のリストの `Contains` を `ArgumentException` にするように変更（#29）。これまでは `Field in ()` という不正なクエリを出力していた
 
 ### Fixed
 
+- `KintoneQuery` の `In` / `NotIn` と `Where` の `Contains` で、kintone が `in` に対応していない日付・時刻・日時のフィールドにも `in` を出力していた不具合を修正（#29）。`=` と `or`（否定は `!=` と `and`）で出力する
+- `KintoneQuery` の `Between` / `NotBetween` で、日付フィールドに日時の形式を出力していた不具合を修正（#29）
+- `KintoneQuery` の `Where` で、リストの中の null を `null` と出力していた不具合を修正（#29）。空の値（`""`）として出力する
+- `KintoneQuery` の `Where` で、比較値に使ったメソッド呼び出し（`int.Parse(...)` など）と変数のメンバー（`item.User.Code` など）が、不正なクエリや例外になっていた不具合を修正（#29）
+- `KintoneQuery` の `Where` で、フィールドに対する未対応のメソッド呼び出し（`x.Title.StartsWith(...)` など）が不正なクエリを出力していた不具合を修正（#29）。`NotSupportedException` にする
 - `Access` の `guestSpaceId` を指定しても、通常のスペースの URL に送信していた不具合を修正（#22）。`ShowUrl` もゲストスペースの URL を返す
 - `Access` の `basicAuthUser` / `basicAuthPassword` を指定しても、`Authorization` ヘッダーを送信していなかった不具合を修正（#22）
 - `RecordId` が未設定のモデルだけを `DeleteAsync` に渡すと、アプリの全レコードが削除対象になっていた不具合を修正（#12）

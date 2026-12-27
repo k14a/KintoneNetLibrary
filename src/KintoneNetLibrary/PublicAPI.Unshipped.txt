@@ -1,1 +1,5 @@
 #nullable enable
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, params string![]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.In(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, System.Collections.Generic.IEnumerable<string!>! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotIn(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, params string![]! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!
+KintoneNetLibrary.Application.UseCases.KintoneQuery<T>.NotIn(System.Linq.Expressions.Expression<System.Func<T!, System.Collections.Generic.IEnumerable<string!>!>!>! fieldSelector, System.Collections.Generic.IEnumerable<string!>! values) -> KintoneNetLibrary.Application.UseCases.KintoneQuery<T!>!

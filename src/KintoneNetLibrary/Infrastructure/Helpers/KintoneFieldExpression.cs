@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.Infrastructure.Helpers;
 
@@ -17,13 +18,23 @@ internal static class KintoneFieldExpression {
     /// </remarks>
     /// <param name="expression">プロパティを指定する式</param>
     /// <returns>フィールドコード。モデルのプロパティを指定する式でない場合は null</returns>
-    public static string? ResolveFieldCode(Expression expression) {
+    public static string? ResolveFieldCode(Expression expression) => ResolveField(expression)?.FieldCode;
+
+    /// <summary>
+    /// 式が指定するプロパティのフィールドコードと、フィールドの種類を取得します。
+    /// </summary>
+    /// <param name="expression">プロパティを指定する式</param>
+    /// <returns>
+    /// フィールドコードとフィールドの種類（<see cref="KintoneItemAttribute"/> がない場合は null）。
+    /// モデルのプロパティを指定する式でない場合は null
+    /// </returns>
+    public static (string FieldCode, KintoneFieldType? FieldType)? ResolveField(Expression expression) {
         var current = expression;
         while (true) {
             if (current is UnaryExpression { NodeType: ExpressionType.Convert } unary) {
                 current = unary.Operand;
             } else if (current is MemberExpression { Expression: ParameterExpression parameter } member) {
-                return ResolveFieldCode(parameter.Type, member.Member);
+                return ResolveField(parameter.Type, member.Member);
             } else if (current is MemberExpression { Expression: not null } nested) {
                 current = nested.Expression;
             } else {
@@ -33,14 +44,28 @@ internal static class KintoneFieldExpression {
     }
 
     /// <summary>
-    /// モデルのメンバーのフィールドコードを取得します。
+    /// フィールドコードから、モデルで定義したフィールドの種類を取得します。
+    /// </summary>
+    /// <param name="modelType">モデルの型</param>
+    /// <param name="fieldCode">フィールドコード</param>
+    /// <returns>フィールドの種類。モデルで定義していない場合は null</returns>
+    public static KintoneFieldType? FindFieldType(Type modelType, string fieldCode) {
+        return modelType.GetProperties()
+            .Select(p => (Property: p, Attribute: p.GetCustomAttribute<KintoneItemAttribute>()))
+            .FirstOrDefault(x => x.Attribute?.ResolveFieldCode(x.Property) == fieldCode)
+            .Attribute?.FieldType;
+    }
+
+    /// <summary>
+    /// モデルのメンバーのフィールドコードと、フィールドの種類を取得します。
     /// </summary>
     /// <param name="modelType">モデルの型</param>
     /// <param name="member">モデルのメンバー</param>
-    /// <returns>フィールドコード</returns>
-    private static string ResolveFieldCode(Type modelType, MemberInfo member) {
+    /// <returns>フィールドコードとフィールドの種類</returns>
+    private static (string FieldCode, KintoneFieldType? FieldType) ResolveField(Type modelType, MemberInfo member) {
         // 派生クラスでオーバーライドしたプロパティは、式の中では基底クラスのメンバーになるため、モデルの型から取得し直す
         var property = modelType.GetProperties().FirstOrDefault(p => p.Name == member.Name) ?? member as PropertyInfo;
-        return property?.GetCustomAttribute<KintoneItemAttribute>()?.ResolveFieldCode(property) ?? member.Name;
+        var attribute = property?.GetCustomAttribute<KintoneItemAttribute>();
+        return (attribute?.ResolveFieldCode(property!) ?? member.Name, attribute?.FieldType);
     }
 }
