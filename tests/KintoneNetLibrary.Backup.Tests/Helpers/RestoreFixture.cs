@@ -55,7 +55,8 @@ internal sealed class RestoreFixture : IDisposable {
     internal RestoreOptions CreateOptions(
         RestoreMode mode = RestoreMode.FullReplace,
         bool dryRun = false,
-        bool force = true) => new() {
+        bool force = true,
+        bool validateOnly = false) => new() {
             SubDomain = "example",
             AppId = 1,
             ApiToken = "dummy-token",
@@ -63,6 +64,7 @@ internal sealed class RestoreFixture : IDisposable {
             Mode = mode,
             DryRun = dryRun,
             Force = force,
+            ValidateOnly = validateOnly,
         };
 
     /// <summary>

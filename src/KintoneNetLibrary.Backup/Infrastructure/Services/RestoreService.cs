@@ -76,6 +76,12 @@ public sealed class RestoreService(
                 await this.ValidateSchemaAsync(schema);
             }
 
+            // 検証だけの場合は、レコードの削除や書き込みの前に終了する
+            if (this.Options.ValidateOnly) {
+                this._logger?.LogInformation("ValidateOnly が指定されているため、検証だけで終了します。");
+                return result;
+            }
+
             // 3) RestoreMode に応じた前処理
             if (this.Options.Mode == RestoreMode.FullReplace) {
                 await this.DeleteAllRecordsAsync(result);

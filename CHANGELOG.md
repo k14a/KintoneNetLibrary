@@ -81,6 +81,7 @@
 - 日付フィールドを `KintoneDateTime` で定義すると、値があるレコードの読み込みで例外になっていた不具合を修正（#24）
 - **KintoneNetLibrary.Backup** の `RestoreMode.Merge` で、通常のバックアップから 1 件も復元されなかった不具合を修正（#25）。リストア先に存在しないレコードだけを作成する
 - **KintoneNetLibrary.Backup** の `RestoreMode.Upsert` で、リストア先に存在しないレコードも更新しようとしていた不具合を修正（#25）。存在しない場合は作成する
+- **KintoneNetLibrary.Backup** の `RestoreOptions.ValidateOnly` を `true` にしても、検証だけで終わらずにリストアを実行していた不具合を修正。既定の `FullReplace` では、リストア先の全レコードを削除していた
 - `TestConfig.json.sample` のキー `AppID` を `AppId` に修正（`Id` への命名統一後、サンプルのままでは読み込みに失敗していた）
 - `SaveAsync` / `SaveWithRetryAsync` で大量のレコードを保存すると、更新キーの値をすべて 1 回の GET の URL に載せていたため、kintone に接続を切断される不具合を修正
 - `DeleteAsync` の存在確認で、kintone のフィールドコードではない `RecordId` を取得フィールドに指定していたため、存在するレコードを「見つからない」と判定するおそれがあった不具合を修正
