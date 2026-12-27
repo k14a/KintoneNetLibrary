@@ -18,6 +18,7 @@
 - NuGet パッケージ（`KintoneNetLibrary` / `KintoneNetLibrary.CodeGen` / `KintoneNetLibrary.Backup`）の情報、README、シンボルパッケージと、公開用のワークフローを追加（#2）。nuget.org への公開は 1.0.0 から
 - **KintoneNetLibrary.CodeGen** と **KintoneNetLibrary.Backup** で、XML ドキュメントのファイルを出力するように対応
 - **KintoneNetLibrary.IntegrationTests** の接続設定を環境変数（`KINTONENETLIBRARY_TEST_DOMAIN` / `KINTONENETLIBRARY_TEST_API_TOKEN` / `KINTONENETLIBRARY_TEST_APP_ID`）からも読み込めるように対応
+- **KintoneNetLibrary.IntegrationTests** に、`KintoneQuery` の検索、`KintoneTypedCrudService` の保存・削除、バックアップとリストアのテストと、テスト用アプリにフィールドを追加するツール（`TestApp/SetupTestApp.cs`）を追加
 - パスワード認証（`UserPasswordAccess`、`KintoneAccessFactory.CreateBasicAuthAccess`）に対応（#22）。これまでは例外になっていた
 - レコード取得（`records.json`）で URL が `KintoneConstants.KintoneGetRequestUrlMaxLength`（7000 文字）を超える場合は、POST に `X-HTTP-Method-Override: GET` を付け、パラメーターをリクエストボディで送信するように対応（URL 長上限 8KB による「Request URL Too Large」や切断を回避）
 - クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
@@ -106,6 +107,7 @@
 - **KintoneNetLibrary.Backup** で、テーブル内の添付ファイルをバックアップもリストアもしていなかった不具合を修正。以前のバックアップにはテーブル内の添付ファイルがないため、レコードを新規作成する場合はその添付ファイルを除いて登録し、`RestoreResult.Warnings` で知らせる。必要な場合は、バックアップを取り直すこと
 - **KintoneNetLibrary.Backup** のリストアで、添付ファイルがバックアップに欠けていると、レコードを削除・登録した後に止まっていた不具合を修正。レコードを変更する前に確認し、欠けている場合は何も変更せずに失敗する。`ValidateOnly` と `DryRun` でも確認する
 - **KintoneNetLibrary.Backup** の `RestoreMode.Upsert` で `RestoreFiles` を `false` にすると、更新する既存レコードの添付ファイルが消えていた不具合を修正。テーブルの内外とも、リストア先の添付ファイルを変更しない。あわせて、更新ではテーブルの行 Id を送信し、行を作り直さないように変更
+- **KintoneNetLibrary.Backup** の `RestoreResult.UploadedFiles` が常に 0 になっていた不具合を修正。アップロードした添付ファイルの数を返す
 - 全件読み切ったカーソル（kintone 側で自動削除される）の削除が `GAIA_CN01` で失敗した場合に、正常系でも ERROR ログを出していた不具合を修正（WARN で記録する。例外の送出は従来どおり）。あわせて、`StreamCursorStreamAsync` で全件を読み終えた後に例外が出ていた不具合を修正
 - `StreamCursorStreamAsync` が HTTP のレスポンスのストリームを巻き戻していたため、実際の通信では `NotSupportedException` になっていた不具合を修正（`StreamCursorAsync` と同じ処理にした）
 - CodeGen の C# 出力で、必要な `using` がない、サブテーブルの行クラス名がメインモデルと一致しないなどの理由で、生成したモデルをコンパイルできなかった不具合を修正（#26）。`UseRecord` は `record` を出力し、`KintoneModelBase` を継承する場合は `class` にする

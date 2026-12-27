@@ -242,6 +242,7 @@ public class RestoreServiceTests {
         var uploaded = await RestoreSameNameFilesAsync(fixture, new() { ["a.txt"] = "first", ["a_2.txt"] = "second" });
 
         Assert.Equal([("a.txt", "first"), ("a.txt", "second")], uploaded.Files);
+        Assert.Equal(2, uploaded.Result.UploadedFiles);
         Assert.Empty(uploaded.Result.Warnings);
     }
 

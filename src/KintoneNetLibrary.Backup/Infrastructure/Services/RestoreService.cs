@@ -317,7 +317,7 @@ public sealed class RestoreService(
                 this.AddWarning(result, $"同名の添付ファイルが保存されていないため、1 つ目と同じ内容になる場合があります: レコード {recordId}、フィールド {fieldCode}、ファイル {fileName}");
             }
 
-            await this.UploadAndReplaceFileKeyAsync(file, localFile);
+            await this.UploadAndReplaceFileKeyAsync(file, localFile, result);
         }
     }
 
@@ -369,7 +369,7 @@ public sealed class RestoreService(
             }
 
             for (var i = 0; i < files.Count; i++) {
-                await this.UploadAndReplaceFileKeyAsync(files[i]!.AsObject(), new FileInfo(Path.Combine(directory, localNames[i])));
+                await this.UploadAndReplaceFileKeyAsync(files[i]!.AsObject(), new FileInfo(Path.Combine(directory, localNames[i])), result);
             }
         }
     }
@@ -499,9 +499,11 @@ public sealed class RestoreService(
     /// </summary>
     /// <param name="file">添付ファイルの情報</param>
     /// <param name="localFile">バックアップに保存したファイル</param>
-    private async Task UploadAndReplaceFileKeyAsync(JsonObject file, FileInfo localFile) {
+    /// <param name="result">リストア結果</param>
+    private async Task UploadAndReplaceFileKeyAsync(JsonObject file, FileInfo localFile, RestoreResult result) {
         using var stream = localFile.OpenRead();
         file["fileKey"] = await this._api!.UploadFileAsync(stream, file["name"]!.ToString());
+        result.UploadedFiles++;
     }
 
     /// <summary>
