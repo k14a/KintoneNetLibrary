@@ -21,6 +21,8 @@
 - クエリの文字列値を引用符で囲みエスケープする `KintoneQueryValue.Quote` を追加
 - `KintoneItemAttribute.ResolveFieldCode` を追加（`FieldCode` が未指定の場合はプロパティ名を返す）
 - モデルに `SendRevision` を追加（#20）。`true` にすると更新時にリビジョン番号を送信し、読み込み後に他の人が更新したレコードを競合エラーとして検出できる。既定は `false` で、これまでどおり送信しない
+- `SECURITY.md`（脆弱性の報告方法）を追加
+- GitHub Actions のアクションを更新する Dependabot の設定を追加
 
 ### Changed
 
