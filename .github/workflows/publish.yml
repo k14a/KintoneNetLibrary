@@ -1,0 +1,133 @@
+name: Publish
+
+# main に v1.0.0 のようなタグを push したら、KintoneNetLibrary / CodeGen / Backup の 3 つを nuget.org に公開し、
+# GitHub Release を作る。手順は CONTRIBUTING.md を参照。
+# 手動で実行（workflow_dispatch）した場合は、パッケージを作って確かめるだけで、公開はしない。
+# 認証は Trusted Publishing（GitHub の OIDC トークンを短時間だけ有効な API キーに交換する）を使うため、API キーは保存しない。
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # nuget.org に公開した版は削除できないため、公開する前にすべて確かめる
+  pack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Check tag
+        if: github.ref_type == 'tag'
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::タグ ${GITHUB_REF_NAME} が main にありません"
+            exit 1
+          fi
+          version=$(dotnet msbuild src/KintoneNetLibrary/KintoneNetLibrary.csproj -getProperty:Version)
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::タグ ${GITHUB_REF_NAME} と src/Directory.Build.props の Version（${version}）が一致しません"
+            exit 1
+          fi
+          if ! grep -qF "## [${version}]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md に ${version} の項目がありません"
+            exit 1
+          fi
+
+      - name: Restore
+        run: dotnet restore KintoneNetLibrary.sln
+
+      - name: Build
+        run: >
+          dotnet build KintoneNetLibrary.sln
+          --no-restore
+          --configuration Release
+          "-warnaserror:RS0016;RS0017;RS0036;RS0037"
+
+      # IntegrationTests は実環境への接続が必要なため除外する
+      - name: Test
+        run: >
+          dotnet test KintoneNetLibrary.sln
+          --no-build
+          --configuration Release
+          --filter "FullyQualifiedName!~IntegrationTests"
+
+      - name: Pack
+        run: |
+          for project in KintoneNetLibrary KintoneNetLibrary.CodeGen KintoneNetLibrary.Backup; do
+            dotnet pack "src/${project}" --no-build --configuration Release --output artifacts
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write   # Trusted Publishing で OIDC トークンを取得するために必要
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts/
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push
+        # .nupkg と同じディレクトリにある .snupkg（シンボルパッケージ）も一緒に公開される
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key "${NUGET_API_KEY}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # GitHub Release を作るために必要
+
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=()
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "変更点は [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md) を見てください。パッケージは [nuget.org](https://www.nuget.org/packages/KintoneNetLibrary) から入れられます。" \
+            "${options[@]}"

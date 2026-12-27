@@ -11,7 +11,6 @@ namespace KintoneNetLibrary.CodeGen.Application.Emitters;
 /// <summary>
 /// C# サブテーブルエミッター
 /// </summary>
-/// <param name="converterFactory">名前変換ファクトリ</param>
 /// <param name="mapperFactory">型マッパーファクトリ</param>
 /// <param name="xml">XML コメントビルダー</param>
 /// <param name="logger">ロガー</param>
@@ -22,10 +21,6 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
     private readonly ILogger<CSharpSubTableEmitter> _logger = logger;
     private readonly HashSet<string> _generatedClassNames = new HashSet<string>();
 
-    /// <summary>
-    /// 名前変換ファクトリを設定する
-    /// </summary>
-    /// <param name="converter">名前変換ファクトリ</param>
     /// <summary>
     /// サブテーブルモデルを生成する
     /// </summary>

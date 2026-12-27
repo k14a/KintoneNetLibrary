@@ -16,6 +16,7 @@ public class NameConverterFactory(IServiceProvider provider) : INameConverterFac
     /// 名前変換の作成
     /// </summary>
     /// <param name="lang">生成する言語</param>
+    /// <param name="nameTable">適用する変換テーブル（省略可能）</param>
     /// <returns>指定された言語の名前変換</returns>
     /// <exception cref="NotSupportedException">サポートされていない言語が指定された場合にスローされます</exception>
     public INameConverter Create(GenerateLanguages lang, NameTable? nameTable = null) {

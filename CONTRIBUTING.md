@@ -71,6 +71,26 @@ Pull Request（PR）は歓迎します。PR を作成する際は、以下の点
 
 リリース時に、`PublicAPI.Unshipped.txt` の内容を `PublicAPI.Shipped.txt` に反映します。
 
+### 3.5 リリース（メンテナー向け）
+
+`KintoneNetLibrary`・`KintoneNetLibrary.CodeGen`・`KintoneNetLibrary.Backup` は、同じバージョンで同時に nuget.org に公開します。
+公開した版は削除できない（非表示にできるだけ）ため、タグを push する前に内容を確認してください。
+
+初回だけ、次の設定が必要です。
+
+- nuget.org の Trusted Publishing に、リポジトリ `k14a/KintoneNetLibrary`、ワークフロー `publish.yml`、環境 `nuget` のポリシーを登録する
+- GitHub のリポジトリに、環境 `nuget` と、変数 `NUGET_USER`（nuget.org の個人のユーザー名。Organization 名やメールアドレスではない）を設定する
+
+リリースの手順は次のとおりです。
+
+1. `src/Directory.Build.props` の `Version` を更新する
+2. `CHANGELOG.md` の `[Unreleased]` の内容を、新しいバージョンの項目に移す
+3. `PublicAPI.Unshipped.txt` の内容を `PublicAPI.Shipped.txt` に反映する
+4. develop にマージした後、GitHub Actions の「Publish」を手動で実行し、作成されたパッケージ（`packages`）を確認する（手動の実行では公開されない）
+5. develop を main にマージし、main のコミットに `v{Version}`（例: `v1.0.0`）のタグを付けて push する
+
+タグを push すると、`.github/workflows/publish.yml` が nuget.org に公開し、GitHub Release を作ります。タグが main にない場合や、`Version`・`CHANGELOG.md` と一致しない場合は、公開する前に失敗します。
+
 ---
 
 ## 4. テスト

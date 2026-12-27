@@ -10,8 +10,9 @@ namespace KintoneNetLibrary.CodeGen.Infrastructure.Services;
 /// <summary>
 /// スキーマプロバイダーサービス
 /// </summary>
-/// <param name="metadataApi"></param>
-/// <param name="logger"></param>
+/// <param name="metadataApi">アプリメタデータ API</param>
+/// <param name="converter">メタデータコンバーター</param>
+/// <param name="logger">ロガー</param>
 public class SchemaProvider(IKintoneAppMetadataApi metadataApi, IMetadataConverter converter, ILogger<SchemaProvider> logger) : ISchemaProvider {
     private readonly IKintoneAppMetadataApi _metadataApi = metadataApi;
     private readonly IMetadataConverter _converter = converter;

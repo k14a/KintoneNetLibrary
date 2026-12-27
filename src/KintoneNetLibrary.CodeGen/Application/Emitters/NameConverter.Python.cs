@@ -53,6 +53,7 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
     /// </summary>
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
+    /// <param name="tableTemplate">サブテーブルテンプレートかどうか</param>
     /// <returns>変換後のクラス名</returns>
     public string ToClassName(string label, string code, bool tableTemplate = false) {
         var baseName = SelectBaseName(label, code);
@@ -76,6 +77,7 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
     /// </summary>
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
+    /// <param name="tableTemplate">サブテーブルテンプレートかどうか</param>
     /// <returns>変換後のプロパティ名</returns>
     public string ToPropertyName(string label, string code, bool tableTemplate = false) {
         if (this._nameTable != null) {

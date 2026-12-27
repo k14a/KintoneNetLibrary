@@ -91,6 +91,7 @@ public class CSharpNameConverter : INameConverter, INameTableApplicable {
     /// </summary>
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
+    /// <param name="tableTemplate">サブテーブルテンプレートかどうか</param>
     /// <returns>変換後の名前</returns>
     private string Convert(string label, string code, bool tableTemplate = false) {
         var baseName = string.IsNullOrWhiteSpace(code) ? label : code;
