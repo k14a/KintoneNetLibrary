@@ -214,51 +214,76 @@ public sealed class BackupService(
         var recordId = idValueProp.GetString() ?? "unknown";
 
         foreach (var property in record.EnumerateObject()) {
-            var field = property.Value;
             var fieldCode = property.Name;
 
-            // フィールドがオブジェクトでなければスキップ
-            if (field.ValueKind != JsonValueKind.Object) { continue; }
+            if (TryGetFieldValues(property.Value, "FILE", out var files)) {
+                await this.DownloadFieldFilesAsync(files, AttachmentPath.GetDirectory(this._backupRoot, recordId, fieldCode), result);
+                continue;
+            }
 
-            // type が FILE でなければスキップ
-            if (!field.TryGetProperty("type", out var typeProp)) { continue; }
-            if (!string.Equals(typeProp.GetString(), "FILE", StringComparison.OrdinalIgnoreCase)) { continue; }
+            if (!TryGetFieldValues(property.Value, "SUBTABLE", out var rows)) { continue; }
 
-            // value が配列でなければスキップ
-            if (!field.TryGetProperty("value", out var valueProp)) { continue; }
-            if (valueProp.ValueKind != JsonValueKind.Array) { continue; }
-
-            // 保存先ディレクトリ
-            var fieldDir = AttachmentPath.GetDirectory(this._backupRoot, recordId, fieldCode);
-            Directory.CreateDirectory(fieldDir);
-
-            // 添付ファイルを列挙
-            var items = valueProp.EnumerateArray().ToList();
-            var localNames = AttachmentPath.GetFileNames(items.Select(GetAttachmentName));
-
-            for (var i = 0; i < items.Count; i++) {
-                var item = items[i];
-                if (!item.TryGetProperty("fileKey", out var fileKeyProp)) { continue; }
-
-                var fileKey = fileKeyProp.GetString();
-                if (string.IsNullOrEmpty(fileKey)) { continue; }
-
-                var fileName = GetAttachmentName(item);
-                var savePath = Path.Combine(fieldDir, localNames[i]);
-
-                if (File.Exists(savePath)) { continue; }
-
-                try {
-                    var bytes = await this._api!.DownloadFileAsync(fileKey);
-                    await File.WriteAllBytesAsync(savePath, bytes);
-
-                    this._logger?.LogInformation("添付ファイルをダウンロードしました: {FileName}", fileName);
-                    result.FileDownloadedCount++;
-
-                } catch (Exception ex) {
-                    this._logger?.LogError(ex, "添付ファイルのダウンロードに失敗しました: {FileKey}", fileKey);
-                    result.FileFailedCount++;
+            // テーブル内の添付ファイルは、行ごとに保存する
+            foreach (var row in rows) {
+                var rowId = row.GetProperty("id").GetString()!;
+                foreach (var rowProperty in row.GetProperty("value").EnumerateObject()) {
+                    if (TryGetFieldValues(rowProperty.Value, "FILE", out var rowFiles) && rowFiles.Count > 0) {
+                        await this.DownloadFieldFilesAsync(
+                            rowFiles, AttachmentPath.GetTableRowDirectory(this._backupRoot, recordId, rowProperty.Name, rowId), result);
+                    }
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 指定した種類のフィールドから、値のリストを取得します
+    /// </summary>
+    /// <param name="field">フィールドの JSON 要素</param>
+    /// <param name="type">フィールドの種類（FILE など）</param>
+    /// <param name="values">値のリスト</param>
+    /// <returns>指定した種類のフィールドで、値がリストの場合は true</returns>
+    private static bool TryGetFieldValues(JsonElement field, string type, out List<JsonElement> values) {
+        values = [];
+        if (field.ValueKind != JsonValueKind.Object) { return false; }
+        if (!field.TryGetProperty("type", out var typeProp)) { return false; }
+        if (!string.Equals(typeProp.GetString(), type, StringComparison.OrdinalIgnoreCase)) { return false; }
+        if (!field.TryGetProperty("value", out var valueProp) || valueProp.ValueKind != JsonValueKind.Array) { return false; }
+
+        values = valueProp.EnumerateArray().ToList();
+        return true;
+    }
+
+    /// <summary>
+    /// 1 つのフィールドの添付ファイルをダウンロードします
+    /// </summary>
+    /// <param name="files">添付ファイルのリスト</param>
+    /// <param name="directory">保存先のディレクトリ</param>
+    /// <param name="result">ダウンロード結果を集計するバックアップ結果</param>
+    /// <returns>非同期操作のタスク</returns>
+    private async Task DownloadFieldFilesAsync(List<JsonElement> files, string directory, BackupResult result) {
+        Directory.CreateDirectory(directory);
+        var localNames = AttachmentPath.GetFileNames(files.Select(GetAttachmentName));
+
+        for (var i = 0; i < files.Count; i++) {
+            if (!files[i].TryGetProperty("fileKey", out var fileKeyProp)) { continue; }
+
+            var fileKey = fileKeyProp.GetString();
+            if (string.IsNullOrEmpty(fileKey)) { continue; }
+
+            var savePath = Path.Combine(directory, localNames[i]);
+            if (File.Exists(savePath)) { continue; }
+
+            try {
+                var bytes = await this._api!.DownloadFileAsync(fileKey);
+                await File.WriteAllBytesAsync(savePath, bytes);
+
+                this._logger?.LogInformation("添付ファイルをダウンロードしました: {FileName}", GetAttachmentName(files[i]));
+                result.FileDownloadedCount++;
+
+            } catch (Exception ex) {
+                this._logger?.LogError(ex, "添付ファイルのダウンロードに失敗しました: {FileKey}", fileKey);
+                result.FileFailedCount++;
             }
         }
     }
@@ -311,7 +336,7 @@ public sealed class BackupService(
             AppRevision = metadata.Revision,
             BackupAt = DateTime.UtcNow,
             RecordCount = result.RecordCount,
-            FileFieldCount = metadata.Fields.Count(f => f.FieldType == KintoneFieldType.File),
+            FileFieldCount = metadata.Fields.Concat(metadata.Fields.SelectMany(f => f.SubFields ?? [])).Count(f => f.FieldType == KintoneFieldType.File),
             FileCount = result.FileDownloadedCount,
             PartFiles = result.PartFiles,
             SplitSize = this.Options.SplitSize,

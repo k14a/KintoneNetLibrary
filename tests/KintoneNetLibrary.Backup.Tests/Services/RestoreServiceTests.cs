@@ -257,6 +257,60 @@ public class RestoreServiceTests {
         Assert.Contains("a.txt", Assert.Single(uploaded.Result.Warnings));
     }
 
+    private const string RecordWithTableFile = """{"$id": {"type": "__ID__", "value": "1"}, "Table": {"type": "SUBTABLE", "value": [{"id": "11", "value": {"Text": {"type": "SINGLE_LINE_TEXT", "value": "x"}, "File": {"type": "FILE", "value": [{"name": "a.txt", "fileKey": "old-key"}]}}}]}}""";
+
+    /// <summary>
+    /// テーブル内の添付ファイルをアップロードし、新しい fileKey でレコードを登録する
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_UploadsFilesInTableRows() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithTableFile]);
+        var dir = Directory.CreateDirectory(Path.Combine(fixture.BackupDir.FullName, "files", "1", "File", "11"));
+        await File.WriteAllTextAsync(Path.Combine(dir.FullName, "a.txt"), "content");
+        fixture.ApiMock.Setup(x => x.UploadFileAsync(It.IsAny<Stream>(), "a.txt")).ReturnsAsync("new-key");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Empty(result.Errors);
+        Assert.Empty(result.Warnings);
+        fixture.ApiMock.Verify(x => x.RawCreateAsync(It.Is<string>(json => json.Contains("new-key") && !json.Contains("old-key"))), Times.Once);
+    }
+
+    /// <summary>
+    /// テーブル内の添付ファイルを保存していない以前のバックアップは、その添付ファイルを除いて登録し、警告で知らせる
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_OldBackupWithTableFile_CreatesWithoutFile() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithTableFile]);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.AddedRecords);
+        Assert.Contains("a.txt", Assert.Single(result.Warnings));
+        fixture.ApiMock.Verify(x => x.RawCreateAsync(It.Is<string>(json => json.Contains("\"x\"") && !json.Contains("old-key"))), Times.Once);
+    }
+
+    /// <summary>
+    /// 以前のバックアップで既存のレコードを更新する場合は、テーブル内の添付ファイルを空にせず、これまでどおり送信する
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_OldBackupWithTableFile_DoesNotClearFileOnUpdate() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithTableFile]);
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(() => AsyncEnumerableHelper.Create([JsonDocument.Parse("""{"$id": {"type": "__ID__", "value": "1"}}""").RootElement]));
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: RestoreMode.Upsert));
+
+        Assert.Empty(result.Errors);
+        Assert.Single(result.Warnings);
+        fixture.ApiMock.Verify(x => x.RawUpdateAsync(It.Is<string>(json => json.Contains("old-key"))), Times.Once);
+    }
+
     /// <summary>
     /// a.txt という名前の添付ファイルを 2 つ持つレコードをリストアし、アップロードした名前と内容を取得します
     /// </summary>
