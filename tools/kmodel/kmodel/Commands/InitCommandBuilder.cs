@@ -112,7 +112,7 @@ kmodel init --lang TypeScript
                 generate.Python.UseTypeHint = true;
                 break;
 
-            // TypeScript / Go / Java は未実装のため共通オプションのみ設定
+                // TypeScript / Go / Java は未実装のため共通オプションのみ設定
         }
 
         config.Generates.Add(generate);
