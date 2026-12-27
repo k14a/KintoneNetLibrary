@@ -2,6 +2,7 @@ using System.Text.Json;
 using KintoneNetLibrary.Backup.Application.DTOs;
 using KintoneNetLibrary.Backup.Domain.Enums;
 using KintoneNetLibrary.Backup.Tests.Helpers;
+using KintoneNetLibrary.Domain.Entities;
 using Moq;
 using Xunit;
 
@@ -26,6 +27,53 @@ public class RestoreServiceTests {
         Assert.True(result.Success);
         fixture.ApiMock.Verify(x => x.RawCreateAsync(It.IsAny<string>()), Times.Never);
         fixture.ApiMock.Verify(x => x.RawDeleteAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    /// <summary>
+    /// ValidateOnly=true の場合、どのモードでも検証だけを行い、レコードの読み書きを行わない
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.FullReplace)]
+    [InlineData(RestoreMode.Merge)]
+    [InlineData(RestoreMode.Upsert)]
+    public async Task RunRestoreAsync_WhenValidateOnly_DoesNotTouchRecords(RestoreMode mode) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles();
+        fixture.ApiMock
+            .Setup(x => x.StreamRecordsAsync(It.IsAny<string>(), It.IsAny<IList<string>?>(), It.IsAny<int?>()))
+            .Returns(() => AsyncEnumerableHelper.Create([JsonDocument.Parse("""{"$id": {"type": "__ID__", "value": "1"}}""").RootElement]));
+
+        var result = await fixture.CreateService().RunRestoreAsync(
+            fixture.CreateOptions(mode: mode, force: false, validateOnly: true));
+
+        Assert.True(result.Success);
+        Assert.Equal((0, 0, 0), (result.AddedRecords, result.UpdatedRecords, result.DeletedRecords));
+        fixture.ApiMock.VerifyNoOtherCalls();
+        fixture.MetadataApiMock.Verify(
+            x => x.GetAppMetadataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// ValidateOnly=true でも、検証で問題が見つかった場合は失敗になる
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_WhenValidateOnlyAndSchemaMismatch_Fails() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles();
+        File.WriteAllText(
+            Path.Combine(fixture.BackupDir.FullName, "fields.json"),
+            """{"properties": {"Title": {"type": "SINGLE_LINE_TEXT"}}}""");
+        fixture.MetadataApiMock
+            .Setup(x => x.GetAppMetadataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(new KintoneAppMetadata { AppId = 1, Revision = 1, Fields = [], Layout = new KintoneLayoutMetadata() });
+
+        var result = await fixture.CreateService().RunRestoreAsync(
+            fixture.CreateOptions(force: false, validateOnly: true));
+
+        Assert.False(result.Success);
+        Assert.Contains("Title", Assert.Single(result.Errors));
+        fixture.ApiMock.VerifyNoOtherCalls();
     }
 
     /// <summary>

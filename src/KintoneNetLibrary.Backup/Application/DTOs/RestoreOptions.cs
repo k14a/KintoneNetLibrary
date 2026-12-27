@@ -50,6 +50,11 @@ public sealed class RestoreOptions {
     /// <summary>
     /// バリデーションのみ実行するかどうか
     /// </summary>
+    /// <remarks>
+    /// true の場合、バックアップのファイル構成とスキーマの差異だけを確認し、レコードの削除・作成・更新と添付ファイルのアップロードは行いません。
+    /// 問題が見つかった場合は、<see cref="RestoreResult.Success"/> が false になります。
+    /// <see cref="Force"/> が true の場合、スキーマの差異は確認しません
+    /// </remarks>
     public bool ValidateOnly { get; init; } = false;
 
     /// <summary>
