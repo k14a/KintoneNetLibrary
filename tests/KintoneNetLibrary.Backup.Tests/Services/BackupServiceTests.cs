@@ -76,15 +76,16 @@ public class BackupServiceTests {
     public async Task RunBackupAsync_WhenDirectoryExistsAndOverwriteDisabled_Fails() {
         using var fixture = new BackupFixture();
 
-        // 事前にバックアップ先と同じ AppId/タイムスタンプ構造のディレクトリを作成するため
-        // Overwrite=false で初回実行してディレクトリを作成し、同秒に再実行する
-        var options = fixture.CreateOptions(overwrite: false);
-        var first = await fixture.CreateService().RunBackupAsync(options);
-        Assert.True(first.Success);
+        // バックアップ先のフォルダ名は実行時刻（UTC、秒単位）で決まる。
+        // 実行中に秒が変わっても必ず衝突するよう、現在から 60 秒後までのフォルダを作成しておく
+        var now = DateTime.UtcNow;
+        for (var i = 0; i <= 60; i++) {
+            fixture.OutputDir.CreateSubdirectory(
+                Path.Combine("AppId000001", now.AddSeconds(i).ToString("yyyyMMdd_HHmmss")));
+        }
 
-        // 同じ秒内に再実行すると既存ディレクトリと衝突する
-        var second = await fixture.CreateService().RunBackupAsync(
+        var result = await fixture.CreateService().RunBackupAsync(
             fixture.CreateOptions(overwrite: false));
-        Assert.False(second.Success);
+        Assert.False(result.Success);
     }
 }
