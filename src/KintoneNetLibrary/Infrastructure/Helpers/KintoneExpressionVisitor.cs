@@ -11,7 +11,7 @@ namespace KintoneNetLibrary.Infrastructure.Helpers;
 /// <summary>
 /// Kintoneのクエリ文字列を生成するためのExpressionVisitor
 /// </summary>
-public class KintoneExpressionVisitor : ExpressionVisitor {
+internal class KintoneExpressionVisitor : ExpressionVisitor {
     private readonly StringBuilder _queryBuilder = new();
     /// <summary>
     /// 処理中の式が、and / or の中にある深さ
@@ -520,7 +520,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
 /// Kintoneの特殊なフィールドを表す式
 /// </summary>
 /// <param name="fieldName">フィールド名</param>
-public class KintoneSpecialFieldExpression(string fieldName) : Expression {
+internal class KintoneSpecialFieldExpression(string fieldName) : Expression {
     /// <summary>
     /// フィールド名
     /// </summary>

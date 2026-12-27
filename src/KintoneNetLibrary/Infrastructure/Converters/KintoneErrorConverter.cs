@@ -7,7 +7,7 @@ namespace KintoneNetLibrary.Infrastructure.Converters;
 /// <summary>
 /// KintoneのエラーレスポンスをKintoneErrorオブジェクトに変換するコンバーター
 /// </summary>
-public static class KintoneErrorConverter {
+internal static class KintoneErrorConverter {
     /// <summary>
     /// JSON文字列をKintoneErrorオブジェクトに変換する
     /// </summary>

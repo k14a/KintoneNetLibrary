@@ -15,7 +15,7 @@ namespace KintoneNetLibrary.Application.UseCases;
 /// <paramref name="expression">クエリ式を表現する Expression</paramref>
 /// <exception cref="ArgumentNullException">expression が null の場合にスローされます。</exception>
 /// <exception cref="ArgumentException">expression が有効なクエリ式を表現していない場合にスローされます。</exception>
-public class KintoneQueryExpression<T>(Expression<Func<T, bool>> expression) {
+internal class KintoneQueryExpression<T>(Expression<Func<T, bool>> expression) {
     /// <summary>
     /// クエリ式を表現すためのフィールドです。
     /// </summary>

@@ -6,10 +6,10 @@ namespace KintoneNetLibrary.Infrastructure.Converters;
 /// Kintone用のJsonSerializerOptionsを提供するクラス
 /// </summary>
 /// <remarks>
-/// <see cref="KintoneRecordConverter{T}"/> のための設定です。
-/// それ以外の処理では、ライブラリ全体の既定の設定である <see cref="Domain.Common.DefaultJsonOptions"/> を使用します。
+/// <see cref="TimeOnlyJsonConverter"/> を追加した設定です。
+/// 通常の処理では、ライブラリ全体の既定の設定である <see cref="Domain.Common.DefaultJsonOptions"/> を使用します。
 /// </remarks>
-public static class KintoneJsonOptions {
+internal static class KintoneJsonOptions {
     private static readonly JsonSerializerOptions _defaultOptions;
 
     /// <summary>

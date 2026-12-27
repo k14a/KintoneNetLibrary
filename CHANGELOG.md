@@ -49,6 +49,10 @@
 - フィールドを指定せずに 101 件以上を取得する場合、モデルの属性にあるフィールドだけでなく、100 件以下の場合と同じく全フィールドを取得するように変更（#20）。応答のサイズを抑えたい場合は `fieldCodes` を指定すること
 - **破壊的変更**: `KintoneQuery` の `In` / `NotIn` / `Between` / `NotBetween` で、`DateTime` を UTC に変換して出力するように変更（#29）。これまでは現地時刻に `Z` を付けて出力していたため、時差の分だけずれた条件になっていた。`DateTimeKind.Unspecified` の値は `TimeZone`（既定は実行環境）の時刻として扱う。これまで利用側で時差を補正していた場合は、補正処理を削除すること
 - `KintoneQuery` の `Where` で、空のリストの `Contains` を `ArgumentException` にするように変更（#29）。これまでは `Field in ()` という不正なクエリを出力していた
+- **破壊的変更**: 使われていない公開型と、ライブラリの内部だけで使う公開型を、公開 API から外すように変更（#28）
+  - 削除: `KintoneRecord`、`KintoneField`、`KintoneRecords`、`KintoneRecordResponse`、`KintoneRecordsResponse`、`KintoneResponseWrapper`、`KintoneResponseListWrapper`、`KintoneApi.CursorFetch`、`KintoneContentConverter`、`KintoneRecordConverter`、`KintoneRecordConverterFactory`、`KintoneAppMetadataFactory`、`KintoneQueryOperators`、`KintoneDiffTypes`、`KintoneTypeExtension`、`KintoneFieldCodeHelper`、`ILoggerExtensions`、`PostedFile`、`MimeTypeWrapper`
+  - `internal` に変更: `KintoneQueryExpression`、`KintoneExpressionVisitor`、`KintoneSpecialFieldExpression`、`KintoneQueryValidator`、`KintoneErrorConverter`、`KintoneJsonOptions`、`JsonOptionsUtil`、`TimeOnlyJsonConverter`、`IListExtensions`
+  - JSON の設定を使っていた場合は `DefaultJsonOptions.Default`、日付の文字列変換を使っていた場合は `DateTime.ToString` の書式指定に置き換えること
 
 ### Fixed
 
@@ -77,7 +81,7 @@
 - `JsonOptionsUtil.Clone` で、コンバーターなど一部の設定が引き継がれなかった不具合を修正（#28）
 - `KintoneModelFileService` のダウンロードで、`FileKey` ではなくファイル名をキーとして渡していた不具合を修正（#18）
 - `KintoneApi.DownloadFileAsync(fileKey, destination)` で既存のファイルより小さいファイルを保存すると、以前の内容が末尾に残る不具合を修正
-- 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を非推奨にした
+- 添付ファイルのダウンロードで、Word・CSV・GIF・JSON などの形式が例外になっていた不具合を修正。ステータスコードが成功であれば、`Content-Type` にかかわらず内容を返す（ストリームでの取得も同様）。これに伴い `MimeTypeWrapper` を削除した
 - `FindAsync` で、文字列の `query` または 1 件の Id と一緒に指定した `fieldCodes` が無視されていた不具合を修正（#19）
 - 日付フィールドを `KintoneDateTime` で定義すると、値があるレコードの読み込みで例外になっていた不具合を修正（#24）
 - **KintoneNetLibrary.Backup** の `RestoreMode.Merge` で、通常のバックアップから 1 件も復元されなかった不具合を修正（#25）。リストア先に存在しないレコードだけを作成する

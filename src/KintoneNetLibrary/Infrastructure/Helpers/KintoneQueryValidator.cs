@@ -7,7 +7,7 @@ namespace KintoneNetLibrary.Infrastructure.Helpers;
 /// <summary>
 /// Kintoneのクエリ文の妥当性を検証するためのヘルパークラス
 /// </summary>
-public static partial class KintoneQueryValidator {
+internal static partial class KintoneQueryValidator {
     /// <summary>
     /// Kintoneのクエリ文に含まれる like 句が英数字リテラルのみで構成されている場合、警告ログを出力します。
     /// </summary>

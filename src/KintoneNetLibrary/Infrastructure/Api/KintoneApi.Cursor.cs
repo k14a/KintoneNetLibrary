@@ -174,21 +174,4 @@ public partial class KintoneApi : IKintoneApi {
         [JsonPropertyName("id")]
         public string Id { get; set; } = string.Empty;
     }
-
-    /// <summary>
-    /// カーソル取得のレスポンス DTO
-    /// </summary>
-    /// <typeparam name="TRecord">Kintoneのレコードデータの型</typeparam>
-    public sealed class CursorFetch<TRecord> {
-        /// <summary>
-        /// 取得したレコード一覧
-        /// </summary>
-        [JsonPropertyName("records")]
-        public IList<TRecord> Records { get; set; } = [];
-        /// <summary>
-        /// カーソルの完了状態
-        /// </summary>
-        [JsonPropertyName("done")]
-        public bool Done { get; set; }
-    }
 }

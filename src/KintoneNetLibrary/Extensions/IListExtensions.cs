@@ -3,7 +3,7 @@ namespace KintoneNetLibrary.Extensions;
 /// <summary>
 /// IList&lt;T&gt; に対する拡張メソッドを提供するクラス
 /// </summary>
-public static class IListExtensions {
+internal static class IListExtensions {
     /// <summary>
     /// IList&lt;T&gt;.AddRangeをIList&lt;T&gt;に追加
     /// </summary>
