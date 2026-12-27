@@ -131,13 +131,22 @@ public sealed class BackupRestoreTests : IAsyncLifetime {
     /// <summary>
     /// 添付ファイルが欠けたバックアップの FullReplace が、レコードを削除する前に止まることを確認するテスト。
     /// </summary>
-    [IntegrationFact]
-    public async Task FullReplaceWithMissingAttachmentChangesNothing() {
+    /// <remarks>
+    /// Files の 2 つ目の同名ファイル（同名_2.txt）は、以前のバックアップとの互換性のため、欠けていても 1 つ目で代用して警告する。
+    /// 列挙の順は OS によって違うため、削除するファイルを名前で指定する。
+    /// </remarks>
+    /// <param name="fieldCode">添付ファイルのフィールドコード</param>
+    /// <param name="fileName">削除するファイルの保存名</param>
+    [IntegrationTheory]
+    [InlineData("Files", "同名.txt")]
+    [InlineData("DetailFiles", "同名_2.txt")]
+    public async Task FullReplaceWithMissingAttachmentChangesNothing(string fieldCode, string fileName) {
         await this.CreateRecordAsync("A");
         var before = await this.FindRecordsAsync();
         await this.EnsureOnlyOwnRecordsAsync();
         var backup = await this.BackupAsync();
-        backup.GetDirectories("files").Single().GetFiles("*", SearchOption.AllDirectories).First().Delete();
+        backup.GetDirectories("files").Single().GetDirectories(fieldCode, SearchOption.AllDirectories).Single()
+            .GetFiles(fileName, SearchOption.AllDirectories).Single().Delete();
 
         await this.EnsureOnlyOwnRecordsAsync();
         var result = await this.RestoreAsync(backup, RestoreMode.FullReplace);
