@@ -68,6 +68,36 @@ public class KintoneQueryFieldCodeTests {
         Assert.Equal("状態 = \"完了\"", Query().Where(x => x.Status == "完了").Build());
     }
 
+    /// <summary>
+    /// レコード Id のプロパティは、$id として出力することを確認します。
+    /// </summary>
+    [Fact]
+    public void RecordIdUsesIdField() {
+        var ids = new[] { "1", "2" };
+
+        Assert.Equal("$id = \"5\"", Query().Where(x => x.RecordId == "5").Build());
+        Assert.Equal("$id = \"5\"", Query().Where(x => x.Id == "5").Build());
+        Assert.Equal("$id in (\"1\", \"2\")", Query().Where(x => ids.Contains(x.RecordId)).Build());
+        Assert.Equal("$id in (\"1\", \"2\")", Query().In(x => x.RecordId, ids).Build());
+        Assert.Equal("order by $id asc", Query().OrderBy(x => x.RecordId).Build().Trim());
+    }
+
+    /// <summary>
+    /// レコード Id のプロパティをオーバーライドしてフィールドコードを指定した場合は、その指定を使うことを確認します。
+    /// </summary>
+    [Fact]
+    public void OverriddenRecordIdUsesSpecifiedFieldCode() {
+        Assert.Equal("番号 = \"5\"", new KintoneQuery<NumberedModel>().Where(x => x.RecordId == "5").Build());
+    }
+
+    private sealed class NumberedModel : KintoneModelBase<NumberedModel> {
+        public override int AppId { get; init; } = 1;
+        public override KintoneAccessBase Access { get; init; } = new ApiTokenAccess("example.cybozu.com", "token");
+
+        [KintoneItem("番号")]
+        public override string? RecordId { get; set; }
+    }
+
     private sealed class TaskModel : KintoneModelBase<TaskModel> {
         public override int AppId { get; init; } = 1;
         public override KintoneAccessBase Access { get; init; } = new ApiTokenAccess("example.cybozu.com", "token");

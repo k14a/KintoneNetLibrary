@@ -229,7 +229,7 @@ public sealed class BackupService(
             if (valueProp.ValueKind != JsonValueKind.Array) { continue; }
 
             // 保存先ディレクトリ
-            var fieldDir = Path.Combine(this._backupRoot, "files", recordId, fieldCode);
+            var fieldDir = AttachmentPath.GetDirectory(this._backupRoot, recordId, fieldCode);
             Directory.CreateDirectory(fieldDir);
 
             // 添付ファイルを列挙
@@ -243,7 +243,7 @@ public sealed class BackupService(
                     ? nameProp.GetString() ?? $"{fileKey}.bin"
                     : $"{fileKey}.bin";
 
-                var savePath = Path.Combine(fieldDir, fileName);
+                var savePath = AttachmentPath.GetFile(fieldDir, fileName);
 
                 if (File.Exists(savePath)) { continue; }
 
