@@ -63,7 +63,7 @@ public class KintoneDeleteResult {
                     if (!string.IsNullOrEmpty(id)) {
                         result.Failed.Add(new KintoneDeleteFailure {
                             Id = id!,
-                            ErrorMessage = "No response from Kintone API"
+                            ErrorMessage = "kintone からの応答がありません。"
                         });
                     }
                 }
@@ -107,7 +107,7 @@ public class KintoneDeleteResult {
                     if (!string.IsNullOrEmpty(id) && !knownIds.Contains(id)) {
                         result.Failed.Add(new KintoneDeleteFailure {
                             Id = id,
-                            ErrorMessage = "No deletion result returned from Kintone API"
+                            ErrorMessage = "kintone の応答に削除の結果が含まれていません。"
                         });
                     }
                 }
@@ -119,7 +119,7 @@ public class KintoneDeleteResult {
                     if (!string.IsNullOrEmpty(id)) {
                         result.Failed.Add(new KintoneDeleteFailure {
                             Id = id!,
-                            ErrorMessage = $"Invalid JSON response: {jex.Message}"
+                            ErrorMessage = $"応答の JSON を解析できませんでした: {jex.Message}"
                         });
                     }
                 }

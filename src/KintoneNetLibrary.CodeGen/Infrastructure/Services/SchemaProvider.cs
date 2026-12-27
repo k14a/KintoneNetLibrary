@@ -25,13 +25,13 @@ public class SchemaProvider(IKintoneAppMetadataApi metadataApi, IMetadataConvert
     /// <param name="appId">アプリケーションのId</param>
     /// <returns>取得したスキーマ情報</returns>
     public async Task<KintoneAppSchema> GetSchemaAsync(string domain, string apiToken, int appId) {
-        this._logger.LogInformation("Fetching metadata for AppId: {appId}", appId);
+        this._logger.LogInformation("メタデータを取得しています: AppId={AppId}", appId);
 
         var metadata = await this.GetMetadataAsync(domain, apiToken, appId);
-        this._logger.LogInformation("Metadata fetched. Converting to schema...");
+        this._logger.LogInformation("メタデータを取得しました。スキーマに変換しています…");
 
         var schema = this._converter.Convert(metadata);
-        this._logger.LogInformation("Schema conversion completed.");
+        this._logger.LogInformation("スキーマへの変換が完了しました");
 
         return schema;
     }

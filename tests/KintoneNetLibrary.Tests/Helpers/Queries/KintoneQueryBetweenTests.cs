@@ -38,13 +38,13 @@ public class KintoneQueryBetweenTests {
     }
 
     /// <summary>
-    /// Betweenメソッドが、フィールド名がnullの場合にArgumentExceptionをスローすることをテストします。フィールド名にnullを指定してBetweenを呼び出し、"Field name must be specified"というメッセージを含むArgumentExceptionがスローされることを検証します。
+    /// Betweenメソッドが、フィールド名がnullの場合にArgumentExceptionをスローすることをテストします。フィールド名にnullを指定してBetweenを呼び出し、"フィールド名を指定してください。"というメッセージを含むArgumentExceptionがスローされることを検証します。
     /// </summary>
     [Fact]
     public void BetweenFromGreaterThanToThrowsArgumentException() {
         var ex = Assert.Throws<ArgumentException>(() => new KintoneQuery<BookModel>().Between("Price", 300, 100));
 
-        Assert.Contains("from must be less than or equal to to", ex.Message);
+        Assert.Contains("from は to 以下の値を指定してください。", ex.Message);
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ public class KintoneQueryBetweenTests {
         var ex = Assert.Throws<ArgumentException>(() =>
             new KintoneQuery<BookModel>().Between(null!, 1, 10));
 
-        Assert.Contains("Field name must be specified", ex.Message);
+        Assert.Contains("フィールド名を指定してください。", ex.Message);
     }
 
     /// <summary>
@@ -134,7 +134,7 @@ public class KintoneQueryBetweenExclusiveTests {
     }
 
     /// <summary>
-    /// BetweenExclusiveメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してBetweenExclusiveを呼び出し、"from must be less than or equal to to"というメッセージを含むArgumentExceptionがスローされることを検証します。
+    /// BetweenExclusiveメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してBetweenExclusiveを呼び出し、"from は to 以下の値を指定してください。"というメッセージを含むArgumentExceptionがスローされることを検証します。
     /// </summary>
     [Fact]
     public void BetweenExclusiveFromGreaterThanToThrowsArgumentException() {
@@ -142,7 +142,7 @@ public class KintoneQueryBetweenExclusiveTests {
         var ex = Assert.Throws<ArgumentException>(() =>
             query.BetweenExclusive("Price", 200, 100));  // from > to
 
-        Assert.Contains("from must be less than or equal to to", ex.Message);
+        Assert.Contains("from は to 以下の値を指定してください。", ex.Message);
     }
 
     /// <summary>
@@ -202,7 +202,7 @@ public class KintoneQueryNotBetweenTests {
     }
 
     /// <summary>
-    /// NotBetweenメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してNotBetweenを呼び出し、"from must be less than or equal to to"というメッセージを含むArgumentExceptionがスローされることを検証します。
+    /// NotBetweenメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してNotBetweenを呼び出し、"from は to 以下の値を指定してください。"というメッセージを含むArgumentExceptionがスローされることを検証します。
     /// </summary>
     [Fact]
     public void NotBetweenUnsupportedTypeThrowsNotSupportedException() {
@@ -213,7 +213,7 @@ public class KintoneQueryNotBetweenTests {
     }
 
     /// <summary>
-    /// NotBetweenメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してNotBetweenを呼び出し、"from must be less than or equal to to"というメッセージを含むArgumentExceptionがスローされることを検証します。
+    /// NotBetweenメソッドが、fromの値がtoの値より大きい場合にArgumentExceptionをスローすることをテストします。Priceフィールドに対してfromに200、toに100を指定してNotBetweenを呼び出し、"from は to 以下の値を指定してください。"というメッセージを含むArgumentExceptionがスローされることを検証します。
     /// </summary>
     [Fact]
     public void NotBetweenFromGreaterThanToDoesNotThrow() {

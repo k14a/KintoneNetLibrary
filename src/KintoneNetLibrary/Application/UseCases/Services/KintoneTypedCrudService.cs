@@ -57,7 +57,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>作成結果を含むKintoneWriteResultオブジェクト</returns>
     private async Task<KintoneWriteResult<T>> CreateCoreAsync(IList<T> records, bool enableSingleRetryOnError) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "CreateAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "CreateAsync を開始しました。", null); }
 
             var result = new KintoneWriteResult<T>();
             var chunks = records.Chunk(KintoneLimit).ToList();
@@ -82,7 +82,7 @@ public class KintoneTypedCrudService<T>(
             return result;
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "CreateAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "CreateAsync を終了しました。", null); }
         }
     }
 
@@ -101,7 +101,7 @@ public class KintoneTypedCrudService<T>(
             result.Succeeded.AddRange(parsed);
 
         } catch (KintoneException ex) {
-            if (this._logger != null) { _logWarn(this._logger, $"Bulk insert failed: {ex.Message}", null); }
+            if (this._logger != null) { _logWarn(this._logger, $"レコードの一括作成に失敗しました: {ex.Message}", null); }
 
             if (!enableSingleRetryOnError) {
                 foreach (var record in chunk) {
@@ -121,7 +121,7 @@ public class KintoneTypedCrudService<T>(
                     result.Succeeded.AddRange(parsed);
 
                 } catch (KintoneException singleEx) {
-                    if (this._logger != null) { _logError(this._logger, $"Single insert failed: {singleEx.Message} - Record: {record}", null); }
+                    if (this._logger != null) { _logError(this._logger, $"レコードの作成に失敗しました: {singleEx.Message}, Record: {record}", null); }
                     result.Failed.Add(new KintoneWriteFailure<T> {
                         Record = record,
                         ErrorMessage = singleEx.Message,
@@ -131,7 +131,7 @@ public class KintoneTypedCrudService<T>(
             }
 
         } catch (Exception ex) {
-            if (this._logger != null) { _logError(this._logger, "Unexpected error during bulk insert.", ex); }
+            if (this._logger != null) { _logError(this._logger, "レコードの一括作成中に予期しないエラーが発生しました。", ex); }
 
             foreach (var record in chunk) {
                 result.Failed.Add(new KintoneWriteFailure<T> {
@@ -156,7 +156,7 @@ public class KintoneTypedCrudService<T>(
     /// <exception cref="KintoneException">kintone がエラーを返した場合、またはレコードの取得や変換に失敗した場合にスローされます</exception>
     public async Task<IEnumerable<T>> FindAsync(IList<string>? ids = null, string? query = null, KintoneQuery<T>? kintoneQuery = null, IList<string>? fieldCodes = null) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "FindAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "FindAsync を開始しました。", null); }
 
             T model = new();
 
@@ -205,20 +205,20 @@ public class KintoneTypedCrudService<T>(
             }
 
         } catch (JsonException ex) {
-            if (this._logger != null) { _logError(this._logger, $"JSON deserialization failed in FindAsync<{typeof(T).Name}>", ex); }
-            throw new KintoneException("Failed to parse Kintone JSON response.", ex);
+            if (this._logger != null) { _logError(this._logger, $"FindAsync<{typeof(T).Name}> で JSON の解析に失敗しました。", ex); }
+            throw new KintoneException("kintone の応答の JSON を解析できませんでした。", ex);
 
         } catch (KintoneException ex) {
             // 呼び出し元が Error を参照できるよう、包み直さずに送出する
-            if (this._logger != null) { _logError(this._logger, $"Kintone error occurred in FindAsync<{typeof(T).Name}>", ex); }
+            if (this._logger != null) { _logError(this._logger, $"FindAsync<{typeof(T).Name}> で kintone のエラーが発生しました。", ex); }
             throw;
 
         } catch (Exception ex) {
-            if (this._logger != null) { _logError(this._logger, $"Unexpected error occurred in FindAsync<{typeof(T).Name}>", ex); }
-            throw new KintoneException("An unexpected error occurred while retrieving Kintone records.", ex);
+            if (this._logger != null) { _logError(this._logger, $"FindAsync<{typeof(T).Name}> で予期しないエラーが発生しました。", ex); }
+            throw new KintoneException("レコードの取得中に予期しないエラーが発生しました。", ex);
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "FindAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "FindAsync を終了しました。", null); }
         }
     }
 
@@ -243,7 +243,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>更新結果を含むKintoneWriteResultオブジェクト</returns>
     private async Task<KintoneWriteResult<T>> UpdateCoreAsync(IList<T> records, bool enableSingleRetryOnError) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "UpdateAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "UpdateAsync を開始しました。", null); }
 
             var result = new KintoneWriteResult<T>();
             var chunks = records.Chunk(KintoneLimit).Select(c => c.ToList()).ToList();
@@ -266,7 +266,7 @@ public class KintoneTypedCrudService<T>(
             return result;
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "UpdateAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "UpdateAsync を終了しました。", null); }
         }
     }
 
@@ -284,7 +284,7 @@ public class KintoneTypedCrudService<T>(
             var parsed = ParseUpdatedRecords(chunk, responseJson);
             result.Succeeded.AddRange(parsed);
         } catch (KintoneException ex) {
-            if (this._logger != null) { _logWarn(this._logger, $"Bulk update failed: {ex.Message}", null); }
+            if (this._logger != null) { _logWarn(this._logger, $"レコードの一括更新に失敗しました: {ex.Message}", null); }
 
             if (!enableSingleRetryOnError) {
                 foreach (var record in chunk) {
@@ -305,7 +305,7 @@ public class KintoneTypedCrudService<T>(
                     result.Succeeded.AddRange(parsed);
 
                 } catch (KintoneException singleEx) {
-                    if (this._logger != null) { _logError(this._logger, $"Single update failed: {singleEx.Message} - Record: {record}", null); }
+                    if (this._logger != null) { _logError(this._logger, $"レコードの更新に失敗しました: {singleEx.Message}, Record: {record}", null); }
                     result.Failed.Add(new KintoneWriteFailure<T> {
                         Record = record,
                         ErrorMessage = singleEx.Message,
@@ -337,7 +337,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>削除結果を含むKintoneDeleteResultオブジェクト</returns>
     public async Task<KintoneDeleteResult> DeleteAsync(IList<T> models, bool validateExistence = true) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "DeleteAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "DeleteAsync を開始しました。", null); }
 
             if (models.Count == 0) { return new KintoneDeleteResult(); }
 
@@ -350,7 +350,7 @@ public class KintoneTypedCrudService<T>(
             // RecordId がないモデルは削除対象を特定できないため、API を呼ばずに失敗として扱う
             var candidates = models.Where(m => !string.IsNullOrWhiteSpace(m.RecordId)).ToList();
             result.Failed.AddRange(Enumerable.Range(0, models.Count - candidates.Count).Select(_ => new KintoneDeleteFailure {
-                ErrorMessage = "RecordId is not set.",
+                ErrorMessage = "RecordId が設定されていません。",
                 Reason = KintoneDeleteFailureReason.RecordNotFound
             }));
             if (candidates.Count == 0) { return result; }
@@ -382,7 +382,7 @@ public class KintoneTypedCrudService<T>(
             return result;
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "DeleteAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "DeleteAsync を終了しました。", null); }
         }
     }
 
@@ -440,7 +440,7 @@ public class KintoneTypedCrudService<T>(
             .Where(x => !foundIds.Contains(x.RecordId))
             .Select(x => new KintoneDeleteFailure {
                 Id = x.RecordId ?? string.Empty,
-                ErrorMessage = "Record is not found.",
+                ErrorMessage = "レコードが見つかりません。",
                 Reason = KintoneDeleteFailureReason.RecordNotFound
             }).ToList();
     }
@@ -453,7 +453,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>保存結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> SaveAsync(IList<T> records, bool enableSingleRetryOnError = false) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "SaveAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "SaveAsync を開始しました。", null); }
 
             var result = new KintoneWriteResult<T>();
 
@@ -487,7 +487,7 @@ public class KintoneTypedCrudService<T>(
             return result;
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "SaveAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "SaveAsync を終了しました。", null); }
         }
     }
 
@@ -500,7 +500,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>保存結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> SaveWithRetryAsync(IList<T> records, bool enableSingleRetryOnError = false, bool enableCreateToUpdateRetry = true) {
         try {
-            if (this._logger != null) { _logInfo(this._logger, "SaveWithRetryAsync() - Start", null); }
+            if (this._logger != null) { _logInfo(this._logger, "SaveWithRetryAsync を開始しました。", null); }
 
             var result = new KintoneWriteResult<T>();
 
@@ -553,7 +553,7 @@ public class KintoneTypedCrudService<T>(
             return result;
 
         } finally {
-            if (this._logger != null) { _logInfo(this._logger, "SaveWithRetryAsync() - Finish", null); }
+            if (this._logger != null) { _logInfo(this._logger, "SaveWithRetryAsync を終了しました。", null); }
         }
     }
 
@@ -694,7 +694,7 @@ public class KintoneTypedCrudService<T>(
                     var ids = string.Join(", ", matches.Select(m => m.RecordId));
                     failures.Add(new KintoneWriteFailure<T> {
                         Record = record,
-                        ErrorMessage = $"Multiple records ({matches.Count}) match the update key '{keyFieldCode}' = '{key}' (record ids: {ids}). The record to update cannot be determined."
+                        ErrorMessage = $"更新キー '{keyFieldCode}' = '{key}' に一致するレコードが {matches.Count} 件あるため、更新するレコードを特定できません（レコード Id: {ids}）。"
                     });
                     continue;
                 }
@@ -716,7 +716,7 @@ public class KintoneTypedCrudService<T>(
         }
 
         if (failures.Count > 0 && this._logger != null) {
-            _logWarn(this._logger, $"{failures.Count} record(s) were skipped because multiple records match the update key '{keyFieldCode}'.", null);
+            _logWarn(this._logger, $"更新キー '{keyFieldCode}' に一致するレコードが複数あるため、{failures.Count} 件のレコードを保存しませんでした。", null);
         }
 
         return (createTargets, updateTargets, failures);
@@ -773,10 +773,10 @@ public class KintoneTypedCrudService<T>(
     /// <exception cref="ArgumentException">フィールドコードが空、または値のリストが空の場合にスローされます</exception>
     internal static string CreateInQuery(string fieldName, List<string?>? values) {
         if (string.IsNullOrWhiteSpace(fieldName)) {
-            throw new ArgumentException("Field name cannot be null or empty", nameof(fieldName));
+            throw new ArgumentException("フィールドコードを指定してください。", nameof(fieldName));
         }
         if (values == null || values.Count == 0) {
-            throw new ArgumentException("Values collection cannot be null or empty", nameof(values));
+            throw new ArgumentException("値のリストが空です。", nameof(values));
         }
 
         // 値に含まれる " や \ をエスケープする

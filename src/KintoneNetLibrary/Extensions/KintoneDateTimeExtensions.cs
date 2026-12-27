@@ -25,7 +25,7 @@ public static class KintoneDateTimeExtensions {
         return type switch {
             KintoneFieldType.Date => kdt.Value.ToString("yyyy-MM-dd"),
             KintoneFieldType.DateTime => kdt.Value.ToString("yyyy-MM-ddTHH:mm"),
-            _ => throw new NotSupportedException($"Unsupported DateTimeType: {type}")
+            _ => throw new NotSupportedException($"対応していない DateTimeType です: {type}")
         };
     }
 
@@ -40,6 +40,6 @@ public static class KintoneDateTimeExtensions {
             return new KintoneDateTime(dt);
         }
 
-        throw new FormatException("Invalid datetime format.");
+        throw new FormatException("日時の形式が正しくありません。");
     }
 }

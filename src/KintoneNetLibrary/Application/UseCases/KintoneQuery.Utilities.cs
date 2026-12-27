@@ -204,12 +204,12 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
         if (allowStringAndBool) {
             if (!SupportedTypesForEquality.Contains(underlyingType)) {
                 throw new NotSupportedException(
-                    $"この操作は数値型や日付型、文字列、真偽値フィールドでのみ使用可能です（現在の型: {type.Name}）");
+                    $"この操作は数値型や日付型、文字列、真偽値フィールドでのみ使用可能です（現在の型: {type.Name}）。");
             }
         } else {
             if (!SupportedTypesForComparison.Contains(underlyingType)) {
                 throw new NotSupportedException(
-                    $"この操作は数値型や日付型フィールドでのみ使用可能です（現在の型: {type.Name}）");
+                    $"この操作は数値型や日付型フィールドでのみ使用可能です（現在の型: {type.Name}）。");
             }
         }
     }
@@ -235,16 +235,15 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <exception cref="NotSupportedException">サポートされていない型の場合にスローされます。</exception>
     private KintoneQuery<T> AddBetweenCondition(string field, object from, object to, bool inclusiveLower, bool inclusiveUpper) {
         if (string.IsNullOrWhiteSpace(field)) {
-            throw new ArgumentException("Field name must be specified.", nameof(field));
+            throw new ArgumentException("フィールド名を指定してください。", nameof(field));
         }
 
-        if (from == null || to == null) {
-            throw new ArgumentNullException("from/to cannot be null");
-        }
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
 
         var valueType = from.GetType();
         if (valueType != to.GetType()) {
-            throw new ArgumentException($"from（{valueType.Name}）と to（{to.GetType().Name}）の型は一致している必要があります。");
+            throw new ArgumentException($"from（{valueType.Name}）と to（{to.GetType().Name}）の型は一致している必要があります。", nameof(to));
         }
 
         // 型のサポート確認
@@ -252,7 +251,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
 
         // 値の比較
         if (Comparer<object>.Default.Compare(from, to) > 0) {
-            throw new ArgumentException("from must be less than or equal to to");
+            throw new ArgumentException("from は to 以下の値を指定してください。", nameof(from));
         }
 
         // 演算子選択
@@ -317,7 +316,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
         ValidateSupportedType(type, allowStringAndBool: true);  // Equal系と同じチェック
 
         var fieldName = KintoneFieldExpression.ResolveFieldCode(fieldSelector.Body)
-            ?? throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります");
+            ?? throw new NotSupportedException("フィールドセレクタは MemberExpression である必要があります。");
 
         var formattedValues = valueList.Select(v => FormatValue(v));
         var joinedValues = string.Join(", ", formattedValues);

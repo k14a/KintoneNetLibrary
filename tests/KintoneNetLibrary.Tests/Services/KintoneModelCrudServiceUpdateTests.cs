@@ -294,7 +294,7 @@ public class KintoneModelCrudServiceUpdateTests {
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Bulk update failed")),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("レコードの一括更新に失敗しました")),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()
             ),
@@ -333,7 +333,7 @@ public class KintoneModelCrudServiceUpdateTests {
             x => x.Log(
                 LogLevel.Error,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Single update failed")),
+                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("レコードの更新に失敗しました")),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()
             ),

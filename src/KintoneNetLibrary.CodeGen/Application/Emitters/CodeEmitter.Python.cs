@@ -43,7 +43,7 @@ public class PythonCodeEmitter(
     /// <returns>生成されたモデル結果</returns>
     public GeneratedModelResult Emit(KintoneAppSchema schema, CodeEmitterOptions options, INameConverter nameConverter) {
         this._converter = nameConverter;
-        this._logger?.LogInformation("Starting Python code emission for App Id: {AppId}", schema.AppId);
+        this._logger?.LogInformation("Python コードの生成を開始します: AppId={AppId}", schema.AppId);
 
         try {
             var pyOptions = (PythonEmitterOptions)options;
@@ -72,7 +72,7 @@ public class PythonCodeEmitter(
             };
 
         } finally {
-            this._logger?.LogInformation("Completed Python code emission for App Id: {AppId}", schema.AppId);
+            this._logger?.LogInformation("Python コードの生成が完了しました: AppId={AppId}", schema.AppId);
         }
     }
 

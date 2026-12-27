@@ -50,7 +50,7 @@ public static class KintoneValueConverter {
                 // --- TimeOnly 型 ---
                 (Type t, KintoneFieldType.Time) when t == typeof(TimeOnly) => TimeOnly.TryParse(str, out var to) ? to : TimeOnly.MinValue,
                 (Type t, KintoneFieldType.Time) when t == typeof(TimeOnly?) => TimeOnly.TryParse(str, out var to) ? to : null,
-                _ => throw new NotSupportedException($"Unsupported date/time conversion from {fieldType} to {targetType.Name}")
+                _ => throw new NotSupportedException($"{fieldType} の値を {targetType.Name} に変換することはできません。")
             };
         }
 
@@ -122,7 +122,7 @@ public static class KintoneValueConverter {
                         Code = u.GetProperty("code").GetString() ?? "",
                         Name = u.GetProperty("name").GetString() ?? ""
                     }).ToList(),
-            _ => throw new NotSupportedException($"Unsupported value conversion to {targetType.Name} from kind: {valueElement.ValueKind}")
+            _ => throw new NotSupportedException($"JSON の {valueElement.ValueKind} を {targetType.Name} に変換することはできません。")
         };
     }
 

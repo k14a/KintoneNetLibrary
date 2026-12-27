@@ -150,12 +150,13 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         }
 
         // フィールドを含まない式（-value など）は、演算子を適用した値を出力する
-        if (!ParameterFinder.Contains(node) && EvaluateExpression(node) is { } value) {
+        Exception? error = null;
+        if (!ParameterFinder.Contains(node) && EvaluateExpression(node, out error) is { } value) {
             this._queryBuilder.Append(this.FormatValue(value));
             return node;
         }
 
-        throw new NotSupportedException($"未対応の単項演算子です: {node}");
+        throw new NotSupportedException($"未対応の単項演算子です: {node}", error);
     }
 
     /// <summary>
@@ -208,7 +209,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
             }
         }
 
-        throw new NotSupportedException($"未対応の式: {node}");
+        throw new NotSupportedException($"未対応の式です: {node}");
     }
 
     /// <summary>
@@ -247,14 +248,14 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// <exception cref="NotSupportedException">サポートされていない式の場合にスローされます</exception>
     protected override Expression VisitNew(NewExpression node) {
         // コンストラクタ式を評価して値を取得
-        var value = EvaluateExpression(node);
+        var value = EvaluateExpression(node, out var error);
 
         if (value != null) {
             this._queryBuilder.Append(this.FormatValue(value));
             return node;
         }
 
-        throw new NotSupportedException($"未対応のNew式: {node}");
+        throw new NotSupportedException($"未対応の new 式です: {node}", error);
     }
     /// <summary>
     /// メンバー名を取得します。
@@ -272,14 +273,16 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
     /// 式を評価して値を取得します。
     /// </summary>
     /// <param name="expr">評価する式</param>
-    /// <returns>評価結果の値</returns>
-    private static object? EvaluateExpression(Expression expr) {
+    /// <param name="error">評価に失敗した場合の例外</param>
+    /// <returns>評価結果の値（評価に失敗した場合は null）</returns>
+    private static object? EvaluateExpression(Expression expr, out Exception? error) {
+        error = null;
         try {
             var lambda = Expression.Lambda(expr);
             var compiled = lambda.Compile();
             return compiled.DynamicInvoke();
         } catch (Exception ex) {
-            Console.WriteLine($"Expression evaluation failed: {ex.Message}");
+            error = ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
             return null;
         }
     }
@@ -325,7 +328,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
                 try {
                     var fieldName = GetFieldNameFromMemberExpression(memberAccess);
 
-                    var evaluated = EvaluateExpression(UnwrapSpanConversion(collection));
+                    var evaluated = EvaluateExpression(UnwrapSpanConversion(collection), out _);
 
                     if (evaluated is System.Collections.IEnumerable values) {
                         this.AppendInCondition(fieldName, values, negate);
@@ -360,7 +363,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
                     }
 
                     if (collectionSource != null) {
-                        var evaluated = EvaluateExpression(collectionSource);
+                        var evaluated = EvaluateExpression(collectionSource, out _);
                         if (evaluated is System.Collections.IEnumerable rawValues && collectionExpr is MemberExpression memberExpr) {
                             var fieldName = GetFieldNameFromMemberExpression(memberExpr);
                             this.AppendInCondition(fieldName, rawValues, negate);
@@ -451,7 +454,7 @@ public class KintoneExpressionVisitor : ExpressionVisitor {
         return expr switch {
             KintoneSpecialFieldExpression specialExpr => specialExpr.FieldName,
             _ => KintoneFieldExpression.ResolveFieldCode(expr)
-                ?? throw new NotSupportedException($"Unsupported field expression type: {expr.GetType().Name}"),
+                ?? throw new NotSupportedException($"フィールドとして使用できない式です: {expr}"),
         };
     }
     /// <summary>

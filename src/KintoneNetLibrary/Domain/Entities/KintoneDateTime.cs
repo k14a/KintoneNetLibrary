@@ -110,7 +110,7 @@ public class KintoneDateTime : IKintoneFieldConverter {
             KintoneFieldType.DateTime => forJson
                 ? this.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
                 : this.Value.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
-            _ => throw new InvalidOperationException("Unknown KintoneFieldType")
+            _ => throw new InvalidOperationException($"日時に変換できないフィールドタイプです: {type}")
         };
     }
 
@@ -131,7 +131,7 @@ public class KintoneDateTime : IKintoneFieldConverter {
     /// <exception cref="InvalidOperationException">KintoneTimeOnlyの値がnullの場合</exception>
     public static KintoneDateTime Combine(DateOnly date, KintoneTimeOnly time) {
         if (!time.Value.HasValue) {
-            throw new InvalidOperationException("KintoneTimeOnly.Value is null.");
+            throw new InvalidOperationException("KintoneTimeOnly に値が設定されていません。");
         }
 
         var dt = date.ToDateTime(time.Value.Value);
@@ -178,7 +178,7 @@ public class KintoneDateTime : IKintoneFieldConverter {
         return fieldType switch {
             KintoneFieldType.Date => new KintoneDateTime(DateOnly.ParseExact(raw, "yyyy-MM-dd")),
             KintoneFieldType.DateTime => new KintoneDateTime(DateTime.Parse(raw, null, DateTimeStyles.RoundtripKind)),
-            _ => throw new ArgumentException("Invalid type.")
+            _ => throw new ArgumentException($"日時に変換できないフィールドタイプです: {fieldType}", nameof(fieldType))
         };
     }
 

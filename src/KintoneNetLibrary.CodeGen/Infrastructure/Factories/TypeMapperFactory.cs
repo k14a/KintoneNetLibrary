@@ -18,7 +18,7 @@ public class TypeMapperFactory() : ITypeMapperFactory {
         return lang switch {
             GenerateLanguages.CSharp => new CSharpTypeMapper(),
             GenerateLanguages.Python => new PythonTypeMapper(),
-            _ => throw new NotSupportedException($"Language not supported: {lang}")
+            _ => throw new NotSupportedException($"対応していない言語です: {lang}")
         };
     }
 }

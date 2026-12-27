@@ -25,7 +25,7 @@ public partial class KintoneApi : IKintoneApi
             this.CreateJsonRequest(HttpMethod.Post, KintoneApiEndpoints.Cursor, JsonSerializer.Serialize(body, this._jsonOptions)));
 
         var created = JsonSerializer.Deserialize<CursorCreated>(json, this._jsonOptions);
-        return created?.Id ?? throw new KintoneException("Cursor Id が取得できませんでした。");
+        return created?.Id ?? throw new KintoneException("カーソル Id が取得できませんでした。");
     }
 
     /// <summary>
@@ -108,11 +108,11 @@ public partial class KintoneApi : IKintoneApi
                 if (responseJson.Contains("GAIA_CN01", StringComparison.Ordinal))
                 {
                     // GAIA_CN01: 全件読み切ったカーソルは自動で消えるため、削除は 404 になる。正常系でも起きるので ERROR ではなく WARN にする。
-                    _logWarningException(this._logger, $"DeleteCursorJsonAsync failed with GAIA_CN01 (cursor already deleted): {responseJson}", null);
+                    _logWarn(this._logger, $"削除するカーソルはすでに存在しません（GAIA_CN01）: {responseJson}", null);
                 }
                 else
                 {
-                    _logErrorException(this._logger, $"DeleteCursorJsonAsync failed: {responseJson}", null);
+                    _logError(this._logger, $"カーソルの削除に失敗しました: {responseJson}", null);
                 }
             }
             throw new KintoneException(KintoneErrorConverter.Parse(responseJson));

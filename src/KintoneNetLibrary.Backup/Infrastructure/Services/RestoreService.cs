@@ -175,7 +175,7 @@ public sealed class RestoreService(
     private async Task<JsonNode> LoadFieldSchemaAsync() {
         var path = Path.Combine(this.Options.BackupRootPath.FullName, "fields.json");
         if (!File.Exists(path)) {
-            throw new FileNotFoundException("fields.json が見つかりません", path);
+            throw new FileNotFoundException("fields.json が見つかりません。", path);
         }
         var json = await File.ReadAllTextAsync(path);
         return JsonNode.Parse(json)!;
@@ -311,7 +311,7 @@ public sealed class RestoreService(
                 await this.RestoreRecordsUpsertAsync(records, result, existingIds);
                 break;
             default:
-                throw new NotSupportedException($"Unsupported RestoreMode: {this.Options.Mode}");
+                throw new NotSupportedException($"対応していない RestoreMode です: {this.Options.Mode}");
         }
     }
 

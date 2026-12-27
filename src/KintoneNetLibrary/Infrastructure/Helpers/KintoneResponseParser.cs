@@ -33,7 +33,7 @@ public static class KintoneResponseParser {
 
         // var originals = originalRecords.ToList();
         if (indexes.Ids.Count != originalRecords.Count) {
-            throw new KintoneException("Mismatch between the number of request and response records.");
+            throw new KintoneException("送信したレコードと応答の件数が一致しません。");
         }
 
         for (int i = 0; i < originalRecords.Count; i++) {
@@ -59,7 +59,7 @@ public static class KintoneResponseParser {
         var root = doc.RootElement;
 
         if (!root.TryGetProperty("record", out var recordElement)) {
-            throw new InvalidOperationException("Missing 'record' property in JSON.");
+            throw new InvalidOperationException("JSON に 'record' プロパティがありません。");
         }
 
         var dict = new Dictionary<string, JsonElement>();
@@ -85,7 +85,7 @@ public static class KintoneResponseParser {
         var root = doc.RootElement;
 
         if (!root.TryGetProperty("records", out var recordsElement)) {
-            throw new InvalidOperationException("Missing 'records' property in JSON.");
+            throw new InvalidOperationException("JSON に 'records' プロパティがありません。");
         }
 
         var result = new List<T>();

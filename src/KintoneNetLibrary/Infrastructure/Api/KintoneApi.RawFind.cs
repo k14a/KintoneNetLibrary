@@ -27,7 +27,7 @@ public partial class KintoneApi : IKintoneApi {
 
         return await this.SendForJsonAsync(
             this.CreateRequest(HttpMethod.Get, KintoneApiEndpoints.GetSingleRecord, $"app={this._appId}&id={id}"),
-            (logger, json) => _logTraceException(logger, json, null));
+            (logger, json) => _logTrace(logger, json, null));
     }
 
     /// <summary>
@@ -346,7 +346,7 @@ public partial class KintoneApi : IKintoneApi {
     /// </summary>
     /// <param name="query">検証するクエリ文字列</param>
     private void ValidateLikeClause(string query) {
-        KintoneQueryValidator.ValidateLikeClause(query, msg => { if (this._logger != null) { _logWarningException(this._logger, msg, null); } });
+        KintoneQueryValidator.ValidateLikeClause(query, msg => { if (this._logger != null) { _logWarn(this._logger, msg, null); } });
     }
 
     /// <summary>

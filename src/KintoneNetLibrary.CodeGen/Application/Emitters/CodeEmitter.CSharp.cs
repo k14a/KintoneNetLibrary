@@ -51,7 +51,7 @@ public class CSharpCodeEmitter(
     /// <returns>生成されたモデル結果</returns>
     public GeneratedModelResult Emit(KintoneAppSchema schema, CodeEmitterOptions options, INameConverter nameConverter) {
         this._converter = nameConverter;
-        this._logger?.LogInformation("Starting C# code emission for App Id: {AppId}", schema.AppId);
+        this._logger?.LogInformation("C# コードの生成を開始します: AppId={AppId}", schema.AppId);
 
         try {
             var csOptions = (CSharpEmitterOptions)options;
@@ -80,7 +80,7 @@ public class CSharpCodeEmitter(
             return result;
 
         } finally {
-            this._logger?.LogInformation("Completed C# code emission for App Id: {AppId}", schema.AppId);
+            this._logger?.LogInformation("C# コードの生成が完了しました: AppId={AppId}", schema.AppId);
         }
     }
 
@@ -200,7 +200,7 @@ public class CSharpCodeEmitter(
             sb.AppendLine("    // TODO: プロパティ名の変換に失敗しました。修正してください。");
 
             // ログ出力
-            this._logger?.LogWarning("プロパティの生成に失敗しました。ラベル：{label}/フィールドコード：{fieldCode}", field.Label, field.FieldCode);
+            this._logger?.LogWarning("プロパティの生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}", field.Label, field.FieldCode);
         }
 
         // XML コメント

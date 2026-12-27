@@ -232,7 +232,7 @@ public class KintoneModelCrudServiceCreateTests {
         var result = await service.CreateAsync(testRecords);
         Assert.True(result.HasFailures);
         Assert.Equal(testRecords.Count, result.Failed.Count);
-        Assert.All(result.Failed, f => Assert.Equal("Mismatch between the number of request and response records.", f.ErrorMessage));
+        Assert.All(result.Failed, f => Assert.Equal("送信したレコードと応答の件数が一致しません。", f.ErrorMessage));
     }
 
     /// <summary>
@@ -410,7 +410,7 @@ public class KintoneModelCrudServiceCreateTests {
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((o, _) => o.ToString()!.Contains("Bulk insert failed")),
+                It.Is<It.IsAnyType>((o, _) => o.ToString()!.Contains("レコードの一括作成に失敗しました")),
                 It.IsAny<Exception>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()
             ),

@@ -356,7 +356,7 @@ public class KintoneApiDownloadFileTests {
         var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => api.DownloadFileStreamAsync(string.Empty));
-        Assert.Contains("fileKey must not be empty", ex.Message);
+        Assert.Contains("fileKey を指定してください。", ex.Message);
     }
 
     /// <summary>
@@ -425,6 +425,7 @@ public class KintoneApiDownloadFileTests {
 
         var ex = await Assert.ThrowsAsync<KintoneException>(() => api.DownloadFileStreamAsync("filekey"));
         Assert.Contains("Content-Type", ex.Message);
+        Assert.IsType<KintoneException>(ex.InnerException);
     }
 
     /// <summary>
@@ -453,7 +454,7 @@ public class KintoneApiDownloadFileTests {
         factoryMock.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
         var api = new KintoneApi(CreateMockAccess(), 1, factoryMock.Object);
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => api.DownloadFileStreamAsync(""));
-        Assert.Contains("fileKey must not be empty.", ex.Message);
+        Assert.Contains("fileKey を指定してください。", ex.Message);
     }
 
     /// <summary>

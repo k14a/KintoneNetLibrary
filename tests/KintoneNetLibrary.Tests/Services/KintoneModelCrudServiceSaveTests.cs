@@ -52,14 +52,14 @@ public class KintoneModelCrudServiceSaveTests {
         mockLogger.Verify(l => l.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync() - Start")),
+            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync を開始しました。")),
             null,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
 
         mockLogger.Verify(l => l.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync() - Finish")),
+            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync を終了しました。")),
             null,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
@@ -103,14 +103,14 @@ public class KintoneModelCrudServiceSaveTests {
         mockLogger.Verify(l => l.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync() - Start")),
+            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync を開始しました。")),
             null,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
 
         mockLogger.Verify(l => l.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync() - Finish")),
+            It.Is<It.IsAnyType>((msg, _) => msg.ToString()!.Contains("SaveAsync を終了しました。")),
             null,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }

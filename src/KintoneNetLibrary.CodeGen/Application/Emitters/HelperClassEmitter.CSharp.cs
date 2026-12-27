@@ -23,7 +23,7 @@ public class CSharpHelperClassEmitter(ILogger<CSharpHelperClassEmitter> logger) 
     /// <returns>生成されたヘルパークラスの一覧</returns>
     public IEnumerable<GeneratedHelperClass> EmitHelperClasses(CodeEmitterOptions options) {
         var helperOptions = options as CSharpEmitterOptions
-            ?? throw new InvalidOperationException("Invalid options type.");
+            ?? throw new InvalidOperationException("オプションの型が正しくありません。");
         var list = new List<GeneratedHelperClass> {
             // 1. Base クラス
             new() {
@@ -80,7 +80,7 @@ public class CSharpHelperClassEmitter(ILogger<CSharpHelperClassEmitter> logger) 
             .First(n => n.EndsWith(fileName));
 
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Template not found: {fileName}");
+            ?? throw new InvalidOperationException($"テンプレートが見つかりません: {fileName}");
 
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();

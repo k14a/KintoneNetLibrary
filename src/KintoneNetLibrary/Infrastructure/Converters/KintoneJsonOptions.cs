@@ -5,6 +5,10 @@ namespace KintoneNetLibrary.Infrastructure.Converters;
 /// <summary>
 /// Kintone用のJsonSerializerOptionsを提供するクラス
 /// </summary>
+/// <remarks>
+/// <see cref="KintoneRecordConverter{T}"/> のための設定です。
+/// それ以外の処理では、ライブラリ全体の既定の設定である <see cref="Domain.Common.DefaultJsonOptions"/> を使用します。
+/// </remarks>
 public static class KintoneJsonOptions {
     private static readonly JsonSerializerOptions _defaultOptions;
 
@@ -12,11 +16,7 @@ public static class KintoneJsonOptions {
     /// 静的コンストラクタでデフォルトのJsonSerializerOptionsを初期化
     /// </summary>
     static KintoneJsonOptions() {
-        _defaultOptions = new JsonSerializerOptions {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase, // 必要に応じて調整
-            WriteIndented = false
-        };
-        // _defaultOptions.Converters.Add(new KintoneRecordConverterFactory<T>());
+        _defaultOptions = Create();
         _defaultOptions.Converters.Add(new TimeOnlyJsonConverter());
     }
 

@@ -121,7 +121,7 @@ public class KintoneRepository(IKintoneApiFactory factory) : IKintoneRepository 
     public async Task<KintoneIndexes> SaveAsync<T>(IEnumerable<T> models) where T : KintoneModelBase<T>, new() {
         await Task.CompletedTask.ConfigureAwait(false);
         // 必要であれば保存実装を委譲、それ以外は NotImplemented に
-        throw new NotImplementedException("Use KintoneModelCrudService.SaveAsync() instead.");
+        throw new NotImplementedException("KintoneModelCrudService.SaveAsync() を使用してください。");
     }
 #pragma warning restore CA1822
 
@@ -159,7 +159,7 @@ public class KintoneRepository(IKintoneApiFactory factory) : IKintoneRepository 
     /// <returns>操作結果の JSON 文字列</returns>
     /// <exception cref="ArgumentException">レコードリストが空の場合にスローされます</exception>
     private async Task<string> ExecuteCudAsync<T>(IList<T> records, Func<IKintoneApi, string, Task<string>> apiInvoker, Func<IList<T>, string> jsonBuilder) where T : KintoneModelBase<T>, new() {
-        if (records.Count == 0) { throw new ArgumentException("Records list cannot be empty.", nameof(records)); }
+        if (records.Count == 0) { throw new ArgumentException("レコードが空です。", nameof(records)); }
 
         var api = this.ResolveApi(records[0]);
         var json = jsonBuilder(records);

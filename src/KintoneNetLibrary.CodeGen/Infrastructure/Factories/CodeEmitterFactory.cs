@@ -23,6 +23,6 @@ public class CodeEmitterFactory(IEnumerable<ICodeEmitter> emitters) : ICodeEmitt
             return emitter;
         }
 
-        throw new NotSupportedException($"Unsupported language: {lang}");
+        throw new NotSupportedException($"対応していない言語です: {lang}");
     }
 }

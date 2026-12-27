@@ -28,7 +28,7 @@ public class KintoneIndexes {
     /// <returns>KintoneIndexesインスタンス</returns>
     public static KintoneIndexes Parse(string json) {
         if (string.IsNullOrWhiteSpace(json)) {
-            throw new ArgumentException("JSON string is null or empty", nameof(json));
+            throw new ArgumentException("JSON が空です。", nameof(json));
         }
 
         return JsonSerializer.Deserialize<KintoneIndexes>(json) ?? new KintoneIndexes();

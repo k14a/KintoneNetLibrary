@@ -80,7 +80,7 @@ public class KintoneTimeOnly : IKintoneFieldConverter {
     /// <exception cref="InvalidOperationException">KintoneTimeOnly に値が含まれていない場合。</exception>
     public static implicit operator TimeOnly(KintoneTimeOnly kto) {
         if (kto.Value == null) {
-            throw new InvalidOperationException("KintoneTimeOnly does not contain a value.");
+            throw new InvalidOperationException("KintoneTimeOnly に値が設定されていません。");
         }
         return kto.Value.Value;
     }
@@ -93,7 +93,7 @@ public class KintoneTimeOnly : IKintoneFieldConverter {
     /// <exception cref="ArgumentOutOfRangeException">TimeSpan が 00:00 から 23:59 の範囲外の場合。</exception>
     public static explicit operator KintoneTimeOnly(TimeSpan ts) {
         if (ts < TimeSpan.Zero || ts >= TimeSpan.FromHours(24)) {
-            throw new ArgumentOutOfRangeException(nameof(ts), "Time must be between 00:00 and 23:59.");
+            throw new ArgumentOutOfRangeException(nameof(ts), "時刻は 00:00 から 23:59 の範囲で指定してください。");
         }
 
         return new KintoneTimeOnly(TimeOnly.FromTimeSpan(ts));
