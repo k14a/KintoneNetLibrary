@@ -1,4 +1,4 @@
-﻿namespace KintoneNetLibrary.Domain.Entities;
+namespace KintoneNetLibrary.Domain.Entities;
 
 // コメントは日本語で記述してください
 /// <summary>

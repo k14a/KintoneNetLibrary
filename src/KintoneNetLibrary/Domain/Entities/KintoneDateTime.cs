@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using KintoneNetLibrary.Domain.Enums;
 using KintoneNetLibrary.Domain.Interfaces;
 
@@ -115,7 +115,7 @@ public class KintoneDateTime : IKintoneFieldConverter {
     }
 
     /// <summary>
-    /// KintoneDateTimeをKintoneTimeOnlyに変換  
+    /// KintoneDateTimeをKintoneTimeOnlyに変換
     /// </summary>
     /// <returns>KintoneTimeOnly</returns>
     public KintoneTimeOnly ToKintoneTimeOnly() {

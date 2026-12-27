@@ -111,8 +111,7 @@ internal static class TestEnv {
         try {
             return JsonSerializer.Deserialize<Config>(json, options)
                    ?? throw new InvalidOperationException($"{ConfigFileName} 読み込み失敗");
-        }
-        catch (JsonException ex) {
+        } catch (JsonException ex) {
             throw new InvalidOperationException($"{ConfigFileName} の内容が不正です: {ex.Message}", ex);
         }
     }

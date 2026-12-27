@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using KintoneNetLibrary.Domain.Enums;
 
 namespace KintoneNetLibrary.Domain.Entities;

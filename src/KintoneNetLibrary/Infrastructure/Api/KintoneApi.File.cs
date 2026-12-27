@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KintoneNetLibrary.Application.Interfaces;
@@ -60,7 +60,7 @@ public partial class KintoneApi : IKintoneApi {
         fileName ??= "";
 
         if (fileName.Any(char.IsControl)) {
-            if(this._logger != null) {
+            if (this._logger != null) {
                 _logWarn(this._logger, $"ファイル名に制御文字が含まれていたため、除去されました: {fileName}", null);
             }
             fileName = string.Concat(fileName.Where(c => !char.IsControl(c)));
@@ -76,7 +76,7 @@ public partial class KintoneApi : IKintoneApi {
 
         if (stream.Length > this.MaxUploadFileSize) {
             var message = $"ファイルサイズが制限（{this.MaxUploadFileSize / 1024 / 1024}MB）を超えています: {stream.Length} バイト";
-            if(this._logger != null) {
+            if (this._logger != null) {
                 _logWarn(this._logger, message, null);
             }
             throw new KintoneException(new KintoneError {
@@ -106,7 +106,7 @@ public partial class KintoneApi : IKintoneApi {
 
         if (!resp.IsSuccessStatusCode) {
             var error = KintoneErrorConverter.Parse(json);
-            if(this._logger != null) {
+            if (this._logger != null) {
                 _logError(this._logger, $"ファイルのアップロードに失敗しました: {error}, Response: {json}", null);
             }
             throw new KintoneException(error);
@@ -116,7 +116,7 @@ public partial class KintoneApi : IKintoneApi {
         if (!resp.Content.Headers.ContentType?.MediaType?.Equals("application/json", StringComparison.OrdinalIgnoreCase) ?? true) {
             var mediaType = resp.Content.Headers.ContentType?.MediaType ?? "null";
             var errorMessage = $"予期しない Content-Type です: {mediaType}";
-            if(this._logger != null) {
+            if (this._logger != null) {
                 _logError(this._logger, $"ファイルのアップロードに失敗しました: {errorMessage}, Response: {json}", null);
             }
             throw new KintoneException(new KintoneError {
@@ -197,7 +197,7 @@ public partial class KintoneApi : IKintoneApi {
             try {
                 error = KintoneErrorConverter.Parse(json);
             } catch (Exception ex) {
-                if(this._logger != null) {
+                if (this._logger != null) {
                     _logError(this._logger, $"エラーの応答を解析できませんでした: fileKey={fileKey}, Response: {json}", ex);
                 }
                 throw new KintoneException($"エラーの応答を解析できませんでした。Content-Type: {contentType}, Response: {json}", ex);

@@ -20,7 +20,7 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_NoTypeHint_ReturnsStrAlways() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number };
-        var result = _mapper.MapType(field, useTypeHint: false);
+        var result = this._mapper.MapType(field, useTypeHint: false);
         Assert.Equal("str", result);
     }
 
@@ -38,7 +38,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.RichText, "str")]
     public void MapType_StringTypes(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_Number_ReturnsIntOrNone() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number };
-        Assert.Equal("int | None", _mapper.MapType(field, true));
+        Assert.Equal("int | None", this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.DateTime, "datetime.datetime | None")]
     public void MapType_DateTimeTypes(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -74,7 +74,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.MultiSelect, "list[str]")]
     public void MapType_MultiValueStringList(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.DropDown, "str")]
     public void MapType_SingleChoiceString(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -96,7 +96,7 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_File_ReturnsListFile() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.File };
-        Assert.Equal("list[File]", _mapper.MapType(field, true));
+        Assert.Equal("list[File]", this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -110,7 +110,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.OrganizationSelect, "list[Organization]")]
     public void MapType_UserGroupOrg(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -124,7 +124,7 @@ public class PythonTypeMapperTests {
     [InlineData(KintoneFieldType.LinkEmail, "str")]
     public void MapType_LinkTypes(KintoneFieldType type, string expected) {
         var field = new KintoneFieldSchema { FieldType = type };
-        Assert.Equal(expected, _mapper.MapType(field, true));
+        Assert.Equal(expected, this._mapper.MapType(field, true));
     }
 
     // -----------------------------
@@ -136,7 +136,7 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_SubTable_WithoutClassName_ReturnsListDict() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.SubTable };
-        Assert.Equal("list[dict]", _mapper.MapType(field, true));
+        Assert.Equal("list[dict]", this._mapper.MapType(field, true));
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_SubTable_WithClassName_ReturnsListOfClass() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.SubTable };
-        Assert.Equal("list[SubTableOrder]", _mapper.MapType(field, true, "SubTableOrder"));
+        Assert.Equal("list[SubTableOrder]", this._mapper.MapType(field, true, "SubTableOrder"));
     }
 
     // -----------------------------
@@ -157,6 +157,6 @@ public class PythonTypeMapperTests {
     [Fact]
     public void MapType_Fallback_ReturnsStr() {
         var field = new KintoneFieldSchema { FieldType = (KintoneFieldType)999 };
-        Assert.Equal("str", _mapper.MapType(field, true));
+        Assert.Equal("str", this._mapper.MapType(field, true));
     }
 }

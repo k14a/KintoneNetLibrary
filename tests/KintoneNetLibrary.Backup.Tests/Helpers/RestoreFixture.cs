@@ -56,14 +56,14 @@ internal sealed class RestoreFixture : IDisposable {
         RestoreMode mode = RestoreMode.FullReplace,
         bool dryRun = false,
         bool force = true) => new() {
-        SubDomain = "example",
-        AppId = 1,
-        ApiToken = "dummy-token",
-        BackupRootPath = this.BackupDir,
-        Mode = mode,
-        DryRun = dryRun,
-        Force = force,
-    };
+            SubDomain = "example",
+            AppId = 1,
+            ApiToken = "dummy-token",
+            BackupRootPath = this.BackupDir,
+            Mode = mode,
+            DryRun = dryRun,
+            Force = force,
+        };
 
     /// <summary>
     /// テスト用バックアップデータを一時ディレクトリに書き込みます

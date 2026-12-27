@@ -80,7 +80,7 @@ public class CSharpXmlCommentBuilderTests {
             FieldType = KintoneFieldType.SingleLineText
         };
 
-        var result = _builder.BuildForField(field);
+        var result = this._builder.BuildForField(field);
 
         Assert.Contains("/// <summary>", result);
         Assert.Contains("/// 顧客名", result);
@@ -97,7 +97,7 @@ public class CSharpXmlCommentBuilderTests {
             FieldType = KintoneFieldType.SingleLineText
         };
 
-        var result = _builder.BuildForField(field);
+        var result = this._builder.BuildForField(field);
 
         Assert.Contains("/// Kintone field", result);
     }
@@ -112,7 +112,7 @@ public class CSharpXmlCommentBuilderTests {
             FieldType = KintoneFieldType.Calc
         };
 
-        var result = _builder.BuildForField(field);
+        var result = this._builder.BuildForField(field);
 
         Assert.Contains("<remarks>", result);
         Assert.Contains("Calc フィールドは計算式の結果", result);
@@ -130,7 +130,7 @@ public class CSharpXmlCommentBuilderTests {
             Options = ["A", "B", "C"]
         };
 
-        var result = _builder.BuildForField(field);
+        var result = this._builder.BuildForField(field);
 
         Assert.Contains("<values>", result);
         Assert.Contains("/// - A", result);
@@ -149,7 +149,7 @@ public class CSharpXmlCommentBuilderTests {
             FieldType = KintoneFieldType.SingleLineText
         };
 
-        var result = _builder.BuildForField(field);
+        var result = this._builder.BuildForField(field);
 
         Assert.Contains("A &amp; B &lt; C &gt; D", result);
     }
@@ -166,7 +166,7 @@ public class CSharpXmlCommentBuilderTests {
             Label = "明細"
         };
 
-        var result = _builder.BuildForSubTable(sub);
+        var result = this._builder.BuildForSubTable(sub);
 
         Assert.Contains("/// サブテーブル: 明細", result);
     }
@@ -180,7 +180,7 @@ public class CSharpXmlCommentBuilderTests {
             Label = ""
         };
 
-        var result = _builder.BuildForSubTable(sub);
+        var result = this._builder.BuildForSubTable(sub);
 
         Assert.Contains("/// サブテーブル", result);
     }

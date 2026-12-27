@@ -1,13 +1,13 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
+using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
 using KintoneNetLibrary.Infrastructure.Helpers;
 using KintoneNetLibrary.Infrastructure.Internal;
-using KintoneNetLibrary.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace KintoneNetLibrary.Infrastructure.Api;
 
@@ -234,7 +234,7 @@ public partial class KintoneApi : IKintoneApi {
         return request;
     }
     #endregion // <<Protected methods>>
-    
+
     #region <<Logging>>
     private static readonly Action<ILogger, string, Exception?> _logWarn =
         LoggerMessage.Define<string>(LogLevel.Warning, new EventId(1001), "{Message}");

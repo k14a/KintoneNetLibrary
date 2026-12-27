@@ -1,7 +1,7 @@
 using System;
-using Xunit;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Domain.Enums;
+using Xunit;
 
 namespace KintoneNetLibrary.Tests.Types;
 

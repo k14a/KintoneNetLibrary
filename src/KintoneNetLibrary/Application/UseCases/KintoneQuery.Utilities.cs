@@ -189,7 +189,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <summary>
     /// 型がサポートされているかを確認します。
     /// </summary>
-    /// <remarks>   
+    /// <remarks>
     /// このメソッドは、指定された型がサポートされているかを確認します。
     /// Kintone のクエリでは、数値型や日付型、文字列、真偽値フィールドでのみ使用可能です。
     /// </remarks>
