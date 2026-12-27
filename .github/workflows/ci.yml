@@ -21,6 +21,10 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore KintoneNetLibrary.sln
 
+      # .editorconfig と異なる書式がある場合は失敗させる（手順は CONTRIBUTING.md を参照）
+      - name: Check format
+        run: dotnet format whitespace KintoneNetLibrary.sln --no-restore --verify-no-changes
+
       # 公開 API の一覧（PublicAPI.*.txt）と実装の差がある場合は失敗させる（手順は CONTRIBUTING.md を参照）
       - name: Build
         run: >
