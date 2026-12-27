@@ -39,6 +39,7 @@
 - `SaveAsync` / `SaveWithRetryAsync` で、kintone 側で更新キーの値が重複していて既存レコードが複数見つかった場合、例外で保存全体を失敗させず、該当するレコードだけを `Failed` に入れるように変更
 - 件数取得のリクエストで、`records.json` に存在しない `limit` パラメーターを送らず、クエリに `limit 1` を付けるように変更（クエリに `limit` / `offset` が含まれる場合はそのまま）
 - **KintoneNetLibrary.IntegrationTests** を利用者が自身の環境で動作確認するための補助的なテストと位置づけ、接続設定がない場合は実環境が必要なテストをスキップするように変更
+- **破壊的変更**: CodeGen で、数値フィールドを `int?` ではなく `decimal?`（Python は `Decimal | None`）で出力するように変更。kintone の数値フィールドには整数と小数の区別がなく、`int?` では小数の値が null になっていた。モデルを生成し直すと、`int` として使っている箇所の修正が必要になる場合がある。生成済みのモデルはそのまま使える
 - **KintoneNetLibrary.IntegrationTests** から SixLabors.ImageSharp / ImageSharp.Drawing / Fonts への依存を削除し、テスト用 PNG ファイルを標準ライブラリのみで生成するように変更（ImageSharp 3.1.11 の既知の脆弱性への対応。修正版はビルド時にライセンスキーを要求するため更新ではなく削除とした）
 - フィールドを指定せずに 101 件以上を取得する場合、モデルの属性にあるフィールドだけでなく、100 件以下の場合と同じく全フィールドを取得するように変更（#20）。応答のサイズを抑えたい場合は `fieldCodes` を指定すること
 
@@ -82,6 +83,8 @@
 - CodeGen の C# 出力で、組織選択・グループ選択が `List<string>` になり、レコードを読み込めなかった不具合を修正（#26）。`List<KintoneOrganization>` / `List<KintoneGroup>` を出力する
 - 組織選択・グループ選択を `List<KintoneOrganization>` / `List<KintoneGroup>` で定義すると、レコードの読み込みで例外になっていた不具合を修正（#26）。`KintoneModelValidator` もこれらの型と、サブテーブルの行の `List<T>` を受け付ける
 - CodeGen の Python 出力で、選択肢のコメント（`# Options:`）の並び順が実行環境のカルチャによって変わる不具合を修正（文字コード順に固定）
+- CodeGen の Python 出力で、日付・時刻・日時のフィールドがサブテーブルだけにある場合に、`import datetime` を出力していなかった不具合を修正
+- `decimal` / `decimal?` の数値フィールドの読み込みで、小数の区切りが「,」のカルチャでは値が変わっていた不具合を修正（`1.5` が `15` になる）
 - モデルを継承しただけでは `Revision` / `CreatedTime` / `UpdatedTime` / `CreatedBy` / `UpdatedBy` / `Status` / `Assignee` に値が読み込まれなかった不具合を修正（#20）。フィールドコードを変更している場合も読み込む。`Assignee` には先頭の作業者が入る
 - `KintoneUser` / `KintoneGroup` / `KintoneOrganization` の単一の値を読み込むと、`Code` と `Name` が空になっていた不具合を修正
 

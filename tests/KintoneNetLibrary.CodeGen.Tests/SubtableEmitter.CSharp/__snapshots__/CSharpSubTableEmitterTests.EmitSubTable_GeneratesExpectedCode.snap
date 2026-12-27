@@ -10,6 +10,6 @@ public partial class SubTableOrderItems
     public string ItemName { get; set; } = string.Empty;
 
     /// <summary>数量</summary>
-    public int? Qty { get; set; }
+    public decimal? Qty { get; set; }
 
 }

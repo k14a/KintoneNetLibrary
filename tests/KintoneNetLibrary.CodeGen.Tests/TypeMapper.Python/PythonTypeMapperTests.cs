@@ -42,12 +42,12 @@ public class PythonTypeMapperTests {
     }
 
     /// <summary>
-    /// MapType メソッドが、Number フィールドに対して、DecimalPlaces の値に基づいて "int | None" または "decimal | None" を返すことを検証するテスト。
+    /// MapType メソッドが、Number フィールドに対して、"Decimal | None" を返すことを検証するテスト。
     /// </summary>
     [Fact]
-    public void MapType_Number_ReturnsIntOrNone() {
+    public void MapType_Number_ReturnsDecimalOrNone() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number };
-        Assert.Equal("int | None", this._mapper.MapType(field, true));
+        Assert.Equal("Decimal | None", this._mapper.MapType(field, true));
     }
 
     /// <summary>

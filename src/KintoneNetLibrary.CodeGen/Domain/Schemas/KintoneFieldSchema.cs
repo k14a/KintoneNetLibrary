@@ -22,7 +22,7 @@ public class KintoneFieldSchema {
     public KintoneFieldType FieldType { get; set; }
 
     /// <summary>
-    /// 小数点桁数（Number の場合のみ使用）
+    /// 小数点桁数（生成する型には影響しない。数値フィールドは常に decimal? で生成する）
     /// </summary>
     public int? DecimalPlaces { get; set; }
 
