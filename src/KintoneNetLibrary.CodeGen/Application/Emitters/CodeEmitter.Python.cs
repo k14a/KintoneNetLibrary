@@ -57,13 +57,23 @@ public class PythonCodeEmitter(
             // 組み込み型
             this.EmitBuiltInTypes(sb);
 
-            // メインクラス
-            this.EmitMainClass(sb, schema, pyOptions);
+            var mainClassName = pyOptions.MainClassName ?? $"App{schema.AppId}";
+            var classNames = new HashSet<string>(StringComparer.Ordinal) { mainClassName };
+            var subTables = schema.SubTables
+                .Select(s => (Schema: s, ClassName: IdentifierHelper.MakeUnique($"SubTable{this._converter.ToClassName(s.Label, s.FieldCode)}", classNames)))
+                .ToList();
 
-            // サブテーブル
-            foreach (var subTable in schema.SubTables) {
-                this.EmitSubTable(sb, subTable, pyOptions);
+            // サブテーブル（メインクラスのフィールドの型として参照するため、先に出力する）
+            foreach (var (subTable, className) in subTables) {
+                this.EmitClass(sb, className, subTable.Fields.Select(f => (f, this._mapper.MapType(f, pyOptions.UseTypeHint))));
             }
+
+            // メインクラス
+            var mainFields = schema.Fields
+                .Where(f => !SystemFieldService.IsSystemField(f))
+                .Select(f => (f, this._mapper.MapType(f, pyOptions.UseTypeHint)))
+                .Concat(subTables.Select(s => this.ToSubTableField(s.Schema, s.ClassName, pyOptions)));
+            this.EmitClass(sb, mainClassName, mainFields);
 
             return new GeneratedModelResult {
                 MainModelCode = sb.ToString(),
@@ -99,33 +109,40 @@ public class PythonCodeEmitter(
     }
 
     /// <summary>
-    /// メインクラスを出力する
+    /// サブテーブルを、メインクラスに含めるフィールドに変換する
+    /// </summary>
+    /// <param name="subTable">Kintone サブテーブルスキーマ</param>
+    /// <param name="className">サブテーブルの行のクラス名</param>
+    /// <param name="options">Python エミッターオプション</param>
+    /// <returns>フィールドと型名</returns>
+    private (KintoneFieldSchema Field, string TypeName) ToSubTableField(KintoneSubTableSchema subTable, string className, PythonEmitterOptions options) {
+        var field = new KintoneFieldSchema { FieldCode = subTable.FieldCode, Label = subTable.Label, FieldType = KintoneFieldType.SubTable };
+        return (field, this._mapper.MapType(field, options.UseTypeHint, className));
+    }
+
+    /// <summary>
+    /// クラスを出力する
     /// </summary>
     /// <param name="sb">文字列ビルダー</param>
-    /// <param name="schema">Kintone アプリスキーマ</param>
-    /// <param name="options">Python エミッターオプション</param>
-    private void EmitMainClass(StringBuilder sb, KintoneAppSchema schema, PythonEmitterOptions options) {
-        var className = this._converter!.ToClassName(schema.AppName, schema.AppId.ToString());
-
-        // アプリ Id から付けた名前は数字で始まり、Python のクラス名に使えないため、接頭辞を付ける
-        if (char.IsAsciiDigit(className[0])) { className = $"App{className}"; }
-
+    /// <param name="className">クラス名</param>
+    /// <param name="fields">フィールドと型名</param>
+    private void EmitClass(StringBuilder sb, string className, IEnumerable<(KintoneFieldSchema Field, string TypeName)> fields) {
         sb.AppendLine("@dataclass");
         sb.AppendLine($"class {className}:");
 
-        var fields = schema.Fields.Where(f => !SystemFieldService.IsSystemField(f));
-
-        if (!fields.Any()) {
-            sb.AppendLine("    pass");
-            sb.AppendLine();
-            return;
-        }
-
-        foreach (var field in fields) {
+        var usedNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (field, typeName) in fields) {
             var propName = this._converter!.ToPropertyName(field.Label, field.FieldCode);
-            var typeName = this._mapper.MapType(field, options.UseTypeHint);
+
+            // Python では同じ名前のフィールドがエラーなしで上書きされるため、2つ目以降は変換できない名前として扱う
+            if (!usedNames.Add(propName)) { propName = IdentifierHelper.InvalidFieldName; }
 
             this.EmitField(sb, field, typeName, propName);
+        }
+
+        if (usedNames.Count == 0) {
+            sb.AppendLine("    pass");
+            sb.AppendLine();
         }
     }
 
@@ -146,31 +163,7 @@ public class PythonCodeEmitter(
         }
         sb.AppendLine();
     }
-    /// <summary>
-    /// サブテーブルを出力する
-    /// </summary>
-    /// <param name="sb">文字列ビルダー</param>
-    /// <param name="subTable">Kintone サブテーブルスキーマ</param>
-    /// <param name="options">Python エミッターオプション</param>
-    private void EmitSubTable(StringBuilder sb, KintoneSubTableSchema subTable, PythonEmitterOptions options) {
-        var className = this._converter!.ToClassName(subTable.Label, subTable.FieldCode);
 
-        sb.AppendLine("@dataclass");
-        sb.AppendLine($"class SubTable{className}:");
-
-        if (!subTable.Fields.Any()) {
-            sb.AppendLine("    pass");
-            sb.AppendLine();
-            return;
-        }
-
-        foreach (var field in subTable.Fields) {
-            var propName = this._converter!.ToPropertyName(field.Label, field.FieldCode);
-            var typeName = this._mapper.MapType(field, options.UseTypeHint, $"SubTable{className}");
-
-            this.EmitField(sb, field, typeName, propName);
-        }
-    }
     /// <summary>
     /// フィールドを出力する
     /// </summary>
@@ -190,7 +183,7 @@ public class PythonCodeEmitter(
 
         // 変換失敗（利用者が修正する箇所が分かるよう、構文エラーになる形で出力する）
         if (propName == IdentifierHelper.InvalidFieldName) {
-            sb.AppendLine("    # TODO: フィールド名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。");
+            sb.AppendLine("    # TODO: フィールド名に変換できないか、ほかのフィールドと重複しています。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。");
             sb.AppendLine($"    {IdentifierHelper.ToInvalidFieldPlaceholder(field.FieldCode)}: {typeName}");
             sb.AppendLine();
             return;

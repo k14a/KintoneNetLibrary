@@ -45,6 +45,20 @@ class Organization:
 # -----------------------------------------------------------------------------
 
 @dataclass
+class SubTableItems:
+    # Label: 商品名
+    # FieldCode: item_name
+    item_name: str
+
+    # Label: 数量
+    # FieldCode: qty
+    qty: Decimal | None
+
+    # Label: 単価
+    # FieldCode: unit_price
+    unit_price: Decimal | None
+
+@dataclass
 class App10:
     # Label: 顧客名
     # FieldCode: customer_name
@@ -63,17 +77,7 @@ class App10:
     # Options: ["処理中", "完了", "新規"]
     status: str
 
-@dataclass
-class SubTableItems:
-    # Label: 商品名
-    # FieldCode: item_name
-    item_name: str
-
-    # Label: 数量
-    # FieldCode: qty
-    qty: Decimal | None
-
-    # Label: 単価
-    # FieldCode: unit_price
-    unit_price: Decimal | None
+    # Label: 明細
+    # FieldCode: items
+    items: list[SubTableItems]
 

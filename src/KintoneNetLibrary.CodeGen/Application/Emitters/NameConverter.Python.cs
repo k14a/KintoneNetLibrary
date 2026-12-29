@@ -56,7 +56,8 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
     /// <param name="tableTemplate">サブテーブルテンプレートかどうか</param>
     /// <returns>変換後のクラス名</returns>
     public string ToClassName(string label, string code, bool tableTemplate = false) {
-        var baseName = SelectBaseName(label, code);
+        var tableName = this._nameTable?.TryGet(code)?.Property;
+        var baseName = string.IsNullOrWhiteSpace(tableName) ? SelectBaseName(label, code) : tableName;
         if (Dictionary.TryGetValue(baseName, out var mapped)) {
             return mapped.ToPascalCase();
         }
@@ -66,7 +67,9 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
         var safe = Sanitize(roman);
 
         if (string.IsNullOrWhiteSpace(safe)) {
-            safe = $"App{code}"; // fallback
+            // Python のクラス名には日本語も使えるため、ローマ字にできない名前は日本語のまま残す
+            var original = IdentifierHelper.KeepLettersAndDigits(baseName);
+            return original.Length == 0 ? "App" : original;
         }
 
         return safe.ToPascalCase();
@@ -90,14 +93,12 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
         var baseName = SelectBaseName(label, code);
         if (string.IsNullOrWhiteSpace(baseName)) { return "INVALID_FIELD_NAME"; }
 
-        if (baseName.IsAscii()) { return baseName.ToSnakeCase(); }
+        if (baseName.IsAscii()) { return MakeSafeIdentifier(baseName.ToSnakeCase()); }
 
         if (tableTemplate) { return string.Empty; }
 
         // システムフィールドは固定名
         if (SystemFieldCodes.Contains(code)) { return code.ToSnakeCase(); }
-
-        if (code.IsAscii()) { return baseName.ToSnakeCase(); }
 
         if (Dictionary.TryGetValue(baseName, out var mapped)) { return mapped.ToSnakeCase(); }
 
@@ -105,10 +106,21 @@ public class PythonNameConverter : INameConverter, INameTableApplicable {
         var roman = baseName.ToRoman();
         var safe = Sanitize(roman);
 
-        if (!string.IsNullOrWhiteSpace(safe)) { return safe.ToSnakeCase(); }
+        if (!string.IsNullOrWhiteSpace(safe)) { return MakeSafeIdentifier(safe.ToSnakeCase()); }
 
         // プロパティ名を特定できない場合はエラーを出すためのinvalid nameを返す
         return tableTemplate ? string.Empty : "INVALID_FIELD_NAME";
+    }
+
+    /// <summary>
+    /// 数字で始まる名前に "_" を付ける。使える文字がない場合は、変換できないことを表す名前を返す
+    /// </summary>
+    /// <param name="name">snake_case の名前</param>
+    /// <returns>安全な識別子</returns>
+    private static string MakeSafeIdentifier(string name) {
+        if (name.Length == 0) { return IdentifierHelper.InvalidFieldName; }
+
+        return char.IsDigit(name[0]) ? $"_{name}" : name;
     }
 
     /// <summary>

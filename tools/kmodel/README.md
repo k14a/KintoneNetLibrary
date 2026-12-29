@@ -497,10 +497,12 @@ kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_
 
 ```
 models/
-├── your_app_name.py
-├── __init__.py
-└── enums.py
+└── App123.py    # メインのクラス、テーブルの行のクラス、ユーザーなどのクラス
 ```
+
+- すべてのクラスを1つのファイルに出力します。`className` を指定すると、ファイル名とメインのクラス名になります
+- 数字で始まるフィールドコードには `_` を付けます（例: `_2nd_name`）
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
 
 ### 例4: Metadata Diff の取得
 
