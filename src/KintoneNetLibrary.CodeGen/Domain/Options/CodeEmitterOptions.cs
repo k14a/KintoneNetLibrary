@@ -10,8 +10,12 @@ public abstract class CodeEmitterOptions {
     public string? MainClassName { get; set; }
 
     /// <summary>
-    /// 選択肢フィールドを enum として生成するか（未実装。指定しても出力は変わらない）
+    /// 選択肢フィールドを enum として生成するか（使用しない。指定しても出力は変わらない）
     /// </summary>
+    /// <remarks>
+    /// 選択肢は enum にせず、1つだけ選ぶフィールドは文字列、複数選べるフィールドは文字列のコレクションで出力する。
+    /// </remarks>
+    [Obsolete("選択肢は enum にせず文字列で出力するため、この設定は使用しません。次のメジャーバージョンで削除します。")]
     public bool GenerateEnums { get; set; } = false;
 
     /// <summary>

@@ -18,11 +18,6 @@ public class GenerateOptions {
     public string ApiToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// 列挙型を生成するか
-    /// </summary>
-    public bool GenerateEnums { get; set; }
-
-    /// <summary>
     /// 生成言語
     /// </summary>
     public GenerateLanguages GenerateLanguage { get; set; } = GenerateLanguages.CSharp;

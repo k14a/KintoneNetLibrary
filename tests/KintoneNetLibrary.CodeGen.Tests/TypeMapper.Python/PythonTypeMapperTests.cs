@@ -15,13 +15,25 @@ public class PythonTypeMapperTests {
     // 1. useTypeHint = false
     // -----------------------------
     /// <summary>
-    /// MapType メソッドが、useTypeHint = false の場合に常に "str" を返すことを検証するテスト。
+    /// MapType メソッドが、useTypeHint = false の場合に "str" を返すことを検証するテスト。
     /// </summary>
     [Fact]
-    public void MapType_NoTypeHint_ReturnsStrAlways() {
+    public void MapType_NoTypeHint_ReturnsStr() {
         var field = new KintoneFieldSchema { FieldType = KintoneFieldType.Number };
         var result = this._mapper.MapType(field, useTypeHint: false);
         Assert.Equal("str", result);
+    }
+
+    /// <summary>
+    /// useTypeHint = false の場合も、複数選べる選択肢は文字列のリストになることを検証するテスト。
+    /// </summary>
+    [Theory]
+    [InlineData(KintoneFieldType.CheckBox, "list[str]")]
+    [InlineData(KintoneFieldType.MultiSelect, "list[str]")]
+    [InlineData(KintoneFieldType.RadioButton, "str")]
+    [InlineData(KintoneFieldType.DropDown, "str")]
+    public void MapType_NoTypeHint_ChoiceTypes(KintoneFieldType type, string expected) {
+        Assert.Equal(expected, this._mapper.MapType(new KintoneFieldSchema { FieldType = type }, useTypeHint: false));
     }
 
     // -----------------------------
