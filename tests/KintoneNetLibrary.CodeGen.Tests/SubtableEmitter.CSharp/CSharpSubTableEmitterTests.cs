@@ -147,6 +147,24 @@ public class CSharpSubTableEmitterTests {
     }
 
     /// <summary>
+    /// 英語に変換できないフィールドコードのサブテーブルは、どのテーブルか分かるよう、日本語を含むクラス名になることを検証するテスト。
+    /// </summary>
+    [Theory]
+    [InlineData("受注明細", "SubTable受注明細")]
+    [InlineData("受注明細_A", "SubTable受注明細A")]
+    [InlineData("明細(税込)", "SubTable明細税込")]
+    [InlineData("1次明細", "SubTable_1次明細")]
+    [InlineData("担当者", "SubTableAssignee")]
+    public void EmitSubTable_JapaneseFieldCode_KeepsJapaneseInClassName(string fieldCode, string expected) {
+        var emitter = new CSharpSubTableEmitter(new FakeTypeMapperFactory(), new FakeXmlCommentBuilder(), new FakeLogger());
+        var subTable = new KintoneSubTableSchema { FieldCode = fieldCode, Label = fieldCode, Fields = [] };
+
+        var result = emitter.EmitSubTable(fieldCode, subTable, new CSharpEmitterOptions(), new CSharpNameConverter());
+
+        Assert.Equal(expected, result.ClassName);
+    }
+
+    /// <summary>
     /// EmitSubTable メソッドが、同じフィールドコードのサブテーブルに対して一意のクラス名を生成することを検証するテスト。
     /// </summary>
     [Fact]

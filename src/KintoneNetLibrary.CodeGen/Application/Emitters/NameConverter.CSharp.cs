@@ -65,6 +65,11 @@ public class CSharpNameConverter : INameConverter, INameTableApplicable {
             return mapping.Property;
         }
 
+        // C# のクラス名には日本語も使えるため、英語に変換できない名前は、どのテーブルか分かるよう日本語のまま残す
+        if (!baseName.IsAscii() && !SystemFields.ContainsKey(baseName) && !Dictionary.ContainsKey(baseName)) {
+            return MakeSafeIdentifier(IdentifierHelper.KeepLettersAndDigits(baseName));
+        }
+
         var converted = this.Convert(label, code, tableTemplate);
         return MakeSafeIdentifier(converted);
     }
