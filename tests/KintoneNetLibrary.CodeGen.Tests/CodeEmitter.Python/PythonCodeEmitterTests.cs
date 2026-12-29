@@ -209,6 +209,61 @@ public class PythonCodeEmitterTests {
     }
 
     /// <summary>
+    /// クラス名の指定と、サブテーブルのフィールドがメインクラスに反映されることをテストする。行のクラスは、参照できるよう先に出力する。
+    /// </summary>
+    [Fact]
+    public void Emit_PythonModel_MainClassContainsSubTables() {
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            Fields = [new() { FieldCode = "name", Label = "名前", FieldType = KintoneFieldType.SingleLineText }],
+            SubTables = [
+                new() { FieldCode = "items", Label = "明細" },
+                new() { FieldCode = "受注明細", Label = "受注明細" },
+                new() { FieldCode = "出荷明細", Label = "出荷明細" },
+                new() { FieldCode = "ITEMS", Label = "明細2" }
+            ]
+        };
+
+        var code = EmitCode(schema, new PythonEmitterOptions { MainClassName = "Order" });
+
+        Assert.Contains("class Order:", code);
+        Assert.Contains("    items: list[SubTableItems]", code);
+        Assert.Contains("    [TODO_受注明細]: list[SubTable受注明細]", code);
+        Assert.Contains("    [TODO_出荷明細]: list[SubTable出荷明細]", code);
+        Assert.True(code.IndexOf("class SubTableItems:", StringComparison.Ordinal) < code.IndexOf("class Order:", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// サブテーブルのクラス名とフィールド名が重なる場合に、エラーなしで上書きされないことをテストする。
+    /// </summary>
+    [Fact]
+    public void Emit_PythonModel_DuplicateNamesAreNotOverwritten() {
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            Fields = [
+                new() { FieldCode = "unit_price", Label = "単価", FieldType = KintoneFieldType.Number },
+                new() { FieldCode = "unit-price", Label = "単価2", FieldType = KintoneFieldType.Number }
+            ],
+            SubTables = [new() { FieldCode = "line_items", Label = "明細1" }, new() { FieldCode = "line-items", Label = "明細2" }]
+        };
+
+        var code = EmitCode(schema, new PythonEmitterOptions());
+
+        Assert.Contains("class App10:", code);
+        Assert.Contains("    unit_price: Decimal | None", code);
+        Assert.Contains("    [TODO_unitprice]: Decimal | None", code);
+        Assert.Contains("class SubTableLineItems:", code);
+        Assert.Contains("class SubTableLineItems_2:", code);
+        Assert.Contains("    [TODO_lineitems]: list[SubTableLineItems_2]", code);
+    }
+
+    /// <summary>
+    /// 指定したスキーマの Python コードを生成する。
+    /// </summary>
+    private static string EmitCode(KintoneAppSchema schema, PythonEmitterOptions options)
+        => new PythonCodeEmitter(new FakeTypeMapperFactory(), new FakeClock(), new FakeLogger()).Emit(schema, options, new PythonNameConverter()).MainModelCode;
+
+    /// <summary>
     /// 選択肢の並び順が、実行環境のカルチャに左右されず文字コード順になることをテストする。
     /// </summary>
     /// <param name="cultureName">実行時のカルチャ名</param>
