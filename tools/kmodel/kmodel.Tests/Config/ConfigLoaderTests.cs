@@ -38,8 +38,7 @@ public class ConfigLoaderTests : IDisposable {
               "generates": [
                 {
                   "appId": 42,
-                  "apiToken": "mytoken",
-                  "generateEnums": true
+                  "apiToken": "mytoken"
                 }
               ]
             }
@@ -51,7 +50,24 @@ public class ConfigLoaderTests : IDisposable {
         Assert.Single(result.Generates);
         Assert.Equal(42, result.Generates[0].AppId);
         Assert.Equal("mytoken", result.Generates[0].ApiToken);
-        Assert.True(result.Generates[0].GenerateEnums);
+    }
+
+    [Fact]
+    public void Load_廃止した設定が残っている_無視して読み込まれる() {
+        var path = this.WriteJson("""
+            {
+              "generates": [
+                {
+                  "appId": 42,
+                  "generateEnums": true
+                }
+              ]
+            }
+            """);
+
+        var result = this._loader.Load(path);
+
+        Assert.Equal(42, result.Generates[0].AppId);
     }
 
     [Fact]

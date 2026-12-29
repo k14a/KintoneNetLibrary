@@ -19,7 +19,6 @@ public class EmitterOptionsConverterTests {
         var options = new GenerateOptions {
             AppId = 42,
             GenerateLanguage = GenerateLanguages.CSharp,
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "Auto-generated",
@@ -30,7 +29,6 @@ public class EmitterOptionsConverterTests {
 
         Assert.IsType<CSharpEmitterOptions>(result);
         Assert.Equal("MyApp", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("Auto-generated", result.HeaderComment);
@@ -95,7 +93,6 @@ public class EmitterOptionsConverterTests {
         var options = new GenerateOptions {
             AppId = 99,
             GenerateLanguage = GenerateLanguages.Python,
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "# generated",
@@ -106,7 +103,6 @@ public class EmitterOptionsConverterTests {
 
         Assert.IsType<PythonEmitterOptions>(result);
         Assert.Equal("MyApp", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("# generated", result.HeaderComment);
@@ -152,7 +148,6 @@ public class EmitterOptionsConverterTests {
             AppId = 456,
             GenerateLanguage = GenerateLanguages.TypeScript,
             ClassName = "MyModel",
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "// test",
@@ -161,7 +156,6 @@ public class EmitterOptionsConverterTests {
         var result = Assert.IsType<TypeScriptEmitterOptions>(this._converter.ConvertToEmitterOptions(options));
 
         Assert.Equal("MyModel", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("// test", result.HeaderComment);
@@ -178,7 +172,6 @@ public class EmitterOptionsConverterTests {
             AppId = 456,
             GenerateLanguage = GenerateLanguages.Go,
             ClassName = "MyModel",
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "// test",
@@ -188,7 +181,6 @@ public class EmitterOptionsConverterTests {
         var result = Assert.IsType<GoEmitterOptions>(this._converter.ConvertToEmitterOptions(options));
 
         Assert.Equal("MyModel", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("// test", result.HeaderComment);

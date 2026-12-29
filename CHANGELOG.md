@@ -18,12 +18,14 @@
 
 ### Changed
 
-- **kmodel** の `generateEnums` は未実装のため、README、設定のサンプル、スキーマ、`kmodel init` が作る設定ファイルから削除（#75）。設定に残っていてもエラーにはならず、出力も変わらない
+- **kmodel** の設定 `generateEnums` を廃止（#75）。選択肢は enum にせず、ドロップダウンとラジオボタンは文字列、チェックボックスと複数選択は文字列のコレクションで出力する。これまでも出力には影響していなかったため、設定に残っていてもエラーにはならず、出力も変わらない
+- **KintoneNetLibrary.CodeGen** の `CodeEmitterOptions.GenerateEnums` を非推奨に変更（#75）。次のメジャーバージョンで削除する
 - **KintoneNetLibrary.CodeGen** と **kmodel** の C# と Python の出力で、フィールドコードを英数字の名前に変換できない場合に、該当する行でエラーになるように変更（#72）。これまではビルドや実行がエラーにならず、修正が必要な箇所に気付けなかった。C# は `#error`、Python は `[TODO_顧客番号]: str` の形で出力する。C# では、`SubTable_受注明細` のように補っていたサブテーブルのプロパティ名も対象になる。生成し直してエラーになった場合は、名前を修正するか、名前テーブルで指定すること。生成済みのファイルには影響しない
 - **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、クラス名の指定（`MainClassName`、kmodel は `className`）をクラス名に反映し、テーブルをメインのクラスのフィールドに含めるように変更（#74）。生成し直すと、クラス名と、インスタンスの作成時に渡す引数が変わる場合がある。生成済みのファイルには影響しない
 
 ### Fixed
 
+- **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、`UseTypeHint` が `false` のとき、チェックボックスと複数選択が `str` になる問題を修正（#75）。`list[str]` で出力する
 - **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、数字で始まるフィールドコードが構文エラーになる問題を修正（#74）。`_2nd_name` のように `_` を付ける
 - **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、漢字のフィールドコードを持つテーブルが複数あると行のクラス名が重複し、エラーなしで上書きされる問題を修正（#74）。フィールド名が重複する場合は、2つ目以降を該当する行のエラーにする
 

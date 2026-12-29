@@ -42,9 +42,8 @@ public class EmitterOptionsConverter(ILogger<EmitterOptionsConverter> logger) : 
         emitterOptions.EnsureDefaults(options.AppId);
 
         this._logger.LogDebug(
-            "Conversion completed: MainClass={MainClassName}, GenerateEnums={GenerateEnums}, SplitSubTableFiles={SplitSubTableFiles}, SplitHelperFiles={SplitHelperFiles}",
+            "Conversion completed: MainClass={MainClassName}, SplitSubTableFiles={SplitSubTableFiles}, SplitHelperFiles={SplitHelperFiles}",
             emitterOptions.MainClassName,
-            emitterOptions.GenerateEnums,
             emitterOptions.SplitSubTableFiles,
             emitterOptions.SplitHelperFiles
         );
@@ -61,7 +60,6 @@ public class EmitterOptionsConverter(ILogger<EmitterOptionsConverter> logger) : 
         var cs = new CSharpEmitterOptions {
             // 共通
             MainClassName = options.ClassName,
-            GenerateEnums = options.GenerateEnums,
             SplitSubTableFiles = options.SplitSubTableFiles,
             SplitHelperFiles = options.SplitHelperFiles,
             HeaderComment = options.HeaderComment,
@@ -86,7 +84,6 @@ public class EmitterOptionsConverter(ILogger<EmitterOptionsConverter> logger) : 
         var py = new PythonEmitterOptions {
             // 共通
             MainClassName = options.ClassName,
-            GenerateEnums = options.GenerateEnums,
             SplitSubTableFiles = options.SplitSubTableFiles,
             SplitHelperFiles = options.SplitHelperFiles,
             HeaderComment = options.HeaderComment,
@@ -107,7 +104,6 @@ public class EmitterOptionsConverter(ILogger<EmitterOptionsConverter> logger) : 
     private static TypeScriptEmitterOptions ConvertToTypeScriptOptions(GenerateOptions options) {
         return new TypeScriptEmitterOptions {
             MainClassName = options.ClassName,
-            GenerateEnums = options.GenerateEnums,
             SplitSubTableFiles = options.SplitSubTableFiles,
             SplitHelperFiles = options.SplitHelperFiles,
             HeaderComment = options.HeaderComment
@@ -123,7 +119,6 @@ public class EmitterOptionsConverter(ILogger<EmitterOptionsConverter> logger) : 
         return new GoEmitterOptions {
             // 共通
             MainClassName = options.ClassName,
-            GenerateEnums = options.GenerateEnums,
             SplitSubTableFiles = options.SplitSubTableFiles,
             SplitHelperFiles = options.SplitHelperFiles,
             HeaderComment = options.HeaderComment,

@@ -42,6 +42,10 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 
 Java には、まだ対応していません。
 
+**想定する使い方**:
+
+kmodel は、モデルを最初に作成するときの手助けを目的としています。生成したコードを、kintone の最新の状態に同期させる使い方は想定していません。生成した後に kintone へ追加したフィールドは、生成したコードに手作業で追加してください。
+
 ---
 
 ## What's New
@@ -269,7 +273,7 @@ kmodel
 | オプション | 型 | デフォルト | 説明 |
 |---|---|---|---|
 | `moduleName` | string | `kintone_models` | Python モジュール名 |
-| `useTypeHint` | bool | true | Type Hint を付与 |
+| `useTypeHint` | bool | true | フィールドごとの型を出力。`false` の場合は、チェックボックスと複数選択（`list[str]`）を除いて `str` で出力 |
 
 #### Go 固有オプション（`generates[*].go`）
 
@@ -581,6 +585,16 @@ type App123 struct {
 - パッケージ名は、設定ファイルの `go.packageName` で指定します
 - 同じパッケージに複数のアプリを生成できます。補助の構造体が重複しないよう、`splitHelperFiles` は `true`（デフォルト）のままにしてください
 
+### 選択肢のフィールドの型
+
+選択肢は enum にせず、文字列で出力します。enum が必要な場合は、利用者が用意してください。
+
+| フィールド | C# | Python | TypeScript | Go |
+|---|---|---|---|---|
+| ドロップダウン | `string` | `str` | `string \| null` | `*string` |
+| ラジオボタン | `string` | `str` | `string` | `string` |
+| チェックボックス、複数選択 | `List<string>` | `list[str]` | `string[]` | `[]string` |
+
 ### 変換できないフィールドコードがある場合
 
 kmodel は、完全なコードではなく、単調で面倒な作業の代替を目指しています。漢字やカタカナだけのフィールドコードなど、英数字の名前に変換できないものがある場合は、修正する箇所が分かるよう、その行でエラーになる形で出力します。
@@ -594,7 +608,7 @@ kmodel は、完全なコードではなく、単調で面倒な作業の代替�
 
 型はそのまま使えるため、名前を書き換えてください（C# は `#error` の行も削除します）。Python のエラーは、1回の実行で最初の1件だけが表示されます。
 
-フィールドが多い場合や、生成し直すことがある場合は、名前テーブルの利用をお勧めします。テンプレートを出力し、空欄の `Property` に名前を入力してから指定します。
+フィールドが多い場合は、名前テーブルの利用をお勧めします。テンプレートを出力し、空欄の `Property` に名前を入力してから指定します。
 
 ```bash
 kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang CSharp --export-name-table-template names.csv

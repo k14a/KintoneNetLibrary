@@ -27,7 +27,6 @@ public class ConfigToOptionsTests {
         var config = new GenerateConfig {
             AppId = 42,
             ApiToken = "token",
-            GenerateEnums = true,
             GenerateLanguage = GenerateLanguages.Python,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
@@ -46,7 +45,6 @@ public class ConfigToOptionsTests {
 
         Assert.Equal(42, result.AppId);
         Assert.Equal("token", result.ApiToken);
-        Assert.True(result.GenerateEnums);
         Assert.Equal(GenerateLanguages.Python, result.GenerateLanguage);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);

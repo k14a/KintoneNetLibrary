@@ -25,8 +25,8 @@ public class PythonTypeMapper : ITypeMapper {
     /// <param name="subTableClassName">サブテーブルのクラス名</param>
     /// <returns>対応する Python 型</returns>
     public string MapType(KintoneFieldSchema field, bool useTypeHint, string subTableClassName = "") {
-        // 型ヒントを使わない場合は全部 str にする
-        if (!useTypeHint) { return "str"; }
+        // 型ヒントを使わない場合は str にする。複数選べる選択肢だけは、1つの文字列では受け取れないため list[str] のままにする
+        if (!useTypeHint && field.FieldType is not (KintoneFieldType.CheckBox or KintoneFieldType.MultiSelect)) { return "str"; }
 
         return field.FieldType switch {
             // 文字列系
