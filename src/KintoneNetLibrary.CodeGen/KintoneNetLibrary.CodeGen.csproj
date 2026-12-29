@@ -22,7 +22,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>KintoneNetLibrary.CodeGen</PackageId>
-    <Description>kintone アプリのフィールド定義から、KintoneNetLibrary のモデル（C#）や、Python、TypeScript のコードを生成するライブラリ。</Description>
+    <Description>kintone アプリのフィールド定義から、KintoneNetLibrary のモデル（C#）や、Python、TypeScript、Go のコードを生成するライブラリ。</Description>
     <PackageTags>kintone;cybozu;codegen;code-generation</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

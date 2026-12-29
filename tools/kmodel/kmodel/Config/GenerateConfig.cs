@@ -37,6 +37,9 @@ public class GenerateConfig {
     /// <summary>Python 固有オプション</summary>
     public PythonOptions Python { get; set; } = new();
 
+    /// <summary>Go 固有オプション</summary>
+    public GoOptions Go { get; set; } = new();
+
     /// <summary>ファイル出力オプション</summary>
     public FileWriterOptions FileWriter { get; set; } = new();
 
@@ -63,6 +66,7 @@ public class GenerateConfig {
         ClassName = this.ClassName,
         CSharp = this.CSharp,
         Python = this.Python,
+        Go = this.Go,
         FileWriter = this.FileWriter,
         FieldsFile = this.FieldsFile,
         ExportNameTableTemplate = this.ExportNameTableTemplate,

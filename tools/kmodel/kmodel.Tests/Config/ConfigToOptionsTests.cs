@@ -21,6 +21,7 @@ public class ConfigToOptionsTests {
             PureMode = true,
         };
         var python = new PythonOptions { ModuleName = "my_module", UseTypeHint = false };
+        var go = new GoOptions { PackageName = "orders" };
         var fileWriter = new FileWriterOptions { OutputDirectory = "/output", OverwriteExistingFiles = true };
 
         var config = new GenerateConfig {
@@ -34,6 +35,7 @@ public class ConfigToOptionsTests {
             ClassName = "MyClass",
             CSharp = csharp,
             Python = python,
+            Go = go,
             FileWriter = fileWriter,
             FieldsFile = "fields.json",
             ExportNameTableTemplate = "template.json",
@@ -52,6 +54,7 @@ public class ConfigToOptionsTests {
         Assert.Equal("MyClass", result.ClassName);
         Assert.Same(csharp, result.CSharp);
         Assert.Same(python, result.Python);
+        Assert.Same(go, result.Go);
         Assert.Same(fileWriter, result.FileWriter);
         Assert.Equal("fields.json", result.FieldsFile);
         Assert.Equal("template.json", result.ExportNameTableTemplate);

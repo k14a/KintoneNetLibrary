@@ -1,6 +1,6 @@
 # kmodel
 
-Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
+Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript、Go）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
 
 ---
 
@@ -25,7 +25,7 @@ Kintone の metadata.json / fields.json をシームレスに扱う CLI ツー�
 
 **kmodel** は、Kintone の API から取得したメタデータを活用し、以下の処理を自動化する CLI ツールです：
 
-- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript のモデルコードを生成
+- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript、Go のモデルコードを生成
 - **Raw Metadata Export**: Kintone API から取得したメタデータを JSON 形式で保存
 - **Metadata Diff**: 異なるバージョンのメタデータを比較し、変更内容を可視化
 - **一括処理**: `kmodel.config.json` で複数アプリの設定を一元管理
@@ -38,8 +38,9 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 - C# (.NET)
 - Python
 - TypeScript
+- Go
 
-Go（[#69](https://github.com/k14a/KintoneNetLibrary/issues/69)）と Java には、まだ対応していません。
+Java には、まだ対応していません。
 
 ---
 
@@ -78,7 +79,7 @@ Go（[#69](https://github.com/k14a/KintoneNetLibrary/issues/69)）と Java に�
 | 機能 | 説明 |
 |---|---|
 | **Code Generation** | Kintone のメタデータからモデルコードを複数言語で生成 |
-| **Language Options** | C#、Python、TypeScript に対応 |
+| **Language Options** | C#、Python、TypeScript、Go に対応 |
 | **Pure Mode** | フレームワーク依存なし（C#）の純粋なモデルクラスを生成 |
 | **Enum Generation** | ドロップダウン・ラジオボタンなどの選択肢を自動的に enum 化 |
 | **Namespace/Module** | 言語に応じたモジュール・名前空間の自動設定 |
@@ -180,7 +181,7 @@ kmodel
       "apiToken": "YOUR_API_TOKEN_HERE",
 
       // 任意: 生成言語（デフォルト: CSharp）
-      // 選択肢: CSharp, Python, TypeScript（Go, Java は未対応）
+      // 選択肢: CSharp, Python, TypeScript, Go（Java は未対応）
       "generateLanguage": "CSharp",
 
       // 任意: 選択肢を enum として生成するか（デフォルト: false）
@@ -202,6 +203,11 @@ kmodel
       "python": {
         "moduleName": "kintone_models",
         "useTypeHint": true
+      },
+
+      // Go 固有オプション（generateLanguage が Go の場合）
+      "go": {
+        "packageName": "kintonemodels"
       },
 
       // ファイル出力オプション
@@ -269,6 +275,12 @@ kmodel
 |---|---|---|---|
 | `moduleName` | string | `kintone_models` | Python モジュール名 |
 | `useTypeHint` | bool | true | Type Hint を付与 |
+
+#### Go 固有オプション（`generates[*].go`）
+
+| オプション | 型 | デフォルト | 説明 |
+|---|---|---|---|
+| `packageName` | string | `kintonemodels` | パッケージ名 |
 
 #### ファイル出力オプション（`generates[*].fileWriter`）
 
@@ -537,6 +549,44 @@ export interface App123 {
 - 漢字やカタカナを含むフィールドコードは、日本語のままプロパティ名になります。英語の名前にする場合は、名前テーブル（`--name-table`）で指定してください
 - 同じ出力先に複数のアプリを生成できます。`KintoneTypes.ts` の内容は、どのアプリでも同じです
 
+### 例6: Go での使用
+
+```bash
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang Go --out-dir ./kintonemodels
+```
+
+**生成されるファイル例（Go）**:
+
+```
+kintonemodels/
+├── App123.go          # メインの構造体
+├── App123Items.go     # テーブルの行の構造体
+└── KintoneTypes.go    # 添付ファイル、ユーザーなどの構造体（使う場合だけ）
+```
+
+```go
+package kintonemodels
+
+import "encoding/json"
+
+// App123 はアプリ 123 のレコード
+type App123 struct {
+	// 顧客名 (FieldCode: customer_name)
+	CustomerName string
+	// 金額 (FieldCode: amount)
+	Amount *json.Number
+	// 明細 (FieldCode: items)
+	Items []App123Items
+}
+```
+
+- 値だけを持つ構造体です。kintone REST API の応答は `{ "フィールドコード": { "type": ..., "value": ... } }` の形のため、`json.Unmarshal` で直接読み込むことはできません
+- 数値は、桁の多い値の精度が落ちないよう `*json.Number` にします。日時は `*time.Time`、日付と時刻は `*string` です
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
+- Go では大文字で始まる名前だけがパッケージの外から見えるため、漢字やカタカナで始まるフィールドコードには `X` を付けます（例: `X顧客番号`）。英語の名前にする場合は、名前テーブル（`--name-table`）で指定してください
+- パッケージ名は、設定ファイルの `go.packageName` で指定します
+- 同じパッケージに複数のアプリを生成できます。補助の構造体が重複しないよう、`splitHelperFiles` は `true`（デフォルト）のままにしてください
+
 ---
 
 ## Project Structure
@@ -563,6 +613,7 @@ kmodel/
 │   ├── GenerateOptions.cs            # generate オプション
 │   ├── CSharpOptions.cs              # C# 固有オプション
 │   ├── PythonOptions.cs              # Python 固有オプション
+│   ├── GoOptions.cs                  # Go 固有オプション
 │   ├── FileWriterOptions.cs          # ファイル出力オプション
 │   ├── RawOptions.cs                 # raw オプション
 │   └── DiffOptions.cs                # diff オプション
