@@ -45,12 +45,12 @@
                     },
                     "splitSubTableFiles": {
                         "type": "boolean",
-                        "description": "Generate separate files for sub-table models (applicable for C# and Java).",
+                        "description": "Generate separate files for sub-table models (applicable for C# and TypeScript).",
                         "default": true
                     },
                     "splitHelperFile": {
                         "type": "boolean",
-                        "description": "Generate a separate helpers file for utility methods (applicable for C# and Java).",
+                        "description": "Generate a separate helpers file for utility methods (applicable for C# and TypeScript).",
                         "default": true
                     },
                     "headerComment": {

@@ -16,7 +16,7 @@
       "apiToken": "YOUR_API_TOKEN_HERE",
 
       // 任意: 生成言語（デフォルト: CSharp）
-      // 選択肢: CSharp, Python, TypeScript, Go, Java
+      // 選択肢: CSharp, Python, TypeScript（Go, Java は未対応）
       "generateLanguage": "CSharp",
 
       // 任意: ドロップダウンなどの選択肢を enum として生成するか（デフォルト: false）

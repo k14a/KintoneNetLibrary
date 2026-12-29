@@ -1,6 +1,6 @@
 # kmodel
 
-Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript、Go、Java）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
+Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
 
 ---
 
@@ -25,7 +25,7 @@ Kintone の metadata.json / fields.json をシームレスに扱う CLI ツー�
 
 **kmodel** は、Kintone の API から取得したメタデータを活用し、以下の処理を自動化する CLI ツールです：
 
-- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript、Go、Java のモデルコードを生成
+- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript のモデルコードを生成
 - **Raw Metadata Export**: Kintone API から取得したメタデータを JSON 形式で保存
 - **Metadata Diff**: 異なるバージョンのメタデータを比較し、変更内容を可視化
 - **一括処理**: `kmodel.config.json` で複数アプリの設定を一元管理
@@ -38,8 +38,8 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 - C# (.NET)
 - Python
 - TypeScript
-- Go
-- Java
+
+Go（[#69](https://github.com/k14a/KintoneNetLibrary/issues/69)）と Java には、まだ対応していません。
 
 ---
 
@@ -78,7 +78,7 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 | 機能 | 説明 |
 |---|---|
 | **Code Generation** | Kintone のメタデータからモデルコードを複数言語で生成 |
-| **Language Options** | C#、Python、TypeScript、Go、Java に対応 |
+| **Language Options** | C#、Python、TypeScript に対応 |
 | **Pure Mode** | フレームワーク依存なし（C#）の純粋なモデルクラスを生成 |
 | **Enum Generation** | ドロップダウン・ラジオボタンなどの選択肢を自動的に enum 化 |
 | **Namespace/Module** | 言語に応じたモジュール・名前空間の自動設定 |
@@ -180,7 +180,7 @@ kmodel
       "apiToken": "YOUR_API_TOKEN_HERE",
 
       // 任意: 生成言語（デフォルト: CSharp）
-      // 選択肢: CSharp, Python, TypeScript, Go, Java
+      // 選択肢: CSharp, Python, TypeScript（Go, Java は未対応）
       "generateLanguage": "CSharp",
 
       // 任意: 選択肢を enum として生成するか（デフォルト: false）
@@ -506,7 +506,36 @@ kmodel diff --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKE
 kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang TypeScript --out-dir ./models
 ```
 
+**生成されるファイル例（TypeScript）**:
+
+```
+models/
+├── App123.ts          # メインの型
+├── App123Items.ts     # テーブルの行の型
+└── KintoneTypes.ts    # 添付ファイル、ユーザーなどの型（使う場合だけ）
+```
+
+```ts
+import type { App123Items } from "./App123Items.js";
+
+/** アプリ 123 のレコード */
+export interface App123 {
+  /** 顧客名 (FieldCode: customer_name) */
+  customerName: string;
+  /** 金額 (FieldCode: amount) */
+  amount: string | null;
+  /** 明細 (FieldCode: items) */
+  items: App123Items[];
+}
+```
+
 生成ファイルを React / Vue.js プロジェクトで型定義として使用できます。
+
+- 値だけを持つ型です。kintone REST API の応答は `{ "フィールドコード": { "type": ..., "value": ... } }` の形のため、この型に入れるには変換が必要です
+- 数値は、桁の多い値の精度が落ちないよう、kintone が返す文字列のまま扱います。日付、時刻、日時も文字列です
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
+- 漢字やカタカナを含むフィールドコードは、英数字の名前に変換できません。修正する箇所が分かるよう、`[TODO_顧客番号]: string;` のように、その行でビルドエラーになる形で出力します。`[ ]` ごと名前を書き換えるか、名前テーブル（`--name-table`）で指定して生成し直してください
+- 同じ出力先に複数のアプリを生成できます。`KintoneTypes.ts` の内容は、どのアプリでも同じです
 
 ---
 

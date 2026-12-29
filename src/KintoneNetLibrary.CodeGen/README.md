@@ -1,9 +1,9 @@
 # KintoneNetLibrary.CodeGen
 
-kintone アプリのフィールド定義を取得し、[KintoneNetLibrary](https://www.nuget.org/packages/KintoneNetLibrary) のモデル（C#）や Python のコードを生成するライブラリです。
+kintone アプリのフィールド定義を取得し、[KintoneNetLibrary](https://www.nuget.org/packages/KintoneNetLibrary) のモデル（C#）や、Python、TypeScript のコードを生成するライブラリです。
 
 - 対象: .NET 10 以降
-- 出力できる言語: C#、Python
+- 出力できる言語: C#、Python、TypeScript
 
 ## インストール
 
