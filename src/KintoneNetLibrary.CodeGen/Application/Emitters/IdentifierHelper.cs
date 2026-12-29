@@ -4,9 +4,14 @@ using KintoneNetLibrary.Extensions;
 namespace KintoneNetLibrary.CodeGen.Application.Emitters;
 
 /// <summary>
-/// 日本語の識別子を使える言語で、フィールドコードなどから識別子を作るための補助メソッド
+/// フィールドコードなどから識別子を作るための補助メソッド
 /// </summary>
 internal static class IdentifierHelper {
+    /// <summary>
+    /// 英数字の名前に変換できないことを表すフィールド名（Python 用の名前変換と同じ）
+    /// </summary>
+    public const string InvalidFieldName = "INVALID_FIELD_NAME";
+
     /// <summary>
     /// 日本語フィールド名を意味ベースで英語に変換するための辞書
     /// </summary>
@@ -36,21 +41,25 @@ internal static class IdentifierHelper {
     /// PascalCase の名前に変換する
     /// </summary>
     /// <remarks>
-    /// ひらがなはローマ字にする。漢字やカタカナはローマ字にできないため、別の名前と取り違えないよう、一部だけを変換せずに元の文字を残す。
-    /// 数字で始まる場合の接頭辞は付けない。使える文字がない場合は空文字を返す。
+    /// ひらがなはローマ字にする。漢字やカタカナを含む場合は、一部だけを変換すると別の名前と取り違えるため、変換せずに空文字を返す。
+    /// 数字で始まる場合の接頭辞は付けない。
     /// </remarks>
     /// <param name="baseName">変換対象の文字列</param>
-    /// <returns>変換後の名前</returns>
+    /// <returns>変換後の名前。英数字の名前に変換できない場合は空文字</returns>
     public static string ToPascalName(string baseName) {
         if (Dictionary.TryGetValue(baseName, out var mapped)) { return mapped; }
 
         var normalized = baseName.Normalize(NormalizationForm.FormKC);
-        if (normalized.All(c => c <= 127 || IsHiragana(c))) {
-            return normalized.ToRoman().ToPascalCase();
-        }
-
-        return KeepLettersAndDigits(normalized);
+        return normalized.All(c => c <= 127 || IsHiragana(c)) ? normalized.ToRoman().ToPascalCase() : string.Empty;
     }
+
+    /// <summary>
+    /// 名前に変換できないフィールドの、フィールド名の代わりに出力する文字列を作る
+    /// </summary>
+    /// <remarks>利用者が修正する箇所をビルドエラーで分かるように、TypeScript でも Go でもエラーになる書き方にする。</remarks>
+    /// <param name="fieldCode">フィールドコード</param>
+    /// <returns>ビルドエラーになる文字列（例: [TODO_顧客番号]）</returns>
+    public static string ToInvalidFieldPlaceholder(string fieldCode) => $"[TODO_{KeepLettersAndDigits(fieldCode)}]";
 
     /// <summary>
     /// 使用済みの名前と重ならない名前を返し、使用済みに加える
@@ -82,11 +91,11 @@ internal static class IdentifierHelper {
     private static bool IsHiragana(char c) => c is 'ー' or 'っ' || c.ToString().ToRoman().Length > 0 || "ゃゅょ".Contains(c);
 
     /// <summary>
-    /// 識別子に使える文字と数字だけを残す
+    /// 識別子に使える文字と数字だけを、日本語も含めて残す
     /// </summary>
     /// <param name="text">元の文字列</param>
     /// <returns>文字と数字だけの文字列</returns>
-    private static string KeepLettersAndDigits(string text) {
+    public static string KeepLettersAndDigits(string text) {
         var sb = new StringBuilder();
         foreach (var rune in text.EnumerateRunes().Where(r => Rune.IsLetter(r) || Rune.IsDigit(r))) {
             sb.Append(rune);

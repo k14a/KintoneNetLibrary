@@ -192,7 +192,7 @@ public class TypeScriptCodeEmitter(
         sb.Append($"/** {ToDocText(description)} */\n");
         sb.Append($"export interface {name} {{\n");
         foreach (var (field, typeName) in fields) {
-            var propertyName = IdentifierHelper.MakeUnique(nameConverter.ToPropertyName(field.Label, field.FieldCode), propertyNames);
+            var propertyName = nameConverter.ToPropertyName(field.Label, field.FieldCode);
             var summary = ToDocText($"{field.Label} (FieldCode: {field.FieldCode})");
 
             if (field.Options.Count > 0) {
@@ -201,7 +201,15 @@ public class TypeScriptCodeEmitter(
             } else {
                 sb.Append($"  /** {summary} */\n");
             }
-            sb.Append($"  {ToPropertyKey(propertyName)}: {typeName};\n");
+
+            // 変換できない名前は、利用者が修正する箇所が分かるよう、ビルドエラーになる形で出力する
+            if (propertyName == IdentifierHelper.InvalidFieldName) {
+                sb.Append("  // TODO: プロパティ名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。\n");
+                sb.Append($"  {IdentifierHelper.ToInvalidFieldPlaceholder(field.FieldCode)}: {typeName};\n");
+                continue;
+            }
+
+            sb.Append($"  {ToPropertyKey(IdentifierHelper.MakeUnique(propertyName, propertyNames))}: {typeName};\n");
         }
         sb.Append("}\n");
 

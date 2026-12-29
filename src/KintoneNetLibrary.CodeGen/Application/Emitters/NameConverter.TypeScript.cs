@@ -7,7 +7,10 @@ namespace KintoneNetLibrary.CodeGen.Application.Emitters;
 /// <summary>
 /// TypeScript 用名前変換
 /// </summary>
-/// <remarks>TypeScript の識別子には日本語を使えるため、ローマ字にできない名前は日本語のまま残す。</remarks>
+/// <remarks>
+/// 漢字やカタカナを含むプロパティ名は変換できないため、INVALID_FIELD_NAME を返す。
+/// 型名はファイル名にも使うため、変換できない場合も日本語のまま返す。
+/// </remarks>
 public class TypeScriptNameConverter : INameConverter, INameTableApplicable {
     private NameTable? _nameTable;
 
@@ -30,7 +33,10 @@ public class TypeScriptNameConverter : INameConverter, INameTableApplicable {
         var baseName = this.FindMappedName(code) ?? IdentifierHelper.SelectBaseName(label, code);
         if (tableTemplate && !baseName.IsAscii()) { return string.Empty; }
 
-        return MakeSafeIdentifier(IdentifierHelper.ToPascalName(baseName), "Model");
+        var name = IdentifierHelper.ToPascalName(baseName);
+        if (name.Length == 0) { name = IdentifierHelper.KeepLettersAndDigits(baseName); }
+
+        return name.Length == 0 ? "Model" : MakeSafeIdentifier(name);
     }
 
     /// <summary>
@@ -39,7 +45,7 @@ public class TypeScriptNameConverter : INameConverter, INameTableApplicable {
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
     /// <param name="tableTemplate">変換テーブルのテンプレート用かどうか。true の場合、日本語の名前は利用者が指定できるよう空文字を返す</param>
-    /// <returns>変換後のプロパティ名</returns>
+    /// <returns>変換後のプロパティ名。変換できない場合は INVALID_FIELD_NAME</returns>
     public string ToPropertyName(string label, string code, bool tableTemplate = false) {
         var mapped = this.FindMappedName(code);
         if (mapped is not null) { return mapped; }
@@ -47,7 +53,8 @@ public class TypeScriptNameConverter : INameConverter, INameTableApplicable {
         var baseName = IdentifierHelper.SelectBaseName(label, code);
         if (tableTemplate && !baseName.IsAscii()) { return string.Empty; }
 
-        return MakeSafeIdentifier(ToCamelName(IdentifierHelper.ToPascalName(baseName)), "field");
+        var name = IdentifierHelper.ToPascalName(baseName);
+        return name.Length == 0 ? IdentifierHelper.InvalidFieldName : MakeSafeIdentifier(ToCamelName(name));
     }
 
     /// <summary>
@@ -75,14 +82,9 @@ public class TypeScriptNameConverter : INameConverter, INameTableApplicable {
     }
 
     /// <summary>
-    /// 安全な識別子に変換する
+    /// 数字で始まる名前に "_" を付ける
     /// </summary>
     /// <param name="name">変換後の名前</param>
-    /// <param name="fallback">使える文字がない場合の名前</param>
     /// <returns>安全な識別子</returns>
-    private static string MakeSafeIdentifier(string name, string fallback) {
-        if (name.Length == 0) { return fallback; }
-
-        return char.IsDigit(name[0]) ? $"_{name}" : name;
-    }
+    private static string MakeSafeIdentifier(string name) => char.IsDigit(name[0]) ? $"_{name}" : name;
 }

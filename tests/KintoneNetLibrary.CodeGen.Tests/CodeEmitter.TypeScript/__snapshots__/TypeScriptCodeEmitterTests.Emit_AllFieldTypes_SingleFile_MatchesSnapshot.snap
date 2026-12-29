@@ -52,7 +52,8 @@ export interface App10 {
   /** グループ (FieldCode: groups) */
   groups: KintoneGroup[];
   /** 請求番号 (FieldCode: 請求番号) */
-  請求番号: string;
+  // TODO: プロパティ名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。
+  [TODO_請求番号]: string;
   /** 明細 (FieldCode: items) */
   items: App10Items[];
 }
