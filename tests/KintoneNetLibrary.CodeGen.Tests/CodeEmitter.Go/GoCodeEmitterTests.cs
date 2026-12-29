@@ -117,6 +117,24 @@ public class GoCodeEmitterTests {
     }
 
     /// <summary>
+    /// 変換できないフィールド名が、型を残したままビルドエラーになる形で出力されること
+    /// </summary>
+    [Fact]
+    public void Emit_InvalidFieldName_EmitsPlaceholder() {
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            Fields = [Field("単価(税込)", "単価", KintoneFieldType.Number)],
+            SubTables = [new() { FieldCode = "受注明細", Label = "受注明細" }],
+        };
+
+        var result = Emit(schema, new GoEmitterOptions());
+
+        Assert.Contains("\t// TODO: ", result.MainModelCode);
+        Assert.Contains("\t[TODO_単価税込] *json.Number\n", result.MainModelCode);
+        Assert.Contains("\t[TODO_受注明細] []App10受注明細\n", result.MainModelCode);
+    }
+
+    /// <summary>
     /// 変換後の名前が重なるフィールドとサブテーブルに、別の名前が付くこと
     /// </summary>
     [Fact]

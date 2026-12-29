@@ -8,7 +8,9 @@ namespace KintoneNetLibrary.CodeGen.Application.Emitters;
 /// Go 用名前変換
 /// </summary>
 /// <remarks>
-/// Go では、大文字で始まる名前だけがパッケージの外から見える。日本語には大文字がないため、日本語で始まるフィールド名には "X" を付ける。
+/// Go では、大文字で始まる名前だけがパッケージの外から見えるため、名前テーブルの指定も含めて大文字で始まる名前にする。
+/// 漢字やカタカナを含むフィールド名は変換できないため、INVALID_FIELD_NAME を返す。
+/// 型名はファイル名にも使うため、変換できない場合も日本語のまま返す。
 /// </remarks>
 public class GoNameConverter : INameConverter, INameTableApplicable {
     private NameTable? _nameTable;
@@ -24,7 +26,6 @@ public class GoNameConverter : INameConverter, INameTableApplicable {
     /// <summary>
     /// 型名（PascalCase）に変換する
     /// </summary>
-    /// <remarks>メインの型名の後ろに付けて使うため、日本語で始まる名前にも "X" を付けない。</remarks>
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
     /// <param name="tableTemplate">変換テーブルのテンプレート用かどうか</param>
@@ -33,10 +34,10 @@ public class GoNameConverter : INameConverter, INameTableApplicable {
         var baseName = this.SelectBaseName(label, code);
         if (tableTemplate && !baseName.IsAscii()) { return string.Empty; }
 
-        var name = ToUpperFirst(IdentifierHelper.ToPascalName(baseName));
-        if (name.Length == 0) { return "Model"; }
+        var name = IdentifierHelper.ToPascalName(baseName);
+        if (name.Length == 0) { name = IdentifierHelper.KeepLettersAndDigits(baseName); }
 
-        return char.IsDigit(name[0]) ? $"X{name}" : name;
+        return name.Length == 0 ? "Model" : MakeSafeIdentifier(name);
     }
 
     /// <summary>
@@ -45,15 +46,13 @@ public class GoNameConverter : INameConverter, INameTableApplicable {
     /// <param name="label">ラベル</param>
     /// <param name="code">コード</param>
     /// <param name="tableTemplate">変換テーブルのテンプレート用かどうか。true の場合、日本語の名前は利用者が指定できるよう空文字を返す</param>
-    /// <returns>変換後のフィールド名</returns>
+    /// <returns>変換後のフィールド名。変換できない場合は INVALID_FIELD_NAME</returns>
     public string ToPropertyName(string label, string code, bool tableTemplate = false) {
         var baseName = this.SelectBaseName(label, code);
         if (tableTemplate && !baseName.IsAscii()) { return string.Empty; }
 
-        var name = ToUpperFirst(IdentifierHelper.ToPascalName(baseName));
-        if (name.Length == 0) { return "Field"; }
-
-        return char.IsUpper(name[0]) ? name : $"X{name}";
+        var name = IdentifierHelper.ToPascalName(baseName);
+        return name.Length == 0 ? IdentifierHelper.InvalidFieldName : MakeSafeIdentifier(name);
     }
 
     /// <summary>
@@ -68,9 +67,9 @@ public class GoNameConverter : INameConverter, INameTableApplicable {
     }
 
     /// <summary>
-    /// 先頭の文字を大文字にする
+    /// 数字で始まる名前に "X" を付ける
     /// </summary>
-    /// <param name="name">元の名前</param>
-    /// <returns>先頭を大文字にした名前</returns>
-    private static string ToUpperFirst(string name) => name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
+    /// <param name="name">変換後の名前</param>
+    /// <returns>安全な識別子</returns>
+    private static string MakeSafeIdentifier(string name) => char.IsDigit(name[0]) ? $"X{name}" : name;
 }

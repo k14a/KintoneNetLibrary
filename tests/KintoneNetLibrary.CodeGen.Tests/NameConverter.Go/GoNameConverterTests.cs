@@ -13,7 +13,7 @@ public class GoNameConverterTests {
     private readonly GoNameConverter _converter = new();
 
     /// <summary>
-    /// フィールドコードが 大文字で始まるフィールド名になること。日本語で始まる場合は、パッケージの外から見えるよう "X" が付くこと
+    /// フィールドコードが 大文字で始まるフィールド名になること。漢字やカタカナを含む場合は、変換できないことを表す名前になること
     /// </summary>
     [Theory]
     [InlineData("customer_name", "CustomerName")]
@@ -24,18 +24,18 @@ public class GoNameConverterTests {
     [InlineData("顧客", "Customer")]
     [InlineData("日時", "DateTime")]
     [InlineData("おなまえ", "Onamae")]
-    [InlineData("お客様番号", "Xお客様番号")]
-    [InlineData("単価(税込)", "X単価税込")]
-    [InlineData("メモ1", "Xメモ1")]
-    [InlineData("1次請け", "X1次請け")]
-    [InlineData("customer番号", "Customer番号")]
-    [InlineData("---", "Field")]
+    [InlineData("お客様番号", "INVALID_FIELD_NAME")]
+    [InlineData("単価(税込)", "INVALID_FIELD_NAME")]
+    [InlineData("メモ1", "INVALID_FIELD_NAME")]
+    [InlineData("1次請け", "INVALID_FIELD_NAME")]
+    [InlineData("customer番号", "INVALID_FIELD_NAME")]
+    [InlineData("---", "INVALID_FIELD_NAME")]
     public void ToPropertyName_ConvertsToExportedName(string code, string expected) {
         Assert.Equal(expected, this._converter.ToPropertyName("ラベル", code));
     }
 
     /// <summary>
-    /// フィールドコードが PascalCase の型名になること
+    /// フィールドコードが PascalCase の型名になること。漢字やカタカナを含む場合は、ファイル名にも使うため日本語のまま残すこと
     /// </summary>
     [Theory]
     [InlineData("line_items", "LineItems")]

@@ -53,7 +53,8 @@ type App10 struct {
 	// グループ (FieldCode: groups)
 	Groups []KintoneGroup
 	// 請求番号 (FieldCode: 請求番号)
-	X請求番号 string
+	// TODO: フィールド名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。
+	[TODO_請求番号] string
 	// 明細 (FieldCode: items)
 	Items []App10Items
 }

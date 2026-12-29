@@ -192,14 +192,22 @@ public class GoCodeEmitter(
         sb.Append($"// {name} は{IdentifierHelper.ToSingleLine(description)}\n");
         sb.Append($"type {name} struct {{\n");
         foreach (var (field, typeName) in fields) {
-            var fieldName = IdentifierHelper.MakeUnique(nameConverter.ToPropertyName(field.Label, field.FieldCode), fieldNames);
+            var fieldName = nameConverter.ToPropertyName(field.Label, field.FieldCode);
 
             sb.Append($"\t// {IdentifierHelper.ToSingleLine($"{field.Label} (FieldCode: {field.FieldCode})")}\n");
             if (field.Options.Count > 0) {
                 var choices = string.Join(", ", field.Options.OrderBy(o => o, StringComparer.Ordinal).Select(o => $"\"{o}\""));
                 sb.Append($"\t// Options: [{IdentifierHelper.ToSingleLine(choices)}]\n");
             }
-            sb.Append($"\t{fieldName} {typeName}\n");
+
+            // 変換できない名前は、利用者が修正する箇所が分かるよう、ビルドエラーになる形で出力する
+            if (fieldName == IdentifierHelper.InvalidFieldName) {
+                sb.Append("\t// TODO: フィールド名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。\n");
+                sb.Append($"\t{IdentifierHelper.ToInvalidFieldPlaceholder(field.FieldCode)} {typeName}\n");
+                continue;
+            }
+
+            sb.Append($"\t{IdentifierHelper.MakeUnique(fieldName, fieldNames)} {typeName}\n");
         }
         sb.Append("}\n");
 
