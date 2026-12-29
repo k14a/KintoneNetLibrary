@@ -194,11 +194,9 @@ public class CSharpCodeEmitter(
 
         // 変換失敗（"_"）を検知
         if (propName == "_") {
-            // ビルドエラーを確実に起こす名前に置換
-            propName = $"__PropertyNameConversionFailed_{field.FieldCode}__";
-
-            // TODO コメントを挿入
-            sb.AppendLine("    // TODO: プロパティ名の変換に失敗しました。修正してください。");
+            // 利用者が修正する箇所が分かるよう、ビルドエラーにする
+            propName = IdentifierHelper.ToInvalidName(field.FieldCode);
+            sb.AppendLine(IdentifierHelper.ToCSharpErrorDirective(field.FieldCode));
 
             // ログ出力
             this._logger?.LogWarning("プロパティの生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}", field.Label, field.FieldCode);
@@ -236,13 +234,15 @@ public class CSharpCodeEmitter(
         // 単数形のプロパティ名（NameTable 優先）
         var propNameSingular = this._converter!.ToPropertyName(schema.Label, schema.FieldCode, true);
 
-        // fallback: "_" の場合は SubTable prefix を付ける
-        if (propNameSingular == "_") {
-            propNameSingular = $"SubTable_{schema.FieldCode}";
-        }
-
         // Humanizer で複数形化
         var propNamePlural = propNameSingular.Pluralize();
+
+        // 変換失敗（"_"）の場合は、利用者が修正する箇所が分かるよう、ビルドエラーにする
+        if (propNameSingular == "_") {
+            propNamePlural = IdentifierHelper.ToInvalidName(schema.FieldCode);
+            sb.AppendLine(IdentifierHelper.ToCSharpErrorDirective(schema.FieldCode));
+            this._logger?.LogWarning("サブテーブルのプロパティの生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}", schema.Label, schema.FieldCode);
+        }
 
         // XML コメント
         sb.AppendLine(this._xml.BuildForSubTable(schema));

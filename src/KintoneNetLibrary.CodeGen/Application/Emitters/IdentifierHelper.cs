@@ -56,10 +56,26 @@ internal static class IdentifierHelper {
     /// <summary>
     /// 名前に変換できないフィールドの、フィールド名の代わりに出力する文字列を作る
     /// </summary>
-    /// <remarks>利用者が修正する箇所をビルドエラーで分かるように、TypeScript でも Go でもエラーになる書き方にする。</remarks>
+    /// <remarks>利用者が修正する箇所をビルドエラーで分かるように、TypeScript、Go、Python のどれでもエラーになる書き方にする。</remarks>
     /// <param name="fieldCode">フィールドコード</param>
     /// <returns>ビルドエラーになる文字列（例: [TODO_顧客番号]）</returns>
-    public static string ToInvalidFieldPlaceholder(string fieldCode) => $"[TODO_{KeepLettersAndDigits(fieldCode)}]";
+    public static string ToInvalidFieldPlaceholder(string fieldCode) => $"[{ToInvalidName(fieldCode)}]";
+
+    /// <summary>
+    /// 名前に変換できないフィールドの、仮の名前を作る
+    /// </summary>
+    /// <param name="fieldCode">フィールドコード</param>
+    /// <returns>仮の名前（例: TODO_顧客番号）</returns>
+    public static string ToInvalidName(string fieldCode) => $"TODO_{KeepLettersAndDigits(fieldCode)}";
+
+    /// <summary>
+    /// プロパティ名に変換できないことを利用者に伝える、C# の #error ディレクティブを作る
+    /// </summary>
+    /// <remarks>仮の名前は C# の識別子として有効で、それだけではビルドが通るため、#error で該当する行をエラーにする。</remarks>
+    /// <param name="fieldCode">フィールドコード</param>
+    /// <returns>#error ディレクティブ</returns>
+    public static string ToCSharpErrorDirective(string fieldCode)
+        => $"#error プロパティ名に変換できませんでした。{ToInvalidName(fieldCode)} を英数字の名前に修正してこの行を削除するか、名前テーブルで指定してください。(フィールドコード: {ToSingleLine(fieldCode)})";
 
     /// <summary>
     /// 使用済みの名前と重ならない名前を返し、使用済みに加える

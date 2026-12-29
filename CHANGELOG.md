@@ -16,6 +16,10 @@
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、TypeScript の型定義（値だけを持つ `interface`）の出力に対応（#68）。README には対応言語として記載していたが、これまでは例外になっていた
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、Go の構造体（値だけを持つ `struct`）の出力に対応（#69）。パッケージ名は `GoEmitterOptions.PackageName`（kmodel は `go.packageName`）で指定する
 
+### Changed
+
+- **KintoneNetLibrary.CodeGen** と **kmodel** の C# と Python の出力で、フィールドコードを英数字の名前に変換できない場合に、該当する行でエラーになるように変更（#72）。これまではビルドや実行がエラーにならず、修正が必要な箇所に気付けなかった。C# は `#error`、Python は `[TODO_顧客番号]: str` の形で出力する。C# では、`SubTable_受注明細` のように補っていたサブテーブルのプロパティ名も対象になる。生成し直してエラーになった場合は、名前を修正するか、名前テーブルで指定すること。生成済みのファイルには影響しない
+
 ---
 
 ## [1.0.0] – 2026-12-27
