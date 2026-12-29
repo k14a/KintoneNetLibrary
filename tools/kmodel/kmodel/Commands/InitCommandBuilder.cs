@@ -112,7 +112,11 @@ kmodel init --lang TypeScript
                 generate.Python.UseTypeHint = true;
                 break;
 
-                // TypeScript は固有のオプションがなく、Go / Java は未実装のため、共通オプションのみ設定
+            case GenerateLanguages.Go:
+                generate.Go.PackageName = "kintonemodels";
+                break;
+
+                // TypeScript は固有のオプションがなく、Java は未実装のため、共通オプションのみ設定
         }
 
         config.Generates.Add(generate);

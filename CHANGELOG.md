@@ -14,6 +14,7 @@
 - Kintone API の追加機能に対応する予定の項目
 - 型変換辞書の拡張（予定）
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、TypeScript の型定義（値だけを持つ `interface`）の出力に対応（#68）。README には対応言語として記載していたが、これまでは例外になっていた
+- **KintoneNetLibrary.CodeGen** と **kmodel** で、Go の構造体（値だけを持つ `struct`）の出力に対応（#69）。パッケージ名は `GoEmitterOptions.PackageName`（kmodel は `go.packageName`）で指定する
 
 ---
 

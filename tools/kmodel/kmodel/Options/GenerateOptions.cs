@@ -58,6 +58,11 @@ public class GenerateOptions {
     /// Python 固有オプション
     /// </summary>
     public PythonOptions Python { get; set; } = new();
+
+    /// <summary>
+    /// Go 固有オプション
+    /// </summary>
+    public GoOptions Go { get; set; } = new();
     #endregion // <<言語固有オプション>>
 
     #region <<ファイル出力>>

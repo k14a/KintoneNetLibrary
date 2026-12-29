@@ -169,11 +169,38 @@ public class EmitterOptionsConverterTests {
     }
 
     // ---------------------------------------------------------------
+    // Go
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public void ConvertToEmitterOptions_Goのとき_プロパティが引き継がれる() {
+        var options = new GenerateOptions {
+            AppId = 456,
+            GenerateLanguage = GenerateLanguages.Go,
+            ClassName = "MyModel",
+            GenerateEnums = true,
+            SplitSubTableFiles = false,
+            SplitHelperFiles = false,
+            HeaderComment = "// test",
+            Go = new GoOptions { PackageName = "orders" },
+        };
+
+        var result = Assert.IsType<GoEmitterOptions>(this._converter.ConvertToEmitterOptions(options));
+
+        Assert.Equal("MyModel", result.MainClassName);
+        Assert.True(result.GenerateEnums);
+        Assert.False(result.SplitSubTableFiles);
+        Assert.False(result.SplitHelperFiles);
+        Assert.Equal("// test", result.HeaderComment);
+        Assert.Equal(".go", result.FileExtension);
+        Assert.Equal("orders", result.PackageName);
+    }
+
+    // ---------------------------------------------------------------
     // 未サポート言語
     // ---------------------------------------------------------------
 
     [Theory]
-    [InlineData(GenerateLanguages.Go)]
     [InlineData(GenerateLanguages.Java)]
     public void ConvertToEmitterOptions_未サポート言語のとき_NotSupportedExceptionをスローする(GenerateLanguages language) {
         var options = new GenerateOptions {

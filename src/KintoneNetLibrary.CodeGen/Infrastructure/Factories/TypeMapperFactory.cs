@@ -19,6 +19,7 @@ public class TypeMapperFactory() : ITypeMapperFactory {
             GenerateLanguages.CSharp => new CSharpTypeMapper(),
             GenerateLanguages.Python => new PythonTypeMapper(),
             GenerateLanguages.TypeScript => new TypeScriptTypeMapper(),
+            GenerateLanguages.Go => new GoTypeMapper(),
             _ => throw new NotSupportedException($"対応していない言語です: {lang}")
         };
     }
