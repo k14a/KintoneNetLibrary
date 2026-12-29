@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using KintoneNetLibrary.CodeGen.Domain.Enums;
 using kmodel.Options;
 
@@ -13,7 +14,8 @@ public class GenerateConfig {
     /// <summary>APIトークン</summary>
     public string ApiToken { get; set; } = string.Empty;
 
-    /// <summary>列挙型を生成するか</summary>
+    /// <summary>列挙型を生成するか（未実装のため、init が作る設定ファイルには出力しない）</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool GenerateEnums { get; set; }
 
     /// <summary>生成言語</summary>

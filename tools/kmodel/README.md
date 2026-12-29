@@ -81,7 +81,6 @@ Java には、まだ対応していません。
 | **Code Generation** | Kintone のメタデータからモデルコードを複数言語で生成 |
 | **Language Options** | C#、Python、TypeScript、Go に対応 |
 | **Pure Mode** | フレームワーク依存なし（C#）の純粋なモデルクラスを生成 |
-| **Enum Generation** | ドロップダウン・ラジオボタンなどの選択肢を自動的に enum 化 |
 | **Namespace/Module** | 言語に応じたモジュール・名前空間の自動設定 |
 | **Name Table** | フィールドコードとプロパティ名の対応表でカスタムマッピングに対応 |
 | **Metadata Export** | 生のメタデータを JSON で出力（API 応答をそのまま保存） |
@@ -184,9 +183,6 @@ kmodel
       // 選択肢: CSharp, Python, TypeScript, Go（Java は未対応）
       "generateLanguage": "CSharp",
 
-      // 任意: 選択肢を enum として生成するか（デフォルト: false）
-      "generateEnums": false,
-
       // 任意: クラス名を固定（null で自動生成）
       "className": null,
 
@@ -253,7 +249,6 @@ kmodel
 | `appId` | int | 必須 | Kintone アプリID |
 | `apiToken` | string | 必須 | API トークン |
 | `generateLanguage` | string | `CSharp` | 生成言語 |
-| `generateEnums` | bool | false | 選択肢を enum 化 |
 | `splitSubTableFiles` | bool | true | サブテーブルを別ファイルに分割 |
 | `splitHelperFiles` | bool | true | 補助クラスを別ファイルに分割 |
 | `className` | string? | null | クラス名（null で自動生成） |
@@ -442,11 +437,8 @@ kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_
 
 ```
 Models/
-├── YourAppName.cs          # メインモデルクラス
-├── SubtableRecord.cs       # サブテーブル用クラス
-└── Enums/
-    ├── StatusField.cs      # ドロップダウン enum
-    └── CategoryField.cs
+├── App123.cs               # メインモデルクラス
+└── SubTableItems.cs        # テーブル（items）の行のクラス
 ```
 
 ### 例2: 複数アプリを一度に処理
