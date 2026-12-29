@@ -587,6 +587,26 @@ type App123 struct {
 - パッケージ名は、設定ファイルの `go.packageName` で指定します
 - 同じパッケージに複数のアプリを生成できます。補助の構造体が重複しないよう、`splitHelperFiles` は `true`（デフォルト）のままにしてください
 
+### 変換できないフィールドコードがある場合
+
+kmodel は、完全なコードではなく、単調で面倒な作業の代替を目指しています。漢字やカタカナだけのフィールドコードなど、英数字の名前に変換できないものがある場合は、修正する箇所が分かるよう、その行でエラーになる形で出力します。
+
+| 言語 | 出力 |
+|---|---|
+| C# | `#error プロパティ名に変換できませんでした。...` と、仮の名前（`TODO_顧客番号`） |
+| Python | `[TODO_顧客番号]: str` |
+| TypeScript | `[TODO_顧客番号]: string;` |
+| Go | `[TODO_顧客番号] string` |
+
+型はそのまま使えるため、名前を書き換えてください（C# は `#error` の行も削除します）。Python のエラーは、1回の実行で最初の1件だけが表示されます。
+
+フィールドが多い場合や、生成し直すことがある場合は、名前テーブルの利用をお勧めします。テンプレートを出力し、空欄の `Property` に名前を入力してから指定します。
+
+```bash
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang CSharp --export-name-table-template names.csv
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang CSharp --name-table names.csv --out-dir ./Models
+```
+
 ---
 
 ## Project Structure

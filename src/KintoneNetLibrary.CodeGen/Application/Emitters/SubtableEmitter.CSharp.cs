@@ -123,9 +123,9 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
 
         // 変換失敗（"_"）を検知
         if (propName == "_") {
-            propName = $"__PropertyNameConversionFailed_{field.FieldCode}__";
-
-            sb.AppendLine("    // TODO: サブテーブルのプロパティ名の変換に失敗しました。修正してください。");
+            // 利用者が修正する箇所が分かるよう、ビルドエラーにする
+            propName = IdentifierHelper.ToInvalidName(field.FieldCode);
+            sb.AppendLine(IdentifierHelper.ToCSharpErrorDirective(field.FieldCode));
 
             this._logger?.LogWarning(
                 "サブテーブルのプロパティ生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}",

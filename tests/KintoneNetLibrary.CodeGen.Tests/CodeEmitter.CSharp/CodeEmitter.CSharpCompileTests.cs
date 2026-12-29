@@ -73,6 +73,43 @@ public class CSharpCodeEmitterCompileTests {
     }
 
     /// <summary>
+    /// プロパティ名に変換できないフィールドとサブテーブルが、1件ずつ、フィールドコードを含むビルドエラーになること
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InvalidPropertyName_ReportsErrorForEachField(bool useLibrary) {
+        var result = Emit(useLibrary, false, CreateInvalidNameSchema());
+
+        var errors = Compile(result, useLibrary).GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+
+        // 関係のない行のエラーは出ない
+        Assert.All(errors, e => Assert.Equal("CS1029", e.Id));
+        Assert.Equal(4, errors.Count);
+        foreach (var code in new[] { "顧客番号", "単価(税込)", "受注明細", "商品番号" }) {
+            Assert.Single(errors, e => e.GetMessage().Contains($"(フィールドコード: {code})"));
+        }
+    }
+
+    /// <summary>
+    /// 変換できない名前を変換テーブルで指定すると、コンパイルできること
+    /// </summary>
+    [Fact]
+    public void InvalidPropertyName_WithNameTable_Compiles() {
+        var nameTable = new NameTable {
+            ["顧客番号"] = new() { Property = "CustomerNumber" },
+            ["単価(税込)"] = new() { Property = "UnitPrice" },
+            ["受注明細"] = new() { Property = "OrderItem" },
+            ["商品番号"] = new() { Property = "ItemNumber" },
+        };
+
+        var result = Emit(true, false, CreateInvalidNameSchema(), nameTable);
+
+        Assert.Empty(Compile(result, true).GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Contains("OrderItems { get; set; }", result.MainModelCode);
+    }
+
+    /// <summary>
     /// 生成したモデルで、ユーザー・グループ・組織選択とサブテーブルを含むレコードを読み込めること
     /// </summary>
     [Fact]
@@ -151,7 +188,7 @@ public class CSharpCodeEmitterCompileTests {
                     ]
                 },
                 new() {
-                    FieldCode = "履歴",
+                    FieldCode = "history",
                     Label = "履歴",
                     Fields = [new() { FieldCode = "memo", Label = "メモ", FieldType = KintoneFieldType.MultiLineText }]
                 }
@@ -160,9 +197,28 @@ public class CSharpCodeEmitterCompileTests {
     }
 
     /// <summary>
+    /// プロパティ名に変換できないフィールドとサブテーブルを含むスキーマを作成する
+    /// </summary>
+    private static KintoneAppSchema CreateInvalidNameSchema() => new() {
+        AppId = 1,
+        Fields = [
+            new() { FieldCode = "name", Label = "名前", FieldType = KintoneFieldType.SingleLineText },
+            new() { FieldCode = "顧客番号", Label = "顧客番号", FieldType = KintoneFieldType.SingleLineText },
+            new() { FieldCode = "単価(税込)", Label = "単価", FieldType = KintoneFieldType.Number },
+        ],
+        SubTables = [
+            new() {
+                FieldCode = "受注明細",
+                Label = "受注明細",
+                Fields = [new() { FieldCode = "商品番号", Label = "商品番号", FieldType = KintoneFieldType.SingleLineText }]
+            }
+        ]
+    };
+
+    /// <summary>
     /// 実際の部品を組み合わせてコードを生成する
     /// </summary>
-    private static GeneratedModelResult Emit(bool useLibrary, bool useRecord, KintoneAppSchema? schema = null) {
+    private static GeneratedModelResult Emit(bool useLibrary, bool useRecord, KintoneAppSchema? schema = null, NameTable? nameTable = null) {
         var mapperFactory = new TypeMapperFactory();
         var xml = new CSharpXmlCommentBuilder(NullLogger<CSharpXmlCommentBuilder>.Instance);
         var emitter = new CSharpCodeEmitter(
@@ -178,7 +234,10 @@ public class CSharpCodeEmitterCompileTests {
             UseKintoneNetLibrary = useLibrary
         };
 
-        return emitter.Emit(schema ?? CreateSchema(), options, new CSharpNameConverter());
+        var converter = new CSharpNameConverter();
+        if (nameTable is not null) { converter.LoadNameTable(nameTable); }
+
+        return emitter.Emit(schema ?? CreateSchema(), options, converter);
     }
 
     /// <summary>

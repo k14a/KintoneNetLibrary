@@ -186,6 +186,29 @@ public class PythonCodeEmitterTests {
     }
 
     /// <summary>
+    /// 変換できないフィールド名が、型を残したまま構文エラーになる形で出力されることをテストする。
+    /// </summary>
+    [Fact]
+    public void Emit_PythonModel_InvalidFieldNameEmitsPlaceholder() {
+        var emitter = new PythonCodeEmitter(new FakeTypeMapperFactory(), new FakeClock(), new FakeLogger());
+        var schema = new KintoneAppSchema {
+            AppId = 10,
+            AppName = "受注管理",
+            Fields = [
+                new() { FieldCode = "顧客番号", Label = "顧客番号", FieldType = KintoneFieldType.SingleLineText },
+                new() { FieldCode = "単価(税込)", Label = "単価", FieldType = KintoneFieldType.Number }
+            ],
+            SubTables = []
+        };
+
+        var code = emitter.Emit(schema, new PythonEmitterOptions(), new PythonNameConverter()).MainModelCode;
+
+        Assert.Contains("    [TODO_顧客番号]: str", code);
+        Assert.Contains("    [TODO_単価税込]: Decimal | None", code);
+        Assert.DoesNotContain("INVALID_FIELD_NAME", code);
+    }
+
+    /// <summary>
     /// 選択肢の並び順が、実行環境のカルチャに左右されず文字コード順になることをテストする。
     /// </summary>
     /// <param name="cultureName">実行時のカルチャ名</param>

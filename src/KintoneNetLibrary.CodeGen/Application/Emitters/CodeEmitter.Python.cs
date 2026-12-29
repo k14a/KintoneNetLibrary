@@ -27,7 +27,6 @@ public class PythonCodeEmitter(
     private readonly ITypeMapper _mapper = mapperFactory.Create(GenerateLanguages.Python);
     private readonly IDateTimeProvider _clock = clock ?? new SystemDateTimeProvider();
     private readonly ILogger<PythonCodeEmitter>? _logger = logger;
-    private readonly string _invalidFieldName = "INVALID_FIELD_NAME";
 
     /// <summary>
     /// 対応する生成言語
@@ -189,10 +188,10 @@ public class PythonCodeEmitter(
             sb.AppendLine($"    # Options: [{opts}]");
         }
 
-        // 変換失敗
-        if (propName == this._invalidFieldName) {
-            sb.AppendLine("    # TODO: フィールド名を変換できませんでした。手動で修正してください。");
-            sb.AppendLine($"    {propName}: {typeName}");
+        // 変換失敗（利用者が修正する箇所が分かるよう、構文エラーになる形で出力する）
+        if (propName == IdentifierHelper.InvalidFieldName) {
+            sb.AppendLine("    # TODO: フィールド名に変換できませんでした。[ ] ごと英数字の名前に修正するか、名前テーブルで指定してください。");
+            sb.AppendLine($"    {IdentifierHelper.ToInvalidFieldPlaceholder(field.FieldCode)}: {typeName}");
             sb.AppendLine();
             return;
         }
