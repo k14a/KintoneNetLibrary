@@ -88,22 +88,27 @@ internal class Program {
                 // Codeエミッターファクトリ
                 services.AddTransient<ICodeEmitter, CSharpCodeEmitter>();
                 services.AddTransient<ICodeEmitter, PythonCodeEmitter>();
+                services.AddTransient<ICodeEmitter, TypeScriptCodeEmitter>();
                 services.AddSingleton<ICodeEmitterFactory, CodeEmitterFactory>();
 
                 // NameConverterファクトリ
                 services.AddTransient<IMetadataConverter, MetadataConverter>();
                 services.AddTransient<INameConverter, CSharpNameConverter>();
                 services.AddTransient<INameConverter, PythonNameConverter>();
+                services.AddTransient<INameConverter, TypeScriptNameConverter>();
                 services.AddTransient<INameConverterFactory, NameConverterFactory>();
                 services.AddTransient<INameTableApplicable, CSharpNameConverter>();
                 services.AddTransient<INameTableApplicable, PythonNameConverter>();
+                services.AddTransient<INameTableApplicable, TypeScriptNameConverter>();
                 services.AddTransient<INameTableGenerator, NameTableGenerator>();
                 services.AddTransient<CSharpNameConverter>();
                 services.AddTransient<PythonNameConverter>();
+                services.AddTransient<TypeScriptNameConverter>();
 
                 // TypeMapperファクトリ
                 services.AddTransient<ITypeMapper, CSharpTypeMapper>();
                 services.AddTransient<ITypeMapper, PythonTypeMapper>();
+                services.AddTransient<ITypeMapper, TypeScriptTypeMapper>();
                 services.AddSingleton<ITypeMapperFactory, TypeMapperFactory>();
 
                 // KintoneNetLibrary 関連サービス
