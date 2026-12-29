@@ -26,11 +26,6 @@
                         "description": "Generate pure POCO models without Kintone-specific attributes.",
                         "default": false
                     },
-                    "generateEnums": {
-                        "type": "boolean",
-                        "description": "Generate enums for dropdown/multi-select fields.",
-                        "default": false
-                    },
                     "generateLanguage": {
                         "type": "string",
                         "description": "Programming language for model generation.",

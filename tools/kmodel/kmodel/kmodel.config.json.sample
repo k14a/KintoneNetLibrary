@@ -19,9 +19,6 @@
       // 選択肢: CSharp, Python, TypeScript, Go（Java は未対応）
       "generateLanguage": "CSharp",
 
-      // 任意: ドロップダウンなどの選択肢を enum として生成するか（デフォルト: false）
-      "generateEnums": false,
-
       // 任意: クラス名を固定したい場合に指定（null の場合はアプリ名から自動生成）
       "className": null,
 

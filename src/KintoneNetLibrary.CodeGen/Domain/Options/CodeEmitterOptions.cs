@@ -10,7 +10,7 @@ public abstract class CodeEmitterOptions {
     public string? MainClassName { get; set; }
 
     /// <summary>
-    /// 選択肢フィールドを enum として生成するか
+    /// 選択肢フィールドを enum として生成するか（未実装。指定しても出力は変わらない）
     /// </summary>
     public bool GenerateEnums { get; set; } = false;
 
