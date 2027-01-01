@@ -1,3 +1,1 @@
 #nullable enable
-KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.ValidateRequiredFields.get -> bool
-KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.ValidateRequiredFields.set -> void

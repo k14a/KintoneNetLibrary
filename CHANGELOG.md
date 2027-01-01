@@ -13,6 +13,15 @@
 
 - Kintone API の追加機能に対応する予定の項目
 - 型変換辞書の拡張（予定）
+
+---
+
+## [1.1.0] – 2027-01-01
+
+**KintoneNetLibrary.CodeGen** と **kmodel** の TypeScript と Go の出力、必須項目の検証などの機能を追加したバージョン。1.0.1 から更新しても、生成済みのファイルには影響しない。コードを生成し直す場合と、**kbackup** の終了コードを確認している場合は、「Changed」と「Fixed」を確認すること。
+
+### Added
+
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、TypeScript の型定義（値だけを持つ `interface`）の出力に対応（#68）。README には対応言語として記載していたが、これまでは例外になっていた
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、Go の構造体（値だけを持つ `struct`）の出力に対応（#69）。パッケージ名は `GoEmitterOptions.PackageName`（kmodel は `go.packageName`）で指定する
 - **KintoneNetLibrary.CodeGen** と **kmodel** の C# の出力で、kintone で必須に設定されているフィールドの属性に `IsRequired = true` を付けるように対応（#91）。テーブルの行のフィールドも対象。生成し直したモデルを `KintoneModelValidator.ValidateRequiredFields` や `TryValidateModelStructure` に渡している場合は、必須のフィールドが空のときにエラーになる。生成済みのファイルには影響しない
