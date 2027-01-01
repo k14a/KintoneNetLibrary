@@ -44,7 +44,16 @@ internal sealed class RestoreFixture : IDisposable {
         this.ApiMock
             .Setup(x => x.RawCreateAsync(It.IsAny<string>()))
             .ReturnsAsync("""{"ids": [1]}""");
+
+        this.SetupFields(1, "{}");
     }
+
+    /// <summary>
+    /// アプリのフィールド設定を設定します（リストア先のアプリ Id は 1）
+    /// </summary>
+    internal void SetupFields(int appId, string properties) => this.MetadataApiMock
+        .Setup(x => x.GetFieldsJsonAsync(It.IsAny<string>(), It.IsAny<string>(), appId))
+        .ReturnsAsync($$"""{"properties": {{properties}}, "revision": "1"}""");
 
     internal RestoreService CreateService() => new(
         this.SchemaProviderMock.Object,

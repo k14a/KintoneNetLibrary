@@ -156,28 +156,6 @@ public class FaultyStream : MemoryStream {
 }
 
 /// <summary>
-/// 常に0バイトを返す空ストリーム。
-/// </summary>
-public class EmptyStream : Stream {
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-
-    public override long Length => 0;
-    public override long Position { get => 0; set => throw new NotSupportedException(); }
-
-    public override void Flush() { }
-
-    public override int Read(byte[] buffer, int offset, int count) => 0;
-
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-
-    public override void SetLength(long value) => throw new NotSupportedException();
-
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-}
-
-/// <summary>
 /// 指定されたバイト数を読み込んだ後にストリームが切断されたかのようにIOExceptionをスローするストリーム。
 /// </summary>
 public class CutoffStream : Stream {

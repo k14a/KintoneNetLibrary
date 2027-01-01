@@ -2,7 +2,9 @@ using System.Text.Json;
 using KintoneNetLibrary.Backup.Application.DTOs;
 using KintoneNetLibrary.Backup.Domain.Enums;
 using KintoneNetLibrary.Backup.Tests.Helpers;
+using KintoneNetLibrary.Domain.Access;
 using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Infrastructure.Api;
 using Moq;
 using Xunit;
 
@@ -332,6 +334,190 @@ public class RestoreServiceTests {
 
         Assert.Empty(result.Errors);
         Assert.Equal(1, result.AddedRecords);
+    }
+
+    /// <summary>
+    /// 空（0 バイト）の添付ファイルも、どのモードでもそのままアップロードする
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.FullReplace)]
+    [InlineData(RestoreMode.Merge)]
+    [InlineData(RestoreMode.Upsert)]
+    public async Task RunRestoreAsync_UploadsEmptyFiles(RestoreMode mode) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithFileAndTable]);
+        foreach (var path in new[] { Path.Combine("File", "a.txt"), Path.Combine("RowFile", "11", "b.txt") }) {
+            var file = new FileInfo(Path.Combine(fixture.BackupDir.FullName, "files", "1", path));
+            file.Directory!.Create();
+            file.Create().Dispose();
+        }
+        SetupExistingRecord(fixture, "99");
+
+        // 空のファイルの扱いも確認するため、アップロードだけは実際の KintoneApi で行う
+        using var httpClient = new HttpClient(new UploadHandler());
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(x => x.CreateClient(It.IsAny<string>())).Returns(httpClient);
+        var api = new KintoneApi(new ApiTokenAccess("example.cybozu.com", "dummy-token"), 1, factory.Object);
+        fixture.ApiMock
+            .Setup(x => x.UploadFileAsync(It.IsAny<Stream>(), It.IsAny<string?>()))
+            .Returns((Stream stream, string? name) => api.UploadFileAsync(stream, name));
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal((1, 2), (result.AddedRecords, result.UploadedFiles));
+        fixture.ApiMock.Verify(x => x.RawCreateAsync(It.Is<string>(json => json.Contains("new-key") && !json.Contains("k1") && !json.Contains("k2"))), Times.Once);
+    }
+
+    /// <summary>
+    /// アップロードの要求に、常に同じ fileKey を返すハンドラー
+    /// </summary>
+    private sealed class UploadHandler : HttpMessageHandler {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage {
+                Content = new StringContent("""{"fileKey": "new-key"}""", System.Text.Encoding.UTF8, "application/json")
+            });
+    }
+
+    private const string RecordWithLookup = """{"$id": {"type": "__ID__", "value": "1"}, "Customer": {"type": "SINGLE_LINE_TEXT", "value": "C001"}}""";
+    private const string LookupFields = """{"Customer": {"type": "SINGLE_LINE_TEXT", "code": "Customer", "lookup": {"relatedApp": {"app": "2", "code": ""}, "relatedKeyField": "Code"}}}""";
+
+    /// <summary>
+    /// ルックアップの値を登録できない設定の場合は、どのモードでも、リストア先のレコードを変更せずに失敗する
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.FullReplace)]
+    [InlineData(RestoreMode.Merge)]
+    [InlineData(RestoreMode.Upsert)]
+    public async Task RunRestoreAsync_LookupKeyNotUnique_FailsWithoutChangingRecords(RestoreMode mode) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup]);
+        fixture.SetupFields(1, LookupFields);
+        fixture.SetupFields(2, """{"Code": {"type": "SINGLE_LINE_TEXT", "unique": false, "expression": ""}}""");
+        SetupExistingRecord(fixture, "99");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode));
+
+        AssertNothingWritten(fixture);
+        Assert.False(result.Success);
+        var error = Assert.Single(result.Errors);
+        Assert.Contains("フィールド Customer", error);
+        Assert.Contains("参照先アプリ 2 のコピー元のフィールド Code に、「値の重複を禁止する」を設定してください", error);
+    }
+
+    /// <summary>
+    /// ValidateOnly と DryRun でも、値を登録できないルックアップを知らせる
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task RunRestoreAsync_LookupKeyNotUnique_IsReportedWithoutRestoring(bool validateOnly, bool dryRun) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup]);
+        fixture.SetupFields(1, LookupFields);
+        fixture.SetupFields(2, """{"Code": {"type": "SINGLE_LINE_TEXT", "unique": false}}""");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(dryRun: dryRun, validateOnly: validateOnly));
+
+        Assert.Contains("Customer", Assert.Single(result.Errors));
+        AssertNothingWritten(fixture);
+    }
+
+    /// <summary>
+    /// コピー元のフィールドの設定によって、リストアできるかどうかが決まる
+    /// </summary>
+    [Theory]
+    [InlineData("""{"Code": {"type": "SINGLE_LINE_TEXT", "unique": true, "expression": ""}}""", true)]
+    [InlineData("""{"Code": {"type": "NUMBER", "unique": true}}""", true)]
+    [InlineData("""{"Code": {"type": "RECORD_NUMBER"}}""", true)]
+    [InlineData("""{"Code": {"type": "SINGLE_LINE_TEXT", "unique": true, "expression": "A & B"}}""", false)]
+    [InlineData("""{"Code": {"type": "CALC"}}""", false)]
+    [InlineData("""{"Other": {"type": "SINGLE_LINE_TEXT", "unique": true}}""", false)]
+    public async Task RunRestoreAsync_ChecksLookupKeyField(string relatedFields, bool expected) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup]);
+        fixture.SetupFields(1, LookupFields);
+        fixture.SetupFields(2, relatedFields);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Equal(expected, result.Success);
+        Assert.Equal(expected ? 1 : 0, result.AddedRecords);
+    }
+
+    /// <summary>
+    /// テーブル内のルックアップも確認する
+    /// </summary>
+    [Fact]
+    public async Task RunRestoreAsync_LookupInTable_FailsWithoutChangingRecords() {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles(["""{"$id": {"type": "__ID__", "value": "1"}, "Table": {"type": "SUBTABLE", "value": [{"id": "11", "value": {"Customer": {"type": "SINGLE_LINE_TEXT", "value": "C001"}}}]}}"""]);
+        fixture.SetupFields(1, """{"Table": {"type": "SUBTABLE", "fields": """ + LookupFields + "}}");
+        fixture.SetupFields(2, """{"Code": {"type": "SINGLE_LINE_TEXT", "unique": false}}""");
+        SetupExistingRecord(fixture, "99");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Contains("Customer", Assert.Single(result.Errors));
+        AssertNothingWritten(fixture);
+    }
+
+    /// <summary>
+    /// 参照先アプリの権限がない場合も、レコードを削除せずに失敗し、トークンの指定を促す
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunRestoreAsync_NoPermissionForRelatedApp_FailsWithoutChangingRecords(bool lookupIsNull) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup]);
+        fixture.SetupFields(1, lookupIsNull ? """{"Customer": {"type": "SINGLE_LINE_TEXT", "lookup": null}}""" : LookupFields);
+        fixture.MetadataApiMock
+            .Setup(x => x.GetFieldsJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 2))
+            .ThrowsAsync(new KintoneException("権限がありません"));
+        SetupExistingRecord(fixture, "99");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Contains("ApiToken", Assert.Single(result.Errors));
+        AssertNothingWritten(fixture);
+    }
+
+    /// <summary>
+    /// ルックアップに値があるレコードがなければ、参照先アプリの設定に関係なくリストアする
+    /// </summary>
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"\"")]
+    public async Task RunRestoreAsync_EmptyLookup_Restores(string value) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup.Replace("\"C001\"", value)]);
+        fixture.SetupFields(1, LookupFields);
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions());
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(1, result.AddedRecords);
+        fixture.MetadataApiMock.Verify(x => x.GetFieldsJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 2), Times.Never);
+    }
+
+    /// <summary>
+    /// 新しく作成するレコードがなければ、ルックアップの設定を理由に中止しない
+    /// </summary>
+    [Theory]
+    [InlineData(RestoreMode.Merge, 0)]
+    [InlineData(RestoreMode.Upsert, 1)]
+    public async Task RunRestoreAsync_LookupOnlyInExistingRecords_Continues(RestoreMode mode, int updated) {
+        using var fixture = new RestoreFixture();
+        fixture.WriteBackupFiles([RecordWithLookup]);
+        fixture.SetupFields(1, LookupFields);
+        fixture.SetupFields(2, """{"Code": {"type": "SINGLE_LINE_TEXT", "unique": false}}""");
+        SetupExistingRecord(fixture, "1");
+
+        var result = await fixture.CreateService().RunRestoreAsync(fixture.CreateOptions(mode: mode));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal((0, updated), (result.AddedRecords, result.UpdatedRecords));
     }
 
     /// <summary>

@@ -207,22 +207,33 @@ public partial class KintoneApiFileUploadTests {
     }
 
     /// <summary>
-    /// UploadFileAsync メソッドが空のストリームを受け取った場合に InvalidOperationException をスローすることを検証するテスト。
+    /// UploadFileAsync メソッドが空のファイルもアップロードすることを検証するテスト。
     /// </summary>
     [Fact]
-    public async Task UploadFileAsyncUsingEmptyStreamThrowsInvalidOperationException() {
-        using var emptyStream = new EmptyStream(); // Length == 0 のストリーム
+    public async Task UploadFileAsyncUsingEmptyStreamUploadsEmptyFile() {
+        using var emptyStream = new MemoryStream();
 
-        var httpClient = KintoneHttpTestHelper.CreateMockHttpClient(_ =>
-            throw new InvalidOperationException("このコードには到達しないはずです。"));
+        byte[]? uploaded = null;
+        string? fileName = null;
+        var httpClient = KintoneHttpTestHelper.CreateMockHttpClient(request => {
+            var part = Assert.Single(Assert.IsType<MultipartFormDataContent>(request.Content));
+            uploaded = part.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+            fileName = part.Headers.ContentDisposition?.FileName;
+            return new HttpResponseMessage(HttpStatusCode.OK) {
+                Content = new StringContent("""{"fileKey": "empty-key"}""", Encoding.UTF8, "application/json")
+            };
+        });
 
         var factory = new Mock<IHttpClientFactory>();
         factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(httpClient);
 
         var api = new KintoneApi(new ApiTokenAccess("dummyAppId", "dummyToken"), 123, factory.Object);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            api.UploadFileAsync(emptyStream, "empty.txt"));
+        var fileKey = await api.UploadFileAsync(emptyStream, "empty.txt");
+
+        Assert.Equal("empty-key", fileKey);
+        Assert.Empty(uploaded!);
+        Assert.Equal("empty.txt", fileName);
     }
 
     /// <summary>
