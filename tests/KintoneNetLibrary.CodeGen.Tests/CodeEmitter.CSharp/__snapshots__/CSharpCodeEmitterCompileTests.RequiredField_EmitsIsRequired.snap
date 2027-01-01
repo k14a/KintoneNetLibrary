@@ -1,0 +1,62 @@
+﻿using System;
+using System.Collections.Generic;
+using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Domain.Access;
+using KintoneNetLibrary.Domain.Enums;
+
+namespace KintoneNetLibrary.Generated;
+
+public partial class SampleModel : KintoneModelBase<SampleModel>
+{
+    /// <summary>
+    /// 会社名
+    /// </summary>
+    [KintoneItem(FieldCode = "company_name", FieldType = KintoneFieldType.SingleLineText, IsRequired = true)]
+    public string CompanyName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 備考
+    /// </summary>
+    [KintoneItem(FieldCode = "note", FieldType = KintoneFieldType.MultiLineText)]
+    public string? Note { get; set; }
+
+    /// <summary>
+    /// タグ
+    /// </summary>
+    [KintoneItem(FieldCode = "tags", FieldType = KintoneFieldType.CheckBox, IsRequired = true)]
+    public List<string> Tags { get; set; } = new();
+
+    /// <summary>
+    /// サブテーブル: 明細
+    /// </summary>
+    [KintoneItem(FieldCode = "details", FieldType = KintoneFieldType.SubTable)]
+    public List<SubTableDetails> Details { get; set; } = new();
+
+}
+
+using System;
+using System.Collections.Generic;
+using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Domain.Access;
+using KintoneNetLibrary.Domain.Enums;
+
+namespace KintoneNetLibrary.Generated;
+
+    /// <summary>
+    /// サブテーブル: 明細
+    /// </summary>
+public partial class SubTableDetails : KintoneSubTableBase
+{
+    /// <summary>
+    /// 商品
+    /// </summary>
+    [KintoneItem(FieldCode = "item", FieldType = KintoneFieldType.SingleLineText, IsRequired = true)]
+    public string Item { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 単価
+    /// </summary>
+    [KintoneItem(FieldCode = "price", FieldType = KintoneFieldType.Number)]
+    public decimal? Price { get; set; }
+
+}

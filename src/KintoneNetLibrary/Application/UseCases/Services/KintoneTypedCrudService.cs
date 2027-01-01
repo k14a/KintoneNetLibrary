@@ -29,6 +29,11 @@ public class KintoneTypedCrudService<T>(
     private readonly JsonSerializerOptions _jsonOptions = jsonOptions ?? DefaultJsonOptions.Default;
     private readonly KintoneExecutionOptions _execOptions = executionOptions?.Value ?? new KintoneExecutionOptions();
 
+    /// <summary>
+    /// 必須項目の検証の例外メッセージに載せる、レコードの最大件数
+    /// </summary>
+    private const int MaxRequiredFieldErrorLines = 50;
+
     private static readonly Action<ILogger, string, Exception?> _logInfo =
         LoggerMessage.Define<string>(LogLevel.Information, new EventId(5001), "{Message}");
     private static readonly Action<ILogger, string, Exception?> _logWarn =
@@ -44,6 +49,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>作成結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> CreateAsync(IList<T> records, bool enableSingleRetryOnError = false) {
         await RunBeforeCreateHooksAsync(records);
+        this.EnsureRequiredFields(records, createTargets: records, updateTargets: []);
         var result = await this.CreateCoreAsync(records, enableSingleRetryOnError);
         await RunAfterCreateHooksAsync(result.Succeeded);
         return result;
@@ -230,6 +236,7 @@ public class KintoneTypedCrudService<T>(
     /// <returns>更新結果を含むKintoneWriteResultオブジェクト</returns>
     public async Task<KintoneWriteResult<T>> UpdateAsync(IList<T> records, bool enableSingleRetryOnError = false) {
         await RunBeforeUpdateHooksAsync(records);
+        this.EnsureRequiredFields(records, createTargets: [], updateTargets: records);
         var result = await this.UpdateCoreAsync(records, enableSingleRetryOnError);
         await RunAfterUpdateHooksAsync(result.Succeeded);
         return result;
@@ -463,6 +470,7 @@ public class KintoneTypedCrudService<T>(
             // 一部だけ書き込んだ状態で止まらないよう、送信前のフックはすべて先に、書き込み後のフックはすべて最後に実行する
             await RunBeforeCreateHooksAsync(createTargets);
             await RunBeforeUpdateHooksAsync(updateTargets);
+            this.EnsureRequiredFields(records, createTargets, updateTargets);
             var created = new List<T>();
             var updated = new List<T>();
 
@@ -510,6 +518,7 @@ public class KintoneTypedCrudService<T>(
             // 一部だけ書き込んだ状態で止まらないよう、送信前のフックはすべて先に、書き込み後のフックはすべて最後に実行する
             await RunBeforeCreateHooksAsync(createTargets);
             await RunBeforeUpdateHooksAsync(updateTargets);
+            this.EnsureRequiredFields(records, createTargets, updateTargets);
             var created = new List<T>();
             var updated = new List<T>();
 
@@ -528,6 +537,7 @@ public class KintoneTypedCrudService<T>(
                         .ToList();
 
                     if (retryCandidates.Count != 0) {
+                        // 必須項目は登録の前に検証済み。送信を始めた後に例外で止めると登録の結果が失われるため、ここでは検証しない
                         await RunBeforeUpdateHooksAsync(retryCandidates);
                         var updateResult = await this.UpdateCoreAsync(retryCandidates, enableSingleRetryOnError);
                         updated.AddRange(updateResult.Succeeded);
@@ -597,6 +607,43 @@ public class KintoneTypedCrudService<T>(
         foreach (var record in records) {
             await record.RunAfterUpdateHookAsync();
         }
+    }
+
+    /// <summary>
+    /// 必須項目の検証が有効な場合に、すべてのレコードを検証します。送信前のフックで値を補う場合があるため、フックの後に呼び出します。
+    /// </summary>
+    /// <param name="records">呼び出し元から渡されたKintoneモデルのリスト（何件目かを示すために使う）</param>
+    /// <param name="createTargets">作成対象のKintoneモデルのリスト</param>
+    /// <param name="updateTargets">更新対象のKintoneモデルのリスト</param>
+    /// <exception cref="InvalidOperationException">必須項目が未設定のレコードがある場合にスローされます</exception>
+    private void EnsureRequiredFields(IList<T> records, IList<T> createTargets, IList<T> updateTargets) {
+        if (!this._execOptions.ValidateRequiredFields) { return; }
+
+        var creates = new HashSet<T>(createTargets, ReferenceEqualityComparer.Instance);
+        var updates = new HashSet<T>(updateTargets, ReferenceEqualityComparer.Instance);
+        var errors = new List<string>();
+
+        foreach (var (record, index) in records.Select((record, index) => (record, index))) {
+            var isUpdate = updates.Contains(record);
+            // 更新対象を特定できず、どちらにも含まれないレコードは送信されない
+            if (!isUpdate && !creates.Contains(record)) { continue; }
+
+            var missing = KintoneModelValidator.FindMissingRequiredFields(record, isUpdate);
+            if (missing.Count > 0) {
+                errors.Add($"{index + 1} 件目（{(isUpdate ? "更新" : "登録")}）: {string.Join("、", missing)}");
+            }
+        }
+
+        if (errors.Count == 0) { return; }
+
+        // 件数が多い場合に、メッセージが長くなりすぎないようにする
+        var lines = errors.Take(MaxRequiredFieldErrorLines).ToList();
+        if (errors.Count > lines.Count) {
+            lines.Add($"ほか {errors.Count - lines.Count} 件");
+        }
+
+        throw new InvalidOperationException(
+            $"必須項目が設定されていないレコードが {errors.Count} 件あるため、送信を中止しました。{Environment.NewLine}{string.Join(Environment.NewLine, lines)}");
     }
 
     /// <summary>

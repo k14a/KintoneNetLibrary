@@ -160,7 +160,9 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
     /// <param name="options">エミッターオプション</param>
     private void EmitAttributes(StringBuilder sb, KintoneFieldSchema field, CSharpEmitterOptions options) {
         if (options.UseKintoneNetLibrary) {
-            sb.AppendLine($"    [KintoneItem(FieldCode = \"{field.FieldCode}\", FieldType = KintoneFieldType.{field.FieldType})]");
+            // 必須でない場合は既定値のため、出力しない
+            var required = field.Required ? ", IsRequired = true" : "";
+            sb.AppendLine($"    [KintoneItem(FieldCode = \"{field.FieldCode}\", FieldType = KintoneFieldType.{field.FieldType}{required})]");
         }
     }
 }
