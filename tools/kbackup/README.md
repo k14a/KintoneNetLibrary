@@ -47,7 +47,7 @@ dotnet run --project src/KBackup.Cli/KBackup.Cli.csproj -- backup \
 | `--api-token` | | API トークン |
 | `--out-dir` | | バックアップ先の親ディレクトリ（デフォルト: `.`） |
 | `--split` | | ファイルあたりのレコード数（デフォルト: 500、最大: 500） |
-| `--query` | | レコードを絞り込むクエリ式 |
+| `--query` | | レコードを絞り込むクエリ式（`limit` と `offset` は指定できない） |
 | `--download-files` | | 添付ファイルをダウンロードするか（デフォルト: `true`） |
 | `--include-field-schema` | | フィールドスキーマを含めるか（デフォルト: `true`） |
 | `--overwrite` | | 既存ファイルを上書きするか（デフォルト: `false`） |

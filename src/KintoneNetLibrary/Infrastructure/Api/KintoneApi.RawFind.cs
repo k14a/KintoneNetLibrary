@@ -247,11 +247,19 @@ public partial class KintoneApi : IKintoneApi {
     /// <summary>
     /// クエリに一致する件数が <see cref="KintoneLimit"/> を超え、カーソルでの取得が必要かどうかを確認します
     /// </summary>
+    /// <remarks>
+    /// カーソルの作成では limit / offset を指定できません。limit がある場合は取得する件数が決まっているため、
+    /// 件数を確認せず、records.json で取得します。
+    /// </remarks>
     /// <param name="query">検索するクエリ文字列</param>
     /// <param name="fieldCodes">取得するフィールドコードのリスト</param>
     /// <returns>カーソルでの取得が必要な場合は true</returns>
-    /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
+    /// <exception cref="KintoneException">
+    /// Kintone API からのエラーが発生した場合と、offset だけを指定したクエリで、残りの件数が <see cref="KintoneLimit"/> を超える場合にスローされます
+    /// </exception>
     private async Task<bool> RequiresCursorAsync(string query, IList<string>? fieldCodes) {
+        if (KintoneQueryClause.HasLimit(query)) { return false; }
+
         // クエリに limit 1 を付け、totalCount だけを得る
         var json = await this.FetchRecordsAsync(
             KintoneRequestBuilder.BuildCountQuery(query),
@@ -259,7 +267,14 @@ public partial class KintoneApi : IKintoneApi {
             new Dictionary<string, string> { { "totalCount", "true" } });
 
         var result = JsonSerializer.Deserialize<RecordCountResponse>(json, this._jsonOptions) ?? new RecordCountResponse();
-        return result.TotalCount > KintoneLimit;
+        if (!KintoneQueryClause.HasOffset(query)) { return result.TotalCount > KintoneLimit; }
+
+        // limit を省略すると kintone は 100 件までしか返さないため、黙って欠けないように例外にする
+        if (result.TotalCount - KintoneQueryClause.GetOffset(query) > KintoneLimit) {
+            throw new KintoneException(
+                $"offset だけを指定したクエリでは、{KintoneLimit} 件を超えるレコードを取得できません。limit も指定してください（例: limit 500 offset 100）。");
+        }
+        return false;
     }
 
     /// <summary>
@@ -385,6 +400,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fields">取得するフィールドのリスト</param>
     /// <param name="size">1ページあたりの取得件数</param>
     /// <returns>取得したレコードのJSON文字列を書き込むストリーム</returns>
+    /// <exception cref="KintoneException">クエリに limit または offset が含まれる場合と、Kintone API からのエラーが発生した場合にスローされます</exception>
     public async IAsyncEnumerable<Stream> StreamCursorPagesAsync(string query, IList<string>? fields = null, int? size = null) {
         var cursorId = await this.CreateCursorAsync(query, fields, size);
 
@@ -400,6 +416,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fields">取得するフィールドのリスト</param>
     /// <param name="size">1ページあたりの取得件数</param>
     /// <returns>取得したレコードの JSON 要素の列挙</returns>
+    /// <exception cref="KintoneException">クエリに limit または offset が含まれる場合と、Kintone API からのエラーが発生した場合にスローされます</exception>
     public async IAsyncEnumerable<JsonElement> StreamRecordsAsync(string query, IList<string>? fields = null, int? size = null) {
         await foreach (var pageStream in this.StreamCursorPagesAsync(query, fields, size)) {
             // ページ JSON を Utf8JsonReader でパース
