@@ -11,6 +11,7 @@ using KintoneNetLibrary.Domain.Enums;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging.Abstractions;
+using Snapshooter.Xunit;
 
 namespace KintoneNetLibrary.CodeGen.Tests.CodeEmitter.CSharp;
 
@@ -150,6 +151,52 @@ public class CSharpCodeEmitterCompileTests {
 
         KintoneModelValidator.ValidateStructuredFields(model);
     }
+
+    /// <summary>
+    /// 必須のフィールドにだけ、メインのモデルとサブテーブルの行の両方で IsRequired が出力されること
+    /// </summary>
+    [Fact]
+    public void RequiredField_EmitsIsRequired() {
+        var result = Emit(useLibrary: true, useRecord: false, CreateRequiredSchema());
+
+        Assert.Empty(Compile(result, true).GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        // 先頭のコメントは生成日時を含むため、比較から除く
+        var mainCode = result.MainModelCode[result.MainModelCode.IndexOf("using System;", StringComparison.Ordinal)..];
+        Snapshot.Match(string.Join(Environment.NewLine, [mainCode, .. result.SubTableModels.Select(s => s.Code)]));
+    }
+
+    /// <summary>
+    /// KintoneNetLibrary を使わない場合は属性を出力しないため、IsRequired も出力されないこと
+    /// </summary>
+    [Fact]
+    public void RequiredField_WithoutLibrary_DoesNotEmitIsRequired() {
+        var result = Emit(useLibrary: false, useRecord: false, CreateRequiredSchema());
+
+        Assert.DoesNotContain("IsRequired", result.MainModelCode);
+        Assert.DoesNotContain("IsRequired", Assert.Single(result.SubTableModels).Code);
+    }
+
+    /// <summary>
+    /// 必須と必須でないフィールドを、メインとサブテーブルの両方に含むスキーマを作成する
+    /// </summary>
+    private static KintoneAppSchema CreateRequiredSchema() => new() {
+        AppId = 1,
+        Fields = [
+            new() { FieldCode = "company_name", Label = "会社名", FieldType = KintoneFieldType.SingleLineText, Required = true },
+            new() { FieldCode = "note", Label = "備考", FieldType = KintoneFieldType.MultiLineText },
+            new() { FieldCode = "tags", Label = "タグ", FieldType = KintoneFieldType.CheckBox, Required = true },
+        ],
+        SubTables = [
+            new() {
+                FieldCode = "details",
+                Label = "明細",
+                Fields = [
+                    new() { FieldCode = "item", Label = "商品", FieldType = KintoneFieldType.SingleLineText, Required = true },
+                    new() { FieldCode = "price", Label = "単価", FieldType = KintoneFieldType.Number },
+                ]
+            }
+        ]
+    };
 
     /// <summary>
     /// 各種のフィールドとサブテーブルを含むスキーマを作成する
