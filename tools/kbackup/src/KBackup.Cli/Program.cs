@@ -1,6 +1,7 @@
 using System.CommandLine;
 using KBackup.Cli;
 using KBackup.Cli.Commands;
+using KBackup.Cli.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -38,8 +39,9 @@ var root = new RootCommand("kbackup CLI tool") {
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("kbackup");
 
 try {
-    await root.Parse(args).InvokeAsync();
+    return await root.Parse(args).InvokeAsync();
 
 } catch (Exception ex) {
     logger.LogError(ex, "Unhandled exception occurred.");
+    return ExitCodes.Failure;
 }
