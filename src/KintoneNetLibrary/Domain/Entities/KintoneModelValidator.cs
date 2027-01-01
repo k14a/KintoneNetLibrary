@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Net.Mail;
 using System.Reflection;
 using KintoneNetLibrary.Domain.Enums;
+using KintoneNetLibrary.Domain.Interfaces;
 
 namespace KintoneNetLibrary.Domain.Entities;
 
@@ -245,6 +247,60 @@ public static class KintoneModelValidator {
                 throw new InvalidOperationException($"必須フィールド '{prop.Name}' の値が未設定です。");
             }
         }
+    }
+
+    /// <summary>
+    /// 送信する値が未設定の必須フィールドを、サブテーブルの行の中も含めてすべて取得します
+    /// </summary>
+    /// <remarks>
+    /// 公開している <see cref="ValidateRequiredFields{T}(T)"/> は、利用者への影響を避けるため判定を変えず、このメソッドと分けている
+    /// </remarks>
+    /// <param name="model">検証対象のモデル</param>
+    /// <param name="isUpdate">更新かどうか。更新では null を「値を変更しない」とみなし、未設定として扱わない</param>
+    /// <returns>未設定のフィールドを表す文字列のリスト</returns>
+    internal static List<string> FindMissingRequiredFields(object model, bool isUpdate) {
+        var missing = new List<string>();
+
+        foreach (var prop in model.GetType().GetProperties()) {
+            var attr = prop.GetCustomAttribute<KintoneItemAttribute>();
+            // 送信しないフィールドは対象外
+            if (attr == null || !attr.IsUpload) { continue; }
+
+            var fieldCode = attr.ResolveFieldCode(prop);
+            var value = prop.GetValue(model);
+
+            if (attr.IsRequired && IsMissingValue(value, allowNull: isUpdate)) {
+                missing.Add($"'{fieldCode}'");
+            }
+
+            if (attr.FieldType == KintoneFieldType.SubTable && value is IEnumerable<KintoneSubTableBase> rows) {
+                foreach (var (row, index) in rows.Select((row, index) => (row, index))) {
+                    // 行 Id がない行は新しい行として追加されるため、更新でも登録と同じ判定にする
+                    var isExistingRow = isUpdate && !string.IsNullOrEmpty(row.Id);
+                    missing.AddRange(FindMissingRequiredFields(row, isExistingRow).Select(field => $"'{fieldCode}' の {index + 1} 行目の {field}"));
+                }
+            }
+        }
+
+        return missing;
+    }
+
+    /// <summary>
+    /// 必須フィールドの値が未設定かどうかを、送信する値で判定します
+    /// </summary>
+    /// <param name="value">プロパティの値</param>
+    /// <param name="allowNull">null を許可するかどうか</param>
+    /// <returns>未設定の場合はtrue、それ以外はfalse</returns>
+    private static bool IsMissingValue(object? value, bool allowNull) {
+        // 値のない KintoneDateTime などは null として送信される
+        var sendValue = value is IKintoneFieldConverter converter ? converter.ToJson() : value;
+
+        return sendValue switch {
+            null => !allowNull,
+            string s => string.IsNullOrWhiteSpace(s),
+            IEnumerable items => !items.Cast<object?>().Any(),
+            _ => false
+        };
     }
 
     /// <summary>

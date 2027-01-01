@@ -16,6 +16,7 @@
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、TypeScript の型定義（値だけを持つ `interface`）の出力に対応（#68）。README には対応言語として記載していたが、これまでは例外になっていた
 - **KintoneNetLibrary.CodeGen** と **kmodel** で、Go の構造体（値だけを持つ `struct`）の出力に対応（#69）。パッケージ名は `GoEmitterOptions.PackageName`（kmodel は `go.packageName`）で指定する
 - **KintoneNetLibrary.CodeGen** と **kmodel** の C# の出力で、kintone で必須に設定されているフィールドの属性に `IsRequired = true` を付けるように対応（#91）。テーブルの行のフィールドも対象。生成し直したモデルを `KintoneModelValidator.ValidateRequiredFields` や `TryValidateModelStructure` に渡している場合は、必須のフィールドが空のときにエラーになる。生成済みのファイルには影響しない
+- 登録・更新の前に、必須項目（`IsRequired = true` のフィールド）が設定されているかを検証するオプション `KintoneExecutionOptions.ValidateRequiredFields` を追加（#92）。既定は `false` で、これまでと動作は変わらない。未設定の項目がある場合は、1 件も送信せずに、該当するレコードと項目をまとめた `InvalidOperationException` にする
 
 ### Changed
 
