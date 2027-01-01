@@ -53,12 +53,14 @@ public class BackupCommand : BaseCommand {
             // JSON 出力が指定された場合は最優先
             if (opts.JsonOutput) {
                 CommandUtils.PrintJson(result, opts.Pretty, opts.EscapeUnicode);
-                return;
+                return ExitCodes.FromResult(result);
             }
 
             // 色付き出力
             var useColor = CommandUtils.ShouldUseColor(opts.ColorMode);
             CommandUtils.PrintResult(result, useColor, "Backup");
+
+            return ExitCodes.FromResult(result);
         });
     }
 }
