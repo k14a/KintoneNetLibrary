@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using KintoneNetLibrary.Domain.Entities;
+using KintoneNetLibrary.Infrastructure.Helpers;
 
 namespace KintoneNetLibrary.Application.UseCases;
 
@@ -52,8 +53,8 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
                 ? this._conditions[0]
                 : string.Join(" and ", this._conditions.Select(WrapOrCondition));
 
-            // "offset" を単語として含むかをチェック
-            if (Regex.IsMatch(conditionPart, @"\boffset\b", RegexOptions.IgnoreCase)) {
+            // "offset" を単語として含むかをチェック（引用符で囲まれた値の中は対象にしない）
+            if (Regex.IsMatch(KintoneQueryClause.RemoveLiterals(conditionPart), @"\boffset\b", RegexOptions.IgnoreCase)) {
                 throw new KintoneException("'offset' は使用できません。カーソルAPIを利用してください。");
             }
 
