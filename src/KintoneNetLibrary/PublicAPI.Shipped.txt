@@ -160,6 +160,8 @@ KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.EnableSingleRetryOnError
 KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.KintoneExecutionOptions() -> void
 KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.MaxConcurrency.get -> int
 KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.MaxConcurrency.set -> void
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.ValidateRequiredFields.get -> bool
+KintoneNetLibrary.Domain.Common.KintoneExecutionOptions.ValidateRequiredFields.set -> void
 KintoneNetLibrary.Domain.Common.KintoneQueryValue
 KintoneNetLibrary.Domain.Converters.KintoneFieldTypeMapper
 KintoneNetLibrary.Domain.Entities.KintoneAccessBase

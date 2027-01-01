@@ -2,7 +2,7 @@
   <!-- src 以下のライブラリ（KintoneNetLibrary / CodeGen / Backup）で共通の設定 -->
   <PropertyGroup>
     <!-- パッケージとアセンブリのバージョンは、すべてこの値から決まる -->
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <!-- XML コメントをパッケージに含める -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- 省略可能な引数を持つオーバーロードの警告。既存の API が該当し、変更すると互換性を損なうため無効にする -->
