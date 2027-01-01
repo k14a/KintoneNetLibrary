@@ -18,6 +18,7 @@
 
 ### Changed
 
+- カーソルで取得するメソッド（`StreamCursorPagesAsync` / `StreamRecordsAsync` / 文字列のクエリを渡す `CreateCursorAsync`）と、バックアップのクエリに `limit` / `offset` を指定した場合に、リクエストを送る前に理由の分かる例外にするように変更（#82）。kintone のカーソルでは指定できない
 - `UploadFileAsync` で、空（0 バイト）のファイルもアップロードするように変更（#84）。これまでは `InvalidOperationException` になっていた
 - **KintoneNetLibrary.Backup** と **kbackup** のリストアで、ルックアップの「コピー元のフィールド」が「レコード番号」でも「値の重複を禁止する」を設定したフィールドでもない場合に、レコードを変更する前に中止するように変更。kintone の仕様で値を登録できず、`FullReplace` では全レコードを削除した後に失敗していたため。参照先アプリのフィールド設定も取得するため、API トークンには参照先アプリのトークンも必要（ルックアップの値の登録にも必要なもの）
 - **KintoneNetLibrary.CodeGen** と **kmodel** の出力で、ファイルの先頭のコメントから、直接編集しないように求める文を削除（#81）。生成したコードは、利用者が編集する前提のため。Go では `DO NOT EDIT.` の書式をやめたため、生成したファイルも静的解析などのツールの対象になる
@@ -29,6 +30,9 @@
 
 ### Fixed
 
+- `limit` を付けたクエリ（`KintoneQuery.Limit` を含む）で、条件に合うレコードが 101 件以上あるとエラーになる問題を修正（#82）。`limit` がある場合は、件数の確認とカーソルを使わずに取得する
+- `RawFindByQueryAsync` / `RawFindByQueryAsStreamAsync` に `offset` だけを付けたクエリを渡すと、残りのレコードが 100 件以下でも、条件に合うレコードが 101 件以上あるとエラーになる問題を修正（#82）。残りが 100 件を超える場合は、`limit` も指定するように伝える例外にする
+- 検索する値に `limit 10` や `offset` などの文字列が含まれる場合に、`limit` / `offset` の指定と誤って判定する問題を修正（#82）
 - **KintoneNetLibrary.Backup** と **kbackup** で、バックアップに空（0 バイト）の添付ファイルがあるとリストアが失敗し、`FullReplace` では全レコードを削除した後に止まる問題を修正（#84）
 - **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、`UseTypeHint` が `false` のとき、チェックボックスと複数選択が `str` になる問題を修正（#75）。`list[str]` で出力する
 - **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、数字で始まるフィールドコードが構文エラーになる問題を修正（#74）。`_2nd_name` のように `_` を付ける

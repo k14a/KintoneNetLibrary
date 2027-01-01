@@ -22,6 +22,8 @@ public class KintoneRequestBuilderCountQueryTests {
     [InlineData("status = \"done\" limit 10", "status = \"done\" limit 10")]
     [InlineData("status = \"done\" offset 20", "status = \"done\" offset 20")]
     [InlineData("status = \"done\" LIMIT 5 OFFSET 5", "status = \"done\" LIMIT 5 OFFSET 5")]
+    [InlineData("memo = \"limit 10\"", "memo = \"limit 10\" limit 1")]
+    [InlineData("memo = \"a\\\" offset 5\"", "memo = \"a\\\" offset 5\" limit 1")]
     public void BuildCountQueryAppendsLimitOnlyWhenNoLimitOrOffset(string? query, string expected) {
         Assert.Equal(expected, KintoneRequestBuilder.BuildCountQuery(query));
     }

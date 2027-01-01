@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using KintoneNetLibrary.Domain.Common;
 using KintoneNetLibrary.Domain.Entities;
 
@@ -210,17 +209,12 @@ public static class KintoneRequestBuilder {
             return "limit 1";
         }
 
-        if (LimitOrOffsetPattern.IsMatch(query)) {
+        if (KintoneQueryClause.HasLimit(query) || KintoneQueryClause.HasOffset(query)) {
             return query;
         }
 
         return $"{query.TrimEnd()} limit 1";
     }
-
-    /// <summary>
-    /// クエリ中の limit 句・offset 句を検出する正規表現
-    /// </summary>
-    private static readonly Regex LimitOrOffsetPattern = new(@"\b(limit|offset)\s+\d+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// レコード取得（records.json）の URI のクエリ文字列を、POST（X-HTTP-Method-Override: GET）用の JSON ボディに変換します。

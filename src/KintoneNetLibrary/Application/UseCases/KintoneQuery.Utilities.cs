@@ -14,12 +14,10 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// </summary>
     /// <remarks>
     /// このメソッドは、クエリの結果の最大件数を設定します。
-    /// Kintone のクエリでは、最大件数は 1000 件まで設定できます。
+    /// kintone の仕様で、指定できるのは 500 件までです。超える値を指定すると、検索時に kintone のエラーになります。
     /// </remarks>
     /// <param name="limit">取得する最大件数</param>
     /// <returns>KintoneQuery インスタンス</returns>
-    /// <exception cref="ArgumentOutOfRangeException">limit が 1 未満または 1000 を超える場合にスローされます。</exception>
-    /// <exception cref="KintoneException">Kintone の制限により、limit が 1000 を超える場合にスローされます。</exception>
     public KintoneQuery<T> Limit(int limit) {
         this._limit = limit;
         return this;
@@ -144,7 +142,7 @@ public partial class KintoneQuery<T> where T : KintoneModelBase<T>, new() {
     /// <returns>OR を含む場合は括弧で囲んだ条件、含まない場合は元の条件</returns>
     private static string WrapOrCondition(string condition) {
         // 文字列値の中の or を誤検出しないよう、引用符で囲まれた値を除いてから判定する
-        var withoutLiterals = Regex.Replace(condition, @"""(?:\\.|[^""\\])*""", "\"\"", RegexOptions.Singleline);
+        var withoutLiterals = KintoneQueryClause.RemoveLiterals(condition);
         return Regex.IsMatch(withoutLiterals, @"\bor\b", RegexOptions.IgnoreCase) ? $"({condition})" : condition;
     }
 
