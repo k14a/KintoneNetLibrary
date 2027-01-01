@@ -29,6 +29,7 @@ public sealed class BackupOptions {
     /// <summary>
     /// クエリ文字列
     /// NULL の場合、全レコードを取得します
+    /// カーソルで取得するため、limit と offset は指定できません
     /// </summary>
     public string? Query { get; init; }
 

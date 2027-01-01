@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using KintoneNetLibrary.Application.Interfaces;
 using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Infrastructure.Converters;
+using KintoneNetLibrary.Infrastructure.Helpers;
 using KintoneNetLibrary.Infrastructure.Internal;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,12 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fields">取得するフィールドのリスト</param>
     /// <param name="size">取得する件数</param>
     /// <returns>作成されたカーソルのId</returns>
-    public Task<string> CreateCursorAsync(string query, IList<string>? fields = null, int? size = null) {
+    /// <exception cref="KintoneException">クエリに limit または offset が含まれる場合と、カーソル作成に失敗した場合にスローされます</exception>
+    public async Task<string> CreateCursorAsync(string query, IList<string>? fields = null, int? size = null) {
+        if (KintoneQueryClause.HasLimit(query) || KintoneQueryClause.HasOffset(query)) {
+            throw new KintoneException("カーソルで取得する場合は、クエリに limit と offset を指定できません（kintone の仕様）。検索条件で絞り込んでください。");
+        }
+
         var body = new Dictionary<string, object> {
             { "app", this._appId },
             { "query", query }
@@ -47,7 +53,7 @@ public partial class KintoneApi : IKintoneApi {
             body["size"] = size.Value;
         }
 
-        return this.CreateCursorAsync(body);
+        return await this.CreateCursorAsync(body);
     }
 
     /// <summary>
