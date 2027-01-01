@@ -13,9 +13,6 @@ public class GenerateConfig {
     /// <summary>APIトークン</summary>
     public string ApiToken { get; set; } = string.Empty;
 
-    /// <summary>列挙型を生成するか</summary>
-    public bool GenerateEnums { get; set; }
-
     /// <summary>生成言語</summary>
     public GenerateLanguages GenerateLanguage { get; set; } = GenerateLanguages.CSharp;
 
@@ -37,6 +34,9 @@ public class GenerateConfig {
     /// <summary>Python 固有オプション</summary>
     public PythonOptions Python { get; set; } = new();
 
+    /// <summary>Go 固有オプション</summary>
+    public GoOptions Go { get; set; } = new();
+
     /// <summary>ファイル出力オプション</summary>
     public FileWriterOptions FileWriter { get; set; } = new();
 
@@ -55,7 +55,6 @@ public class GenerateConfig {
     public GenerateOptions ToOptions() => new() {
         AppId = this.AppId,
         ApiToken = this.ApiToken,
-        GenerateEnums = this.GenerateEnums,
         GenerateLanguage = this.GenerateLanguage,
         SplitSubTableFiles = this.SplitSubTableFiles,
         SplitHelperFiles = this.SplitHelperFiles,
@@ -63,6 +62,7 @@ public class GenerateConfig {
         ClassName = this.ClassName,
         CSharp = this.CSharp,
         Python = this.Python,
+        Go = this.Go,
         FileWriter = this.FileWriter,
         FieldsFile = this.FieldsFile,
         ExportNameTableTemplate = this.ExportNameTableTemplate,

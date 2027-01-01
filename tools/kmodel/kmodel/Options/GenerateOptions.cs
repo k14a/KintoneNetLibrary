@@ -18,11 +18,6 @@ public class GenerateOptions {
     public string ApiToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// 列挙型を生成するか
-    /// </summary>
-    public bool GenerateEnums { get; set; }
-
-    /// <summary>
     /// 生成言語
     /// </summary>
     public GenerateLanguages GenerateLanguage { get; set; } = GenerateLanguages.CSharp;
@@ -58,6 +53,11 @@ public class GenerateOptions {
     /// Python 固有オプション
     /// </summary>
     public PythonOptions Python { get; set; } = new();
+
+    /// <summary>
+    /// Go 固有オプション
+    /// </summary>
+    public GoOptions Go { get; set; } = new();
     #endregion // <<言語固有オプション>>
 
     #region <<ファイル出力>>

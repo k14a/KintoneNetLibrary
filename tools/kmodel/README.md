@@ -1,6 +1,6 @@
 # kmodel
 
-Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript、Go、Java）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
+Kintone の metadata.json / fields.json をシームレスに扱う CLI ツール。複数の言語（C#、Python、TypeScript、Go）へのコード生成、raw metadata のエクスポート、メタデータの差分検出を支援します。
 
 ---
 
@@ -25,7 +25,7 @@ Kintone の metadata.json / fields.json をシームレスに扱う CLI ツー�
 
 **kmodel** は、Kintone の API から取得したメタデータを活用し、以下の処理を自動化する CLI ツールです：
 
-- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript、Go、Java のモデルコードを生成
+- **複数言語へのコード自動生成**: Kintone のアプリスキーマから、C#、Python、TypeScript、Go のモデルコードを生成
 - **Raw Metadata Export**: Kintone API から取得したメタデータを JSON 形式で保存
 - **Metadata Diff**: 異なるバージョンのメタデータを比較し、変更内容を可視化
 - **一括処理**: `kmodel.config.json` で複数アプリの設定を一元管理
@@ -39,7 +39,12 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 - Python
 - TypeScript
 - Go
-- Java
+
+Java には、まだ対応していません。
+
+**想定する使い方**:
+
+kmodel は、モデルを最初に作成するときの手助けを目的としています。生成したコードを、kintone の最新の状態に同期させる使い方は想定していません。生成した後に kintone へ追加したフィールドは、生成したコードに手作業で追加してください。
 
 ---
 
@@ -78,9 +83,8 @@ kmodel は内部で Kintone API との通信およびメタデータ処理に
 | 機能 | 説明 |
 |---|---|
 | **Code Generation** | Kintone のメタデータからモデルコードを複数言語で生成 |
-| **Language Options** | C#、Python、TypeScript、Go、Java に対応 |
+| **Language Options** | C#、Python、TypeScript、Go に対応 |
 | **Pure Mode** | フレームワーク依存なし（C#）の純粋なモデルクラスを生成 |
-| **Enum Generation** | ドロップダウン・ラジオボタンなどの選択肢を自動的に enum 化 |
 | **Namespace/Module** | 言語に応じたモジュール・名前空間の自動設定 |
 | **Name Table** | フィールドコードとプロパティ名の対応表でカスタムマッピングに対応 |
 | **Metadata Export** | 生のメタデータを JSON で出力（API 応答をそのまま保存） |
@@ -180,11 +184,8 @@ kmodel
       "apiToken": "YOUR_API_TOKEN_HERE",
 
       // 任意: 生成言語（デフォルト: CSharp）
-      // 選択肢: CSharp, Python, TypeScript, Go, Java
+      // 選択肢: CSharp, Python, TypeScript, Go（Java は未対応）
       "generateLanguage": "CSharp",
-
-      // 任意: 選択肢を enum として生成するか（デフォルト: false）
-      "generateEnums": false,
 
       // 任意: クラス名を固定（null で自動生成）
       "className": null,
@@ -202,6 +203,11 @@ kmodel
       "python": {
         "moduleName": "kintone_models",
         "useTypeHint": true
+      },
+
+      // Go 固有オプション（generateLanguage が Go の場合）
+      "go": {
+        "packageName": "kintonemodels"
       },
 
       // ファイル出力オプション
@@ -247,7 +253,6 @@ kmodel
 | `appId` | int | 必須 | Kintone アプリID |
 | `apiToken` | string | 必須 | API トークン |
 | `generateLanguage` | string | `CSharp` | 生成言語 |
-| `generateEnums` | bool | false | 選択肢を enum 化 |
 | `splitSubTableFiles` | bool | true | サブテーブルを別ファイルに分割 |
 | `splitHelperFiles` | bool | true | 補助クラスを別ファイルに分割 |
 | `className` | string? | null | クラス名（null で自動生成） |
@@ -268,7 +273,13 @@ kmodel
 | オプション | 型 | デフォルト | 説明 |
 |---|---|---|---|
 | `moduleName` | string | `kintone_models` | Python モジュール名 |
-| `useTypeHint` | bool | true | Type Hint を付与 |
+| `useTypeHint` | bool | true | フィールドごとの型を出力。`false` の場合は、チェックボックスと複数選択（`list[str]`）を除いて `str` で出力 |
+
+#### Go 固有オプション（`generates[*].go`）
+
+| オプション | 型 | デフォルト | 説明 |
+|---|---|---|---|
+| `packageName` | string | `kintonemodels` | パッケージ名 |
 
 #### ファイル出力オプション（`generates[*].fileWriter`）
 
@@ -430,12 +441,11 @@ kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_
 
 ```
 Models/
-├── YourAppName.cs          # メインモデルクラス
-├── SubtableRecord.cs       # サブテーブル用クラス
-└── Enums/
-    ├── StatusField.cs      # ドロップダウン enum
-    └── CategoryField.cs
+├── App123.cs               # メインモデルクラス
+└── SubTableItems.cs        # テーブル（items）の行のクラス
 ```
+
+テーブルのフィールドコードが漢字などの場合は、`SubTable受注明細` のように、日本語のまま行のクラス名とファイル名に使います。英数字の名前にしたい場合は、名前テーブル（`--name-table`）で指定してください。
 
 ### 例2: 複数アプリを一度に処理
 
@@ -485,10 +495,12 @@ kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_
 
 ```
 models/
-├── your_app_name.py
-├── __init__.py
-└── enums.py
+└── App123.py    # メインのクラス、テーブルの行のクラス、ユーザーなどのクラス
 ```
+
+- すべてのクラスを1つのファイルに出力します。`className` を指定すると、ファイル名とメインのクラス名になります
+- 数字で始まるフィールドコードには `_` を付けます（例: `_2nd_name`）
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
 
 ### 例4: Metadata Diff の取得
 
@@ -506,7 +518,104 @@ kmodel diff --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKE
 kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang TypeScript --out-dir ./models
 ```
 
+**生成されるファイル例（TypeScript）**:
+
+```
+models/
+├── App123.ts          # メインの型
+├── App123Items.ts     # テーブルの行の型
+└── KintoneTypes.ts    # 添付ファイル、ユーザーなどの型（使う場合だけ）
+```
+
+```ts
+import type { App123Items } from "./App123Items.js";
+
+/** アプリ 123 のレコード */
+export interface App123 {
+  /** 顧客名 (FieldCode: customer_name) */
+  customerName: string;
+  /** 金額 (FieldCode: amount) */
+  amount: string | null;
+  /** 明細 (FieldCode: items) */
+  items: App123Items[];
+}
+```
+
 生成ファイルを React / Vue.js プロジェクトで型定義として使用できます。
+
+- 値だけを持つ型です。kintone REST API の応答は `{ "フィールドコード": { "type": ..., "value": ... } }` の形のため、この型に入れるには変換が必要です
+- 数値は、桁の多い値の精度が落ちないよう、kintone が返す文字列のまま扱います。日付、時刻、日時も文字列です
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
+- 漢字やカタカナを含むフィールドコードは、英数字の名前に変換できません。修正する箇所が分かるよう、`[TODO_顧客番号]: string;` のように、その行でビルドエラーになる形で出力します。`[ ]` ごと名前を書き換えるか、名前テーブル（`--name-table`）で指定して生成し直してください
+- 同じ出力先に複数のアプリを生成できます。`KintoneTypes.ts` の内容は、どのアプリでも同じです
+
+### 例6: Go での使用
+
+```bash
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang Go --out-dir ./kintonemodels
+```
+
+**生成されるファイル例（Go）**:
+
+```
+kintonemodels/
+├── App123.go          # メインの構造体
+├── App123Items.go     # テーブルの行の構造体
+└── KintoneTypes.go    # 添付ファイル、ユーザーなどの構造体（使う場合だけ）
+```
+
+```go
+package kintonemodels
+
+import "encoding/json"
+
+// App123 はアプリ 123 のレコード
+type App123 struct {
+	// 顧客名 (FieldCode: customer_name)
+	CustomerName string
+	// 金額 (FieldCode: amount)
+	Amount *json.Number
+	// 明細 (FieldCode: items)
+	Items []App123Items
+}
+```
+
+- 値だけを持つ構造体です。kintone REST API の応答は `{ "フィールドコード": { "type": ..., "value": ... } }` の形のため、`json.Unmarshal` で直接読み込むことはできません
+- 数値は、桁の多い値の精度が落ちないよう `*json.Number` にします。日時は `*time.Time`、日付と時刻は `*string` です
+- レコード番号、作成者などのシステムフィールドと、テーブルの行 ID は含みません
+- 漢字やカタカナを含むフィールドコードは、TypeScript と同じく、`[TODO_顧客番号] string` のように、その行でビルドエラーになる形で出力します。`[ ]` ごと名前を書き換えるか、名前テーブル（`--name-table`）で指定して生成し直してください
+- パッケージ名は、設定ファイルの `go.packageName` で指定します
+- 同じパッケージに複数のアプリを生成できます。補助の構造体が重複しないよう、`splitHelperFiles` は `true`（デフォルト）のままにしてください
+
+### 選択肢のフィールドの型
+
+選択肢は enum にせず、文字列で出力します。enum が必要な場合は、利用者が用意してください。
+
+| フィールド | C# | Python | TypeScript | Go |
+|---|---|---|---|---|
+| ドロップダウン | `string` | `str` | `string \| null` | `*string` |
+| ラジオボタン | `string` | `str` | `string` | `string` |
+| チェックボックス、複数選択 | `List<string>` | `list[str]` | `string[]` | `[]string` |
+
+### 変換できないフィールドコードがある場合
+
+kmodel は、完全なコードではなく、単調で面倒な作業の代替を目指しています。漢字やカタカナだけのフィールドコードなど、英数字の名前に変換できないものがある場合は、修正する箇所が分かるよう、その行でエラーになる形で出力します。
+
+| 言語 | 出力 |
+|---|---|
+| C# | `#error プロパティ名に変換できませんでした。...` と、仮の名前（`TODO_顧客番号`） |
+| Python | `[TODO_顧客番号]: str` |
+| TypeScript | `[TODO_顧客番号]: string;` |
+| Go | `[TODO_顧客番号] string` |
+
+型はそのまま使えるため、名前を書き換えてください（C# は `#error` の行も削除します）。Python のエラーは、1回の実行で最初の1件だけが表示されます。
+
+フィールドが多い場合は、名前テーブルの利用をお勧めします。テンプレートを出力し、空欄の `Property` に名前を入力してから指定します。
+
+```bash
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang CSharp --export-name-table-template names.csv
+kmodel generate --sub-domain mycompany.cybozu.com --app-id 123 --api-token YOUR_TOKEN --lang CSharp --name-table names.csv --out-dir ./Models
+```
 
 ---
 
@@ -534,6 +643,7 @@ kmodel/
 │   ├── GenerateOptions.cs            # generate オプション
 │   ├── CSharpOptions.cs              # C# 固有オプション
 │   ├── PythonOptions.cs              # Python 固有オプション
+│   ├── GoOptions.cs                  # Go 固有オプション
 │   ├── FileWriterOptions.cs          # ファイル出力オプション
 │   ├── RawOptions.cs                 # raw オプション
 │   └── DiffOptions.cs                # diff オプション

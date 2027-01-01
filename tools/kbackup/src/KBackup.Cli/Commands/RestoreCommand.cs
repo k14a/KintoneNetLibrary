@@ -45,11 +45,13 @@ public class RestoreCommand : BaseCommand {
 
             if (opts.JsonOutput) {
                 CommandUtils.PrintJson(result);
-                return;
+                return ExitCodes.FromResult(result);
             }
 
             var useColor = CommandUtils.ShouldUseColor(opts.ColorMode);
             CommandUtils.PrintResult(result, useColor, "Restore");
+
+            return ExitCodes.FromResult(result);
         });
     }
 }

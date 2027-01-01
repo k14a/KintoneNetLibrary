@@ -26,11 +26,6 @@
                         "description": "Generate pure POCO models without Kintone-specific attributes.",
                         "default": false
                     },
-                    "generateEnums": {
-                        "type": "boolean",
-                        "description": "Generate enums for dropdown/multi-select fields.",
-                        "default": false
-                    },
                     "generateLanguage": {
                         "type": "string",
                         "description": "Programming language for model generation.",
@@ -45,12 +40,12 @@
                     },
                     "splitSubTableFiles": {
                         "type": "boolean",
-                        "description": "Generate separate files for sub-table models (applicable for C# and Java).",
+                        "description": "Generate separate files for sub-table models (applicable for C#, TypeScript, and Go).",
                         "default": true
                     },
                     "splitHelperFile": {
                         "type": "boolean",
-                        "description": "Generate a separate helpers file for utility methods (applicable for C# and Java).",
+                        "description": "Generate a separate helpers file for utility methods (applicable for C#, TypeScript, and Go).",
                         "default": true
                     },
                     "headerComment": {
@@ -97,6 +92,17 @@
                         "type": "boolean",
                         "description": "Use type hints in Python models.",
                         "default": true
+                    },
+                    "go": {
+                        "type": "object",
+                        "description": "Go-specific options.",
+                        "properties": {
+                            "packageName": {
+                                "type": "string",
+                                "description": "Package name for generated Go files.",
+                                "default": "kintonemodels"
+                            }
+                        }
                     },
                     "outputDirectory": {
                         "type": "string",

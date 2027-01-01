@@ -19,7 +19,6 @@ public class EmitterOptionsConverterTests {
         var options = new GenerateOptions {
             AppId = 42,
             GenerateLanguage = GenerateLanguages.CSharp,
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "Auto-generated",
@@ -30,7 +29,6 @@ public class EmitterOptionsConverterTests {
 
         Assert.IsType<CSharpEmitterOptions>(result);
         Assert.Equal("MyApp", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("Auto-generated", result.HeaderComment);
@@ -95,7 +93,6 @@ public class EmitterOptionsConverterTests {
         var options = new GenerateOptions {
             AppId = 99,
             GenerateLanguage = GenerateLanguages.Python,
-            GenerateEnums = true,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
             HeaderComment = "# generated",
@@ -106,7 +103,6 @@ public class EmitterOptionsConverterTests {
 
         Assert.IsType<PythonEmitterOptions>(result);
         Assert.Equal("MyApp", result.MainClassName);
-        Assert.True(result.GenerateEnums);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
         Assert.Equal("# generated", result.HeaderComment);
@@ -143,12 +139,60 @@ public class EmitterOptionsConverterTests {
     }
 
     // ---------------------------------------------------------------
+    // TypeScript
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public void ConvertToEmitterOptions_TypeScriptのとき_共通プロパティが引き継がれる() {
+        var options = new GenerateOptions {
+            AppId = 456,
+            GenerateLanguage = GenerateLanguages.TypeScript,
+            ClassName = "MyModel",
+            SplitSubTableFiles = false,
+            SplitHelperFiles = false,
+            HeaderComment = "// test",
+        };
+
+        var result = Assert.IsType<TypeScriptEmitterOptions>(this._converter.ConvertToEmitterOptions(options));
+
+        Assert.Equal("MyModel", result.MainClassName);
+        Assert.False(result.SplitSubTableFiles);
+        Assert.False(result.SplitHelperFiles);
+        Assert.Equal("// test", result.HeaderComment);
+        Assert.Equal(".ts", result.FileExtension);
+    }
+
+    // ---------------------------------------------------------------
+    // Go
+    // ---------------------------------------------------------------
+
+    [Fact]
+    public void ConvertToEmitterOptions_Goのとき_プロパティが引き継がれる() {
+        var options = new GenerateOptions {
+            AppId = 456,
+            GenerateLanguage = GenerateLanguages.Go,
+            ClassName = "MyModel",
+            SplitSubTableFiles = false,
+            SplitHelperFiles = false,
+            HeaderComment = "// test",
+            Go = new GoOptions { PackageName = "orders" },
+        };
+
+        var result = Assert.IsType<GoEmitterOptions>(this._converter.ConvertToEmitterOptions(options));
+
+        Assert.Equal("MyModel", result.MainClassName);
+        Assert.False(result.SplitSubTableFiles);
+        Assert.False(result.SplitHelperFiles);
+        Assert.Equal("// test", result.HeaderComment);
+        Assert.Equal(".go", result.FileExtension);
+        Assert.Equal("orders", result.PackageName);
+    }
+
+    // ---------------------------------------------------------------
     // 未サポート言語
     // ---------------------------------------------------------------
 
     [Theory]
-    [InlineData(GenerateLanguages.TypeScript)]
-    [InlineData(GenerateLanguages.Go)]
     [InlineData(GenerateLanguages.Java)]
     public void ConvertToEmitterOptions_未サポート言語のとき_NotSupportedExceptionをスローする(GenerateLanguages language) {
         var options = new GenerateOptions {

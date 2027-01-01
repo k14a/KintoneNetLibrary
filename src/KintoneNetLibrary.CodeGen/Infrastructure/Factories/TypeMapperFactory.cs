@@ -18,6 +18,8 @@ public class TypeMapperFactory() : ITypeMapperFactory {
         return lang switch {
             GenerateLanguages.CSharp => new CSharpTypeMapper(),
             GenerateLanguages.Python => new PythonTypeMapper(),
+            GenerateLanguages.TypeScript => new TypeScriptTypeMapper(),
+            GenerateLanguages.Go => new GoTypeMapper(),
             _ => throw new NotSupportedException($"対応していない言語です: {lang}")
         };
     }

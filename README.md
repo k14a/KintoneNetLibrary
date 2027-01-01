@@ -219,6 +219,35 @@ var result = await record.UpdateAsync(service);
 
 モデルのすべてのレコードで有効にする場合は、モデル側で `public override bool SendRevision { get; set; } = true;` を定義する。
 
+#### 必須項目を送信前に検証する
+
+`KintoneExecutionOptions.ValidateRequiredFields` を `true` にすると、登録・更新の前に、`IsRequired = true` のフィールドが設定されているかを検証する。既定は `false`（検証しない）。
+
+```csharp
+services.Configure<KintoneExecutionOptions>(options => {
+    options.ValidateRequiredFields = true;
+});
+```
+
+```csharp
+[KintoneItem("CustomerName", KintoneFieldType.SingleLineText, IsRequired = true)]
+public string? Name { get; set; }
+```
+
+未設定の項目がある場合は、1 件も送信せずに `InvalidOperationException` になる。例外のメッセージには、何件目のレコードのどの項目かが含まれる（レコードが多い場合は先頭の 50 件まで）。
+
+| 値 | 登録 | 更新 |
+| --- | --- | --- |
+| null（値のない `KintoneDateTime` などを含む） | エラー | エラーにしない（kintone の値を変更しない） |
+| 空文字、空白だけの文字列 | エラー | エラー |
+| 空のリスト | エラー | エラー |
+
+- 送信前のフック（`OnBeforeCreateAsync` など）の後に検証するため、フックで補った値も反映される
+- テーブルの行の中のフィールドも対象になる。更新で追加する新しい行（行 `Id` がない行）は、登録と同じ判定になる
+- `IsUpload = false` のフィールドと、`Raw` で始まるメソッドは対象外
+- kintone で初期値を設定しているフィールドは、値を省略すると初期値で登録される。ラジオボタンも、空文字を送ると初期値になる。初期値に任せる場合は、そのフィールドの `IsRequired` を外す
+- `fieldCodes` で一部のフィールドだけを取得して更新する場合、取得していない必須の項目がモデルの初期値（`string.Empty` など）のままだとエラーになる。この場合、検証しなければ kintone に空の値が送られる
+
 ### 5.6 DI 登録例
 
 ```csharp

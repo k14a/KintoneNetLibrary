@@ -1,4 +1,5 @@
 using KintoneNetLibrary.CodeGen.Application.Emitters;
+using KintoneNetLibrary.CodeGen.Domain.Models;
 using Xunit;
 
 namespace KintoneNetLibrary.CodeGen.Tests.NameConverter.Python;
@@ -61,9 +62,38 @@ public class PythonNameConverterTests {
         Assert.Equal("TestName", result);
     }
 
+    /// <summary>
+    /// ローマ字にできないクラス名が、別のテーブルと重ならないよう日本語のまま残ることをテストする。
+    /// </summary>
+    [Fact]
+    public void ToClassName_KeepsJapaneseWhenRomanizationFails() {
+        Assert.Equal("受注明細", this._converter.ToClassName("受注明細", "受注明細"));
+    }
+
+    /// <summary>
+    /// 変換テーブルに指定がある場合、クラス名にも使うことをテストする。
+    /// </summary>
+    [Fact]
+    public void ToClassName_UsesNameTable() {
+        this._converter.LoadNameTable(new NameTable { ["受注明細"] = new() { Property = "order_items" } });
+
+        Assert.Equal("OrderItems", this._converter.ToClassName("受注明細", "受注明細"));
+    }
+
     // -----------------------------
     // ToPropertyName
     // -----------------------------
+    /// <summary>
+    /// 数字で始まる名前に接頭辞が付き、使える文字がない場合は変換できないことを表す名前になることをテストする。
+    /// </summary>
+    [Theory]
+    [InlineData("2nd_name", "_2nd_name")]
+    [InlineData("123", "_123")]
+    [InlineData("---", "INVALID_FIELD_NAME")]
+    public void ToPropertyName_ReturnsSafeIdentifier(string code, string expected) {
+        Assert.Equal(expected, this._converter.ToPropertyName("ラベル", code));
+    }
+
     /// <summary>
     /// PythonNameConverter が、kintone のシステムフィールドのコードを Python のプロパティ名に変換することをテストする。例えば、「CreatedTime」というフィールドコードが「created_time」というプロパティ名に変換されることを確認する。これにより、kintone のシステムフィールドが適切な Python のプロパティ名に変換されることをテストする。
     /// </summary>

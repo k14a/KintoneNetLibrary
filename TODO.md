@@ -441,37 +441,37 @@ SRP の段階的分離として適切であり、これ以上の責任分離は�
 
 ---
 
-## 9. v0.9.2 リリース目標 — CodeGen TypeScript 対応
+## 9. CodeGen TypeScript 対応（#68）
 
 ### 9-1. `TypeScriptTypeMapper` の実装
 
-- [ ] `TypeMapper.TypeScript.cs` を追加し `ITypeMapper` を実装する
+- [x] `TypeMapper.TypeScript.cs` を追加し `ITypeMapper` を実装する
   - フィールド型 → TypeScript 型のマッピング（日付系は `string | null`、選択肢系は `string[]` など）
 
 ### 9-2. `TypeScriptNameConverter` の実装
 
-- [ ] `NameConverter.TypeScript.cs` を追加し `INameConverter` を実装する
+- [x] `NameConverter.TypeScript.cs` を追加し `INameConverter` を実装する
   - 日本語フィールド名 → camelCase プロパティ名変換
 
 ### 9-3. `TypeScriptEmitterOptions` の実装
 
-- [ ] `CodeEmitterOptions.TypeScript.cs` を追加する
+- [x] `CodeEmitterOptions.TypeScript.cs` を追加する
   - `FileExtension = ".ts"`、`CommentPrefix = "//"` など
 
 ### 9-4. `TypeScriptCodeEmitter` の実装
 
-- [ ] `CodeEmitter.TypeScript.cs` を追加し `ICodeEmitter` を実装する
+- [x] `CodeEmitter.TypeScript.cs` を追加し `ICodeEmitter` を実装する
   - `interface` 宣言形式でコードを生成する
   - ビルトイン型（`KintoneFile`、`KintoneUser` など）を同梱する
   - ヘッダコメントを出力する
 
 ### 9-5. `TypeMapperFactory` への登録
 
-- [ ] [`src/KintoneNetLibrary.CodeGen/Infrastructure/Factories/TypeMapperFactory.cs`](src/KintoneNetLibrary.CodeGen/Infrastructure/Factories/TypeMapperFactory.cs) に `GenerateLanguages.TypeScript => new TypeScriptTypeMapper()` を追加する
+- [x] [`src/KintoneNetLibrary.CodeGen/Infrastructure/Factories/TypeMapperFactory.cs`](src/KintoneNetLibrary.CodeGen/Infrastructure/Factories/TypeMapperFactory.cs) に `GenerateLanguages.TypeScript => new TypeScriptTypeMapper()` を追加する
 
 ### 9-6. テストの追加
 
-- [ ] `KintoneNetLibrary.CodeGen.Tests` に TypeScript エミッターのスナップショットテストを追加する
+- [x] `KintoneNetLibrary.CodeGen.Tests` に TypeScript エミッターのスナップショットテストを追加する
 
 ---
 

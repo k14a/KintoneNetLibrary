@@ -123,9 +123,9 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
 
         // 変換失敗（"_"）を検知
         if (propName == "_") {
-            propName = $"__PropertyNameConversionFailed_{field.FieldCode}__";
-
-            sb.AppendLine("    // TODO: サブテーブルのプロパティ名の変換に失敗しました。修正してください。");
+            // 利用者が修正する箇所が分かるよう、ビルドエラーにする
+            propName = IdentifierHelper.ToInvalidName(field.FieldCode);
+            sb.AppendLine(IdentifierHelper.ToCSharpErrorDirective(field.FieldCode));
 
             this._logger?.LogWarning(
                 "サブテーブルのプロパティ生成に失敗しました。ラベル：{Label}/フィールドコード：{FieldCode}",
@@ -160,7 +160,9 @@ public class CSharpSubTableEmitter(ITypeMapperFactory mapperFactory, IXmlComment
     /// <param name="options">エミッターオプション</param>
     private void EmitAttributes(StringBuilder sb, KintoneFieldSchema field, CSharpEmitterOptions options) {
         if (options.UseKintoneNetLibrary) {
-            sb.AppendLine($"    [KintoneItem(FieldCode = \"{field.FieldCode}\", FieldType = KintoneFieldType.{field.FieldType})]");
+            // 必須でない場合は既定値のため、出力しない
+            var required = field.Required ? ", IsRequired = true" : "";
+            sb.AppendLine($"    [KintoneItem(FieldCode = \"{field.FieldCode}\", FieldType = KintoneFieldType.{field.FieldType}{required})]");
         }
     }
 }

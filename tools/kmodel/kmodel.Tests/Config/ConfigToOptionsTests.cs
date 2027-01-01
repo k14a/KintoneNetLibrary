@@ -21,12 +21,12 @@ public class ConfigToOptionsTests {
             PureMode = true,
         };
         var python = new PythonOptions { ModuleName = "my_module", UseTypeHint = false };
+        var go = new GoOptions { PackageName = "orders" };
         var fileWriter = new FileWriterOptions { OutputDirectory = "/output", OverwriteExistingFiles = true };
 
         var config = new GenerateConfig {
             AppId = 42,
             ApiToken = "token",
-            GenerateEnums = true,
             GenerateLanguage = GenerateLanguages.Python,
             SplitSubTableFiles = false,
             SplitHelperFiles = false,
@@ -34,6 +34,7 @@ public class ConfigToOptionsTests {
             ClassName = "MyClass",
             CSharp = csharp,
             Python = python,
+            Go = go,
             FileWriter = fileWriter,
             FieldsFile = "fields.json",
             ExportNameTableTemplate = "template.json",
@@ -44,7 +45,6 @@ public class ConfigToOptionsTests {
 
         Assert.Equal(42, result.AppId);
         Assert.Equal("token", result.ApiToken);
-        Assert.True(result.GenerateEnums);
         Assert.Equal(GenerateLanguages.Python, result.GenerateLanguage);
         Assert.False(result.SplitSubTableFiles);
         Assert.False(result.SplitHelperFiles);
@@ -52,6 +52,7 @@ public class ConfigToOptionsTests {
         Assert.Equal("MyClass", result.ClassName);
         Assert.Same(csharp, result.CSharp);
         Assert.Same(python, result.Python);
+        Assert.Same(go, result.Go);
         Assert.Same(fileWriter, result.FileWriter);
         Assert.Equal("fields.json", result.FieldsFile);
         Assert.Equal("template.json", result.ExportNameTableTemplate);

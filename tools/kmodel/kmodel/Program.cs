@@ -88,22 +88,32 @@ internal class Program {
                 // Codeエミッターファクトリ
                 services.AddTransient<ICodeEmitter, CSharpCodeEmitter>();
                 services.AddTransient<ICodeEmitter, PythonCodeEmitter>();
+                services.AddTransient<ICodeEmitter, TypeScriptCodeEmitter>();
+                services.AddTransient<ICodeEmitter, GoCodeEmitter>();
                 services.AddSingleton<ICodeEmitterFactory, CodeEmitterFactory>();
 
                 // NameConverterファクトリ
                 services.AddTransient<IMetadataConverter, MetadataConverter>();
                 services.AddTransient<INameConverter, CSharpNameConverter>();
                 services.AddTransient<INameConverter, PythonNameConverter>();
+                services.AddTransient<INameConverter, TypeScriptNameConverter>();
+                services.AddTransient<INameConverter, GoNameConverter>();
                 services.AddTransient<INameConverterFactory, NameConverterFactory>();
                 services.AddTransient<INameTableApplicable, CSharpNameConverter>();
                 services.AddTransient<INameTableApplicable, PythonNameConverter>();
+                services.AddTransient<INameTableApplicable, TypeScriptNameConverter>();
+                services.AddTransient<INameTableApplicable, GoNameConverter>();
                 services.AddTransient<INameTableGenerator, NameTableGenerator>();
                 services.AddTransient<CSharpNameConverter>();
                 services.AddTransient<PythonNameConverter>();
+                services.AddTransient<TypeScriptNameConverter>();
+                services.AddTransient<GoNameConverter>();
 
                 // TypeMapperファクトリ
                 services.AddTransient<ITypeMapper, CSharpTypeMapper>();
                 services.AddTransient<ITypeMapper, PythonTypeMapper>();
+                services.AddTransient<ITypeMapper, TypeScriptTypeMapper>();
+                services.AddTransient<ITypeMapper, GoTypeMapper>();
                 services.AddSingleton<ITypeMapperFactory, TypeMapperFactory>();
 
                 // KintoneNetLibrary 関連サービス

@@ -16,6 +16,35 @@
 
 ---
 
+## [1.1.0] – 2027-01-01
+
+**KintoneNetLibrary.CodeGen** と **kmodel** の TypeScript と Go の出力、必須項目の検証などの機能を追加したバージョン。1.0.1 から更新しても、生成済みのファイルには影響しない。コードを生成し直す場合と、**kbackup** の終了コードを確認している場合は、「Changed」と「Fixed」を確認すること。
+
+### Added
+
+- **KintoneNetLibrary.CodeGen** と **kmodel** で、TypeScript の型定義（値だけを持つ `interface`）の出力に対応（#68）。README には対応言語として記載していたが、これまでは例外になっていた
+- **KintoneNetLibrary.CodeGen** と **kmodel** で、Go の構造体（値だけを持つ `struct`）の出力に対応（#69）。パッケージ名は `GoEmitterOptions.PackageName`（kmodel は `go.packageName`）で指定する
+- **KintoneNetLibrary.CodeGen** と **kmodel** の C# の出力で、kintone で必須に設定されているフィールドの属性に `IsRequired = true` を付けるように対応（#91）。テーブルの行のフィールドも対象。生成し直したモデルを `KintoneModelValidator.ValidateRequiredFields` や `TryValidateModelStructure` に渡している場合は、必須のフィールドが空のときにエラーになる。生成済みのファイルには影響しない
+- 登録・更新の前に、必須項目（`IsRequired = true` のフィールド）が設定されているかを検証するオプション `KintoneExecutionOptions.ValidateRequiredFields` を追加（#92）。既定は `false` で、これまでと動作は変わらない。未設定の項目がある場合は、1 件も送信せずに、該当するレコードと項目をまとめた `InvalidOperationException` にする
+
+### Changed
+
+- **KintoneNetLibrary.CodeGen** と **kmodel** の出力で、ファイルの先頭のコメントから、直接編集しないように求める文を削除（#81）。生成したコードは、利用者が編集する前提のため。Go では `DO NOT EDIT.` の書式をやめたため、生成したファイルも静的解析などのツールの対象になる
+- **kmodel** の設定 `generateEnums` を廃止（#75）。選択肢は enum にせず、ドロップダウンとラジオボタンは文字列、チェックボックスと複数選択は文字列のコレクションで出力する。これまでも出力には影響していなかったため、設定に残っていてもエラーにはならず、出力も変わらない
+- **KintoneNetLibrary.CodeGen** の `CodeEmitterOptions.GenerateEnums` を非推奨に変更（#75）。次のメジャーバージョンで削除する
+- **KintoneNetLibrary.CodeGen** と **kmodel** の C# と Python の出力で、フィールドコードを英数字の名前に変換できない場合に、該当する行でエラーになるように変更（#72）。これまではビルドや実行がエラーにならず、修正が必要な箇所に気付けなかった。C# は `#error`、Python は `[TODO_顧客番号]: str` の形で出力する。C# では、`SubTable_受注明細` のように補っていたサブテーブルのプロパティ名も対象になる。生成し直してエラーになった場合は、名前を修正するか、名前テーブルで指定すること。生成済みのファイルには影響しない
+- **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、クラス名の指定（`MainClassName`、kmodel は `className`）をクラス名に反映し、テーブルをメインのクラスのフィールドに含めるように変更（#74）。生成し直すと、クラス名と、インスタンスの作成時に渡す引数が変わる場合がある。生成済みのファイルには影響しない
+- **KintoneNetLibrary.CodeGen** と **kmodel** の C# の出力で、漢字などのフィールドコードを持つテーブルの行のクラス名を、`SubTable受注明細` のように日本語のまま出力するように変更（#79）。これまでは `SubTable_`、`SubTable_1` となり、どのテーブルのものか分からなかった。生成し直すとクラス名とファイル名が変わる。生成済みのファイルには影響しない
+
+### Fixed
+
+- **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、`UseTypeHint` が `false` のとき、チェックボックスと複数選択が `str` になる問題を修正（#75）。`list[str]` で出力する
+- **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、数字で始まるフィールドコードが構文エラーになる問題を修正（#74）。`_2nd_name` のように `_` を付ける
+- **KintoneNetLibrary.CodeGen** と **kmodel** の Python の出力で、漢字のフィールドコードを持つテーブルが複数あると行のクラス名が重複し、エラーなしで上書きされる問題を修正（#74）。フィールド名が重複する場合は、2つ目以降を該当する行のエラーにする
+- **kbackup** で、バックアップやリストアに失敗しても終了コードが 0 になる問題を修正（#89）。失敗した場合は 1 を返す。一部の添付ファイルをダウンロードできなかった場合など、警告がある場合は 2 を返す。終了コードを確認しているスクリプトでは、これまで気付けなかった失敗で止まるようになる
+
+---
+
 ## [1.0.1] – 2027-01-01
 
 1.0.0 の不具合を修正したバージョン。**KintoneNetLibrary.Backup** で空の添付ファイルを含むバックアップをリストアすると、データが失われる場合がある問題の修正を含む。
