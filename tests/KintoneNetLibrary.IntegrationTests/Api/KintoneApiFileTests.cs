@@ -15,6 +15,33 @@ public class KintoneApiFileTests {
     private const string FilePath = "Files/test1.txt";
 
     /// <summary>
+    /// 空（0 バイト）のファイルをアップロードし、レコードに添付してダウンロードできることを検証するテスト。
+    /// </summary>
+    [IntegrationFact]
+    public async Task UploadAndDownloadEmptyFileWorksCorrectly() {
+        var api = KintoneTestHelper.CreateApi();
+        var uuid = Guid.NewGuid().ToString();
+        using var stream = new MemoryStream();
+        var fileKey = await api.UploadFileAsync(stream, "empty.txt");
+        var model = new BookModel {
+            Title = "空のファイルテスト",
+            Uuid = uuid,
+            Files = [new KintoneFile { FileKey = fileKey }]
+        };
+
+        var created = await KintoneTestHelper.CreateRecordsInChunksAsync(api, [model]);
+        var createdRecord = Assert.Single(created!);
+
+        try {
+            var found = await api.FindByQueryAsync<BookModel>($"UUID = \"{uuid}\"");
+            var file = Assert.Single(Assert.Single(KintoneResponseParser.ParseRecords<BookModel>(found)).Files);
+            Assert.Empty(await api.DownloadFileAsync(file.FileKey));
+        } finally {
+            await KintoneTestHelper.DeleteRecordsInChunksAsync(api, [createdRecord]);
+        }
+    }
+
+    /// <summary>
     /// テキストファイルのアップロードとダウンロードが正常に動作することを検証するテスト。
     /// </summary>
     [IntegrationFact]

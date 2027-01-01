@@ -53,7 +53,7 @@ public partial class KintoneApi : IKintoneApi {
     /// <param name="fileName">アップロードするファイル名</param>
     /// <param name="cancellationToken">キャンセルトークン</param>
     /// <returns>アップロードされたファイルの fileKey</returns>
-    /// <exception cref="InvalidOperationException">ストリームがシーク不可能な場合や空のファイルの場合にスローされます</exception>
+    /// <exception cref="InvalidOperationException">ストリームがシーク不可能な場合にスローされます</exception>
     /// <exception cref="KintoneException">Kintone API からのエラーが発生した場合にスローされます</exception>
     private async Task<string> UploadFileInternalAsync(Stream stream, string? fileName, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
@@ -68,10 +68,6 @@ public partial class KintoneApi : IKintoneApi {
 
         if (!stream.CanSeek) {
             throw new InvalidOperationException("アップロード前にファイルサイズを確認できるよう、シーク可能なストリームを使用してください。");
-        }
-
-        if (stream.Length == 0) {
-            throw new InvalidOperationException("空のファイルはアップロードできません。");
         }
 
         if (stream.Length > this.MaxUploadFileSize) {
