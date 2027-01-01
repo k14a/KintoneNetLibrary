@@ -7,6 +7,7 @@ using KintoneNetLibrary.Backup.Domain.Enums;
 using KintoneNetLibrary.CodeGen.Application.Interfaces;
 using KintoneNetLibrary.Domain.Access;
 using KintoneNetLibrary.Domain.Converters;
+using KintoneNetLibrary.Domain.Entities;
 using KintoneNetLibrary.Domain.Interfaces;
 using KintoneNetLibrary.Infrastructure.Helpers;
 using Microsoft.Extensions.Logging;
@@ -77,9 +78,10 @@ public sealed class RestoreService(
                 await this.ValidateSchemaAsync(schema);
             }
 
-            // リストアの途中で止まらないように、レコードの削除や書き込みの前に添付ファイルを確認する
+            // リストアの途中で止まらないように、レコードの削除や書き込みの前に添付ファイルとルックアップを確認する
             var partFiles = this.GetPartFiles(manifest.PartFiles).ToList();
             await this.ValidateAttachmentFilesAsync(partFiles);
+            await this.ValidateLookupsAsync(partFiles);
 
             // 検証だけの場合は、レコードの削除や書き込みの前に終了する
             if (this.Options.ValidateOnly) {
@@ -409,6 +411,147 @@ public sealed class RestoreService(
         throw new FileNotFoundException(
             $"バックアップにない添付ファイルが {missing.Count} 件あるため、レコードを変更せずにリストアを中止しました。"
             + $"RestoreFiles を false にすると、添付ファイルを除いてリストアします: {details}");
+    }
+
+    /// <summary>
+    /// ルックアップの値を登録できるかを、リストア先と参照先のアプリの設定から確認します
+    /// </summary>
+    /// <remarks>
+    /// kintone の仕様により、コピー元のフィールドが「レコード番号」か「値の重複を禁止する」を設定したフィールドでない場合は、値を登録できません。
+    /// 確認の対象は、新しく作成するレコードに値があるルックアップだけです。既存のレコードの更新では、値が変わらなければ登録できる可能性があるため、対象にしません。
+    /// </remarks>
+    /// <param name="partFiles">データファイルのリスト</param>
+    /// <exception cref="InvalidOperationException">値を登録できないルックアップがある場合にスローされます</exception>
+    private async Task ValidateLookupsAsync(IEnumerable<string> partFiles) {
+        var domain = this._accessFactory.CreateApiTokenAccess(this.Options.SubDomain, this.Options.ApiToken).Domain;
+        var lookups = EnumerateLookups(await this.LoadFieldPropertiesAsync(domain, this.Options.AppId))
+            .ToDictionary(x => x.FieldCode, x => x.Setting);
+        if (lookups.Count == 0) { return; }
+
+        // ルックアップのフィールドコードごとに、値があるレコードをまとめる
+        var recordsByField = new Dictionary<string, List<JsonNode>>();
+        foreach (var partFile in partFiles) {
+            foreach (var record in await this.LoadPartRecordsAsync(partFile)) {
+                foreach (var fieldCode in FindFieldsWithValue(record.AsObject()).Where(lookups.ContainsKey).Distinct()) {
+                    if (!recordsByField.TryGetValue(fieldCode, out var records)) {
+                        recordsByField[fieldCode] = records = [];
+                    }
+                    records.Add(record);
+                }
+            }
+        }
+
+        var problems = new List<(string FieldCode, string Message)>();
+        var propertiesByApp = new Dictionary<int, JsonObject>();
+        foreach (var fieldCode in recordsByField.Keys) {
+            if (await this.FindLookupProblemAsync(domain, lookups[fieldCode], propertiesByApp) is { } message) {
+                problems.Add((fieldCode, message));
+            }
+        }
+
+        if (problems.Count > 0 && this.Options.Mode is RestoreMode.Merge or RestoreMode.Upsert) {
+            var existingIds = await this.LoadExistingIdsAsync();
+            problems.RemoveAll(x => recordsByField[x.FieldCode].All(record => IsExisting(record, existingIds)));
+        }
+
+        if (problems.Count == 0) { return; }
+
+        throw new InvalidOperationException(
+            $"値を登録できないルックアップが {problems.Count} 件あるため、レコードを変更せずにリストアを中止しました: "
+            + string.Join(" / ", problems.Select(x => $"フィールド {x.FieldCode}: {x.Message}")));
+    }
+
+    /// <summary>
+    /// ルックアップの設定から、値を登録できない理由を取得します
+    /// </summary>
+    /// <param name="domain">kintone のドメイン</param>
+    /// <param name="setting">ルックアップの設定（参照先アプリの権限がない場合は null）</param>
+    /// <param name="propertiesByApp">取得済みの参照先アプリのフィールド設定</param>
+    /// <returns>値を登録できない理由（登録できる場合は null）</returns>
+    private async Task<string?> FindLookupProblemAsync(string domain, JsonObject? setting, Dictionary<int, JsonObject> propertiesByApp) {
+        const string tokenHint = "ApiToken に、参照先アプリのトークン（レコード閲覧の権限が必要）もカンマ区切りで指定してください";
+
+        if (setting is null) {
+            return $"参照先アプリの権限がありません。{tokenHint}";
+        }
+
+        var appId = int.Parse(setting["relatedApp"]!["app"]!.ToString());
+        var keyField = setting["relatedKeyField"]!.ToString();
+
+        if (!propertiesByApp.TryGetValue(appId, out var properties)) {
+            try {
+                properties = await this.LoadFieldPropertiesAsync(domain, appId);
+            } catch (KintoneException ex) {
+                return $"参照先アプリ {appId} の設定を取得できません（{ex.Message}）。{tokenHint}";
+            }
+            propertiesByApp[appId] = properties;
+        }
+
+        if (properties[keyField] is not JsonObject field) {
+            return $"参照先アプリ {appId} に、コピー元のフィールド {keyField} がありません";
+        }
+
+        var type = field["type"]?.ToString();
+        if (type == "RECORD_NUMBER") { return null; }
+
+        if (type == "SINGLE_LINE_TEXT" && !string.IsNullOrEmpty(field["expression"]?.ToString())) {
+            return $"参照先アプリ {appId} のコピー元のフィールド {keyField} に自動計算が設定されているため、値を登録できません";
+        }
+
+        return field["unique"] is JsonValue unique && unique.TryGetValue<bool>(out var isUnique) && isUnique
+            ? null
+            : $"参照先アプリ {appId} のコピー元のフィールド {keyField} に、「値の重複を禁止する」を設定してください";
+    }
+
+    /// <summary>
+    /// アプリのフィールド設定を取得します
+    /// </summary>
+    /// <param name="domain">kintone のドメイン</param>
+    /// <param name="appId">アプリ Id</param>
+    /// <returns>フィールドコードをキーとするフィールド設定</returns>
+    /// <exception cref="InvalidOperationException">応答に properties が存在しない場合にスローされます</exception>
+    private async Task<JsonObject> LoadFieldPropertiesAsync(string domain, int appId) {
+        var json = await this._metadataApi.GetFieldsJsonAsync(domain, this.Options.ApiToken, appId);
+        return JsonNode.Parse(json)?["properties"]?.AsObject()
+            ?? throw new InvalidOperationException($"アプリ {appId} のフィールド設定に 'properties' が存在しません。");
+    }
+
+    /// <summary>
+    /// フィールド設定から、テーブル内も含めてルックアップを取得します
+    /// </summary>
+    /// <param name="properties">フィールド設定</param>
+    /// <returns>フィールドコードとルックアップの設定（参照先アプリの権限がない場合、設定は null）</returns>
+    private static IEnumerable<(string FieldCode, JsonObject? Setting)> EnumerateLookups(JsonObject properties) {
+        foreach (var (fieldCode, node) in properties) {
+            if (node is not JsonObject field) { continue; }
+
+            if (field.TryGetPropertyValue("lookup", out var setting)) {
+                yield return (fieldCode, setting as JsonObject);
+            } else if (field["type"]?.ToString() == "SUBTABLE" && field["fields"] is JsonObject tableFields) {
+                foreach (var lookup in EnumerateLookups(tableFields)) { yield return lookup; }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 文字列の値が入っているフィールドを、テーブル内も含めて取得します
+    /// </summary>
+    /// <param name="fields">レコードまたはテーブルの行のフィールド</param>
+    /// <returns>フィールドコード（テーブル内のフィールドは行ごとに返す）</returns>
+    private static IEnumerable<string> FindFieldsWithValue(JsonObject fields) {
+        foreach (var (fieldCode, node) in fields) {
+            if (node is not JsonObject field) { continue; }
+
+            if (field["type"]?.ToString() == "SUBTABLE") {
+                foreach (var row in field["value"] as JsonArray ?? []) {
+                    if (row?["value"] is not JsonObject rowFields) { continue; }
+
+                    foreach (var rowFieldCode in FindFieldsWithValue(rowFields)) { yield return rowFieldCode; }
+                }
+            } else if (field["value"] is JsonValue value && value.ToString() != "") {
+                yield return fieldCode;
+            }
+        }
     }
 
     /// <summary>

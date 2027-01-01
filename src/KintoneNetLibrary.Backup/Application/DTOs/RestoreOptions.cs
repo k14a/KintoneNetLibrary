@@ -43,6 +43,9 @@ public sealed class RestoreOptions {
     /// <summary>
     /// スキーマ差異があっても強制復元するかどうか
     /// </summary>
+    /// <remarks>
+    /// true の場合も、添付ファイルが揃っているかと、ルックアップの値を登録できる設定かは確認します
+    /// </remarks>
     public bool Force { get; init; } = false;
 
     /// <summary>
@@ -54,7 +57,7 @@ public sealed class RestoreOptions {
     /// バリデーションのみ実行するかどうか
     /// </summary>
     /// <remarks>
-    /// true の場合、バックアップのファイル構成とスキーマの差異だけを確認し、レコードの削除・作成・更新と添付ファイルのアップロードは行いません。
+    /// true の場合、バックアップのファイル構成、スキーマの差異、ルックアップの設定だけを確認し、レコードの削除・作成・更新と添付ファイルのアップロードは行いません。
     /// 問題が見つかった場合は、<see cref="RestoreResult.Success"/> が false になります。
     /// <see cref="Force"/> が true の場合、スキーマの差異は確認しません
     /// </remarks>
